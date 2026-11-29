@@ -1,5 +1,6 @@
 import { ArrowUpDown, BriefcaseBusiness, Check, Crosshair, Gift, Library, Lock, Medal, PackageCheck, TrendingUp, type LucideIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAchievements } from '../hooks/useAchievements'
 import { useGame } from '../hooks/useGame'
 import type { Achievement, AchievementDisplayCategory } from '../data/models'
@@ -53,6 +54,8 @@ function formatDate(timestamp: number) {
 }
 
 export function Achievements() {
+  const [searchParams] = useSearchParams()
+  const highlightedId = searchParams.get('achievement')
   const { state } = useGame()
   const {
     achievements,
@@ -65,6 +68,11 @@ export function Achievements() {
   } = useAchievements()
   const [claimSummary, setClaimSummary] = useState<string>()
   const [filter, setFilter] = useState<'all' | 'available' | 'inProgress' | 'completed' | 'claimable' | 'lifetime' | 'currentRun'>('all')
+  useEffect(() => {
+    if (!highlightedId) return
+    const timer = window.setTimeout(() => document.getElementById(`achievement-${highlightedId}`)?.scrollIntoView({ block: 'center' }), 0)
+    return () => window.clearTimeout(timer)
+  }, [highlightedId])
   const visibleAchievements = useMemo(() => achievements.filter((achievement) => {
     const progress = getProgress(achievement.id)
     if (achievement.isRetired && !progress) return false
@@ -218,9 +226,11 @@ export function Achievements() {
                   return (
                     <article
                       data-layout-card="true"
+                      id={`achievement-${achievement.id}`}
                       className={[
                         'border bg-cs-panel p-3',
                         isUnlocked ? categoryAccentClasses[category] : 'border-cs-border text-cs-muted',
+                        highlightedId === achievement.id ? 'border-cyan-400 ring-2 ring-white' : '',
                       ].join(' ')}
                       key={achievement.id}
                     >

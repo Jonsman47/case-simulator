@@ -1,9 +1,12 @@
 import { CalendarClock, ChartCandlestick, History, RadioTower, TestTube2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useEvents } from '../hooks/useEvents'
 import { useMarket } from '../hooks/useMarket'
 import { useGame } from '../hooks/useGame'
+import { SKIN_DEFINITIONS } from '../data/skins'
+import { formatCurrency } from '../utils/format'
 import { isAdminSession } from '../utils/admin'
 import {
   getMarketEventDescription,
@@ -69,10 +72,12 @@ function formatDuration(start: number | undefined, end: number | undefined) {
 
 function EventRow({
   event,
+  highlighted,
   now,
   tone,
 }: {
   event: ActiveGameEvent | GameEventLog
+  highlighted: boolean
   now: number
   tone: 'active' | 'past' | 'upcoming'
 }) {
@@ -86,7 +91,7 @@ function EventRow({
   const countdownLabel = tone === 'active' ? 'Ends' : tone === 'upcoming' ? 'Starts' : 'Ended'
 
   return (
-    <article className={`border p-3 ${toneClass}`}>
+    <article className={`border p-3 ${highlighted ? 'border-cyan-400 ring-2 ring-white' : toneClass}`} id={`event-${event.id}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase text-cs-muted">
@@ -106,7 +111,7 @@ function EventRow({
           ) : null}
         </div>
       </div>
-      <p className="mt-2 border border-cs-border bg-cs-bg px-3 py-2 text-sm text-cs-text">
+      <p className="mt-2 border border-cs-border bg-cs-bg px-3 py-2 text-sm text-cs-text"><span className="block text-xs font-semibold uppercase text-cs-muted">How This Event Works</span>
         {getGameEventEffectSummary(event)}
       </p>
     </article>
@@ -117,6 +122,7 @@ function EventSection({
   emptyText,
   events,
   icon,
+  highlightedId,
   now,
   title,
   tone,
@@ -124,6 +130,7 @@ function EventSection({
   emptyText: string
   events: (ActiveGameEvent | GameEventLog)[]
   icon: ReactNode
+  highlightedId?: string | null
   now: number
   title: string
   tone: 'active' | 'past' | 'upcoming'
@@ -136,7 +143,7 @@ function EventSection({
       </div>
       <div className="mt-3 grid gap-2">
         {events.length > 0 ? (
-          events.map((event) => <EventRow event={event} key={event.id} now={now} tone={tone} />)
+          events.map((event) => <EventRow event={event} highlighted={event.id === highlightedId} key={event.id} now={now} tone={tone} />)
         ) : (
           <p className="border border-cs-border bg-cs-panel px-3 py-2 text-sm text-cs-muted">
             {emptyText}
@@ -149,27 +156,34 @@ function EventSection({
 
 function MarketEventRow({
   event,
+  highlighted,
+  marketValues,
   now,
   tone,
 }: {
   event: ActiveMarketEvent | MarketEventLog
+  highlighted: boolean
+  marketValues: Record<string, number>
   now: number
   tone: 'active' | 'past' | 'upcoming'
 }) {
   const endTime = event.endTime ?? 0
   const startTime = event.startTime ?? ('startedAt' in event ? event.startedAt : 0) ?? 0
   const affectedCount = 'affectedSkinIds' in event ? event.affectedSkinIds?.length ?? 0 : 0
+  const exampleId = 'affectedSkinIds' in event ? event.affectedSkinIds?.find((id) => marketValues[id] !== undefined) : undefined
+  const exampleSkin = exampleId ? SKIN_DEFINITIONS.find((skin) => skin.id === exampleId) : undefined
 
   return (
-    <article className="min-w-0 border border-cs-border bg-cs-panel p-3">
+    <article className={`min-w-0 border bg-cs-panel p-3 ${highlighted ? 'border-cyan-400 ring-2 ring-white' : 'border-cs-border'}`} id={`event-${event.id}`}>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase text-rarity-industrial">{event.type}</p>
           <h3 className="mt-1 truncate text-base font-semibold text-cs-text">{getMarketEventName(event)}</h3>
           <p className="mt-1 text-sm text-cs-muted">{getMarketEventDescription(event)}</p>
-          <p className="mt-2 border border-cs-border bg-cs-bg px-3 py-2 text-sm text-cs-text">
+          <p className="mt-2 border border-cs-border bg-cs-bg px-3 py-2 text-sm text-cs-text"><span className="block text-xs font-semibold uppercase text-cs-muted">How This Event Works</span>
             {getMarketEventEffectSummary(event)}
           </p>
+          {exampleSkin && tone === 'active' ? <p className="mt-2 text-xs text-cs-muted">Example current market value: {exampleSkin.weapon} | {exampleSkin.finish} — {formatCurrency(marketValues[exampleSkin.id])}. Values update as market ticks run.</p> : null}
         </div>
         <div className="grid shrink-0 gap-2 text-right">
           {tone !== 'past' ? (
@@ -189,8 +203,10 @@ function MarketEventRow({
 }
 
 export function MarketEvents() {
+  const [params] = useSearchParams()
+  const highlightedId = params.get('event')
   const { activeEvents, eventHistory, tickEventsNow, triggerGameEvent, upcomingEvents } = useEvents()
-  const { cloud } = useGame()
+  const { cloud, state } = useGame()
   const market = useMarket()
   const isAdminUser = isAdminSession(cloud.session)
   const [now, setNow] = useState(() => Date.now())
@@ -206,6 +222,11 @@ export function MarketEvents() {
 
     return () => window.clearInterval(intervalId)
   }, [])
+  useEffect(() => {
+    if (!highlightedId) return
+    const timer = window.setTimeout(() => document.getElementById(`event-${highlightedId}`)?.scrollIntoView({ block: 'center' }), 0)
+    return () => window.clearTimeout(timer)
+  }, [highlightedId])
 
   return (
     <section className="w-full">
@@ -218,6 +239,7 @@ export function MarketEvents() {
           </p>
         </div>
       </div>
+      {highlightedId && ![...activeEvents, ...sortedUpcoming, ...sortedPast, ...market.activeEvents, ...market.upcomingEvents, ...market.eventHistory].some((event) => event.id === highlightedId) ? <p className="mt-3 border border-cs-border bg-cs-panel p-3 text-sm text-cs-muted">This update is no longer available, but your progress has been saved.</p> : null}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_20rem]">
         <div className="grid gap-4">
@@ -225,6 +247,7 @@ export function MarketEvents() {
             emptyText="No live gameplay events right now."
             events={activeEvents}
             icon={<RadioTower aria-hidden="true" className="text-rarity-special" size={18} />}
+            highlightedId={highlightedId}
             now={now}
             title="Active"
             tone="active"
@@ -233,6 +256,7 @@ export function MarketEvents() {
             emptyText="No upcoming events are scheduled yet."
             events={sortedUpcoming}
             icon={<CalendarClock aria-hidden="true" className="text-rarity-industrial" size={18} />}
+            highlightedId={highlightedId}
             now={now}
             title="Upcoming"
             tone="upcoming"
@@ -241,6 +265,7 @@ export function MarketEvents() {
             emptyText="Past events will appear here after they end."
             events={sortedPast}
             icon={<History aria-hidden="true" className="text-cs-muted" size={18} />}
+            highlightedId={highlightedId}
             now={now}
             title="Past"
             tone="past"
@@ -252,13 +277,13 @@ export function MarketEvents() {
             </div>
             <div className="mt-3 grid gap-2">
               {market.activeEvents.map((event) => (
-                <MarketEventRow event={event} key={event.id} now={now} tone="active" />
+                <MarketEventRow event={event} highlighted={event.id === highlightedId} key={event.id} marketValues={state.marketValues} now={now} tone="active" />
               ))}
               {market.upcomingEvents.map((event) => (
-                <MarketEventRow event={event} key={event.id} now={now} tone="upcoming" />
+                <MarketEventRow event={event} highlighted={event.id === highlightedId} key={event.id} marketValues={state.marketValues} now={now} tone="upcoming" />
               ))}
               {market.eventHistory.slice(0, 5).map((event) => (
-                <MarketEventRow event={event} key={event.id} now={now} tone="past" />
+                <MarketEventRow event={event} highlighted={event.id === highlightedId} key={event.id} marketValues={state.marketValues} now={now} tone="past" />
               ))}
               {market.activeEvents.length === 0 && market.upcomingEvents.length === 0 ? (
                 <p className="border border-cs-border bg-cs-panel px-3 py-2 text-sm text-cs-muted">

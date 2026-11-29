@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { Boxes, CheckSquare, Copy, Repeat2, Tags } from 'lucide-react'
 import { Grid } from 'react-window'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BulkActionsToolbar } from '../components/BulkActionsToolbar'
 import { InventoryFilterBar } from '../components/InventoryFilterBar'
 import { InventoryItemCard } from '../components/InventoryItemCard'
@@ -166,6 +166,8 @@ function InventoryGridCell({
 }
 
 export function InventoryView() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedItemId = searchParams.get('item') ?? undefined
   const navigate = useNavigate()
   const {
     assignTrophyItem,
@@ -194,7 +196,17 @@ export function InventoryView() {
   const [bulkSelectMode, setBulkSelectMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [lastSelectedIndex, setLastSelectedIndex] = useState<number | undefined>(undefined)
-  const [activeItemId, setActiveItemId] = useState<string | undefined>(undefined)
+  const [manualItemId, setManualItemId] = useState<string | undefined>()
+  const activeItemId = requestedItemId ?? manualItemId
+  const setActiveItemId = useCallback((id: string | undefined) => {
+    setManualItemId(id)
+    if (requestedItemId) {
+      const next = new URLSearchParams(searchParams)
+      if (id) next.set('item', id)
+      else next.delete('item')
+      setSearchParams(next, { replace: true })
+    }
+  }, [requestedItemId, searchParams, setSearchParams])
   const [gridContainerRef, gridWidth] = useElementWidth()
   const inventoryUiState = state.ui.inventory
   const filters = inventoryUiState.filters
@@ -293,6 +305,7 @@ export function InventoryView() {
       selectedIds,
       state.ui.onboarding.openedItemId,
       recentItemIds,
+      setActiveItemId,
       toggleItemFavorite,
       toggleItemLock,
     ],
@@ -317,6 +330,7 @@ export function InventoryView() {
 
   return (
     <section className="w-full border border-cs-border bg-cs-surface p-3 sm:p-5">
+      {requestedItemId && !state.inventory.some((item) => item.instanceId === requestedItemId) ? <p className="mb-3 border border-cs-amber p-3 text-sm text-cs-text" role="status">This update is no longer available, but your progress has been saved.</p> : null}
       <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-industrial pl-4">
           <h2 className="text-2xl font-semibold text-cs-text sm:text-3xl">Inventory</h2>

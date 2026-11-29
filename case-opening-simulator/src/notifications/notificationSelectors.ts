@@ -17,7 +17,7 @@ function getAchievementNotifications(state: GameState): GameNotification[] {
   return ACHIEVEMENTS.flatMap((achievement) => {
     const progress = getAchievementProgress(state.achievements, achievement.id, state.career.runId)
     return progress && !progress.isClaimed && achievement.reward
-      ? [{ id: `achievement:${achievement.id}:${progress.unlockedAt}`, kind: 'claimable' as const, label: `${achievement.name} reward`, path: '/progress' }]
+      ? [{ id: `achievement:${achievement.id}:${progress.unlockedAt}`, kind: 'claimable' as const, label: `${achievement.name} reward`, path: `/progress?tab=achievements&achievement=${encodeURIComponent(achievement.id)}` }]
       : []
   })
 }
@@ -29,20 +29,20 @@ function getQuestNotifications(state: GameState): GameNotification[] {
     const stage = quest.stages[progress.stageIndex]
     if (!stage || progress.completedAt || progress.claimedStageIds.includes(stage.id)) return []
     return getQuestStageStatus(state, quest).complete
-      ? [{ id: `quest:${quest.id}:${stage.id}`, kind: 'claimable' as const, label: `${quest.name} stage reward`, path: '/quests' }]
+      ? [{ id: `quest:${quest.id}:${stage.id}`, kind: 'claimable' as const, label: `${quest.name} stage reward`, path: `/quests?quest=${encodeURIComponent(quest.id)}` }]
       : []
   })
 }
 
 function getBusinessNotifications(state: GameState): GameNotification[] {
   const approval = state.business.pendingTradeUpApproval
-    ? [{ id: `business-approval:${state.business.pendingTradeUpApproval.id}`, kind: 'action' as const, label: 'Trade-up approval required', path: '/business' }]
+    ? [{ id: `business-approval:${state.business.pendingTradeUpApproval.id}`, kind: 'action' as const, label: `Trade-up approval required`, path: `/business?approval=${encodeURIComponent(state.business.pendingTradeUpApproval.id)}` }]
     : []
   const alerts = state.business.alerts.filter((alert) => alert.status === 'new').map((alert) => ({
     id: `scout:${alert.id}`,
     kind: 'new' as const,
     label: `Market Scout found ${alert.skinName}`,
-    path: '/business',
+    path: `/business?alert=${encodeURIComponent(alert.id)}`,
   }))
   return [...approval, ...alerts]
 }
@@ -52,19 +52,19 @@ function getCswearNotifications(state: GameState): GameNotification[] {
     id: `offer:${listing.incomingOffer.id}`,
     kind: 'action' as const,
     label: `Buyer offer for ${listing.item.weapon} | ${listing.item.finish}`,
-    path: '/cswear',
+    path: `/cswear?tab=sell&offer=${encodeURIComponent(listing.incomingOffer!.id)}`,
   }] : [])
   const acquisition = state.marketplace.pendingAcquisition && state.marketplace.pendingAcquisition.source !== 'trade-up' ? [{
     id: `acquisition:${state.marketplace.pendingAcquisition.id}`,
     kind: 'claimable' as const,
     label: 'Purchased item ready to claim',
-    path: '/cswear',
+    path: `/cswear?acquisition=${encodeURIComponent(state.marketplace.pendingAcquisition!.id)}`,
   }] : []
   const negotiations = state.marketplace.npcListings.flatMap((listing) => listing.negotiation?.status === 'open' ? [{
     id: `negotiation:${listing.id}`,
     kind: 'action' as const,
     label: `Open negotiation with ${listing.seller.username}`,
-    path: '/cswear',
+    path: `/cswear?skin=${encodeURIComponent(listing.item.id)}&listing=${encodeURIComponent(listing.id)}`,
   }] : [])
   return [...offers, ...acquisition, ...negotiations]
 }

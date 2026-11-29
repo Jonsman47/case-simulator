@@ -607,6 +607,16 @@ describe('gameReducer OPEN_CASE', () => {
     expect(removedState.trophyAssignments.showcase_1).toBeUndefined()
   })
 
+  it('moves a trophy instance between slots without creating another item', () => {
+    const item = makeItem()
+    const state = makeState({ inventory: [item] })
+    const first = gameReducer(state, { type: 'ASSIGN_TROPHY_ITEM', slotId: 'showcase_1', itemId: item.instanceId, now: 1 })
+    const moved = gameReducer(first, { type: 'ASSIGN_TROPHY_ITEM', slotId: 'showcase_2', itemId: item.instanceId, now: 2 })
+    expect(moved.trophyAssignments.showcase_1).toBeUndefined()
+    expect(moved.trophyAssignments.showcase_2?.itemId).toBe(item.instanceId)
+    expect(moved.inventory).toEqual(state.inventory)
+  })
+
   it('keeps trophy references without restoring displayed items that leave the inventory', () => {
     const item = makeItem()
     const state = makeState({

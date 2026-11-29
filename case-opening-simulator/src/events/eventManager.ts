@@ -137,9 +137,9 @@ const eventTemplates: Record<GameEventType, GameEventTemplate> = {
   KnifeWeekend: {
     type: 'KnifeWeekend',
     name: 'Knife Weekend',
-    description: 'Rare knives and gloves are in the spotlight for a short weekend rush.',
+    description: 'Knife and glove market values rise by up to 15% over this event. Special-item drop weights are also boosted.',
     durationMs: 2 * dayMs,
-    effectSummary: 'Special item drop weights are tripled and knife/glove prices follow the market event.',
+    effectSummary: 'Knife and glove market values rise gradually by up to 15%; special-item drop weights are 3× their usual weight, not a 3× price.',
     priority: 70,
     allowOverlap: true,
     effects: {

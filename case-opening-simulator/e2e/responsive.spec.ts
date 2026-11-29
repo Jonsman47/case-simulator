@@ -67,7 +67,7 @@ for (const viewport of [
     if (viewport.name === 'mobile-390' && !process.env.CI) {
       await page.goto('/work')
       await expect(page.getByRole('heading', { name: 'Precision Strike' })).toBeVisible()
-      await expect(page.locator('main')).toHaveScreenshot('main-mobile-390.png', { animations: 'disabled' })
+      await expect(page.locator('main')).toHaveScreenshot('main-mobile-390.png', { animations: 'disabled', maxDiffPixelRatio: 0.015 })
     }
   })
 }

@@ -361,3 +361,6 @@ Status: **COMPLETE — RELEASE AND BROWSER VERIFICATION PASSED (2026-11-20)**
 - Release scope remains layout-only; compact density, Light Mode, Large Text, mobile behavior, gameplay systems, economy, probabilities, and saves are preserved.
 - Evidence: `case-opening-simulator/docs/CARD_LAYOUT_AUDIT.md`.
 - Exit evidence: TypeScript, zero-error ESLint, 91 Vitest files / 520 tests, 2,134-asset verification, production/PWA build, release verification, the 10-case-layout regression matrix, and all 48 Chromium journeys passed.
+# Noob review, prompt 1/5
+
+Implemented and locally verified: tutorial contrast and recovery, working quest actions, factual event modifiers, exact notification review targets for offers, employees, inventory items and Trade-Up results, badge and mobile navigation behavior, and Trophy Room selection. Local checks passed 566 unit tests, the release gate, Career and early-game simulations, and 74/74 Chrome browser journeys. The stale Vite port conflict is resolved; Playwright self-start and the in-app browser both load the app. Save schema remains v43. GitHub CI status follows push. Prompts 2–5 remain separate follow-on work.

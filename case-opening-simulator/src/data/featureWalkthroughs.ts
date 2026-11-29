@@ -13,6 +13,17 @@ export interface FeatureWalkthrough {
 }
 
 export const FEATURE_WALKTHROUGHS: readonly FeatureWalkthrough[] = [
+  { id: 'quests', label: 'Quests', path: '/quests', steps: [
+    { title: 'Choose a section', body: 'Current Quests, Collection Hunts and Completed & Journal have separate goals and records.', target: '[data-guide-target="quest-tabs"]' },
+    { title: 'Follow a goal', body: 'The quest shows your current objective and progress. Go to Activity opens the place where you can work on it.', target: '[data-guide-target="quest-list"]' },
+    { title: 'Claim when ready', body: 'Reward Ready means the objective is complete. Use Claim stage to collect it; opening this guide does not claim anything.', target: '[data-guide-target="quest-list"]' },
+  ] },
+  { id: 'collection-book', label: 'Collection Book', path: '/collection-book', steps: [
+    { title: 'See your collection', body: 'The Collection Book records skins you discover. Open a card to see its details and progress.', target: '[data-onboarding-target="collection-book"]' },
+  ] },
+  { id: 'market', label: 'Market Price Checker', path: '/market', steps: [
+    { title: 'Check current values', body: 'Search the catalog to see simulated market values. Prices can change as market events run.', target: '[data-onboarding-target="market-catalog"]' },
+  ] },
   { id: 'cases', label: 'Case Opening', path: '/cases', steps: [
     { title: 'Choose a case', body: 'Select a case here. Each has its own price and possible skins.', target: '[data-onboarding-target="starter-case"]' },
     { title: 'Check the payment', body: 'The opening quote shows the total, any Case Opening Funds used, and the cash you pay.', target: '[aria-label="Opening payment breakdown"]', recovery: 'Choose a case to reveal its exact opening quote.' },

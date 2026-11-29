@@ -1315,7 +1315,7 @@ function assignTrophyItem(
   return {
     ...state,
     trophyAssignments: {
-      ...state.trophyAssignments,
+      ...Object.fromEntries(Object.entries(state.trophyAssignments).filter(([existingSlot, assignment]) => existingSlot === slotId || assignment?.itemId !== itemId)),
       [slotId]: {
         slotId,
         itemId: item.instanceId,

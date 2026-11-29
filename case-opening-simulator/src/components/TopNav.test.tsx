@@ -4,7 +4,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { getPrimaryNavigationItems } from '../data/navigation'
 import { TopNav } from './TopNav'
 
@@ -13,6 +13,10 @@ afterEach(() => {
 })
 
 describe('TopNav', () => {
+  function RouteControl() {
+    const navigate = useNavigate()
+    return <button onClick={() => navigate('/quests?tab=hunts')} type="button">Change quest tab</button>
+  }
   it('keeps Credits as the final right-aligned red navigation item and Work in normal tabs', () => {
     expect(getPrimaryNavigationItems()).toEqual(
       expect.arrayContaining([
@@ -70,6 +74,17 @@ describe('TopNav', () => {
 
     fireEvent.click(within(drawer).getByRole('link', { name: 'Cases' }))
 
+    expect(screen.queryByRole('dialog', { name: 'Primary navigation' })).not.toBeInTheDocument()
+  })
+
+  it('closes the drawer after a query navigation or Escape', () => {
+    render(<MemoryRouter initialEntries={['/quests']}><TopNav /><RouteControl /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Open navigation menu/ }))
+    expect(screen.getByRole('dialog', { name: 'Primary navigation' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change quest tab' }))
+    expect(screen.queryByRole('dialog', { name: 'Primary navigation' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Open navigation menu/ }))
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog', { name: 'Primary navigation' })).not.toBeInTheDocument()
   })
 

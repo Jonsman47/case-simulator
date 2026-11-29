@@ -73,6 +73,8 @@ export function ToastNotifications() {
             <div className="min-w-0 flex-1 break-words">
               {event.type === 'case_opening_failed' || event.type === 'item_sale_failed' || event.type === 'trade_up_failed' ? (
                 <><p className="font-mono text-xs uppercase text-rarity-covert">Action failed</p><p className="mt-1 text-sm text-cs-text">{event.message}</p></>
+              ) : event.type === 'drop_revealed' || event.type === 'trade_up_completed' ? (
+                <><p className="font-mono text-xs uppercase text-rarity-special">{event.type === 'trade_up_completed' ? 'Trade-Up result' : 'New inventory item'}</p><p className="mt-1 text-sm font-semibold text-cs-text">{event.item.weapon} | {event.item.finish}</p></>
               ) : event.type === 'item_sold' ? (
                 <>
                   <p className="font-mono text-xs uppercase text-cs-green">Item Sold</p>
@@ -174,9 +176,12 @@ export function ToastNotifications() {
                   <p className="mt-1 text-sm font-semibold text-cs-text">{event.name}</p>
                 </>
               ) : null}
-              {event.type === 'achievement_unlocked' && event.reward ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to="/progress?tab=achievements">Claim reward</Link> : null}
-              {event.type === 'quest_stage_ready' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to="/quests">View quest</Link> : null}
-              {event.type === 'case_opening_failed' || event.type === 'item_sale_failed' || event.type === 'trade_up_failed' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-covert underline" to={event.type === 'case_opening_failed' ? '/cases' : event.type === 'item_sale_failed' ? '/inventory' : '/trade-ups'}>Review action</Link> : null}
+              {event.type === 'achievement_unlocked' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to={`/progress?tab=achievements&achievement=${encodeURIComponent(event.achievementId)}`}>View Details</Link> : null}
+              {event.type === 'drop_revealed' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to={`/inventory?item=${encodeURIComponent(event.item.instanceId)}`}>View Details</Link> : null}
+              {event.type === 'trade_up_completed' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to={`/trade-ups?result=${encodeURIComponent(event.item.instanceId)}`}>View Details</Link> : null}
+              {event.type === 'quest_stage_ready' || event.type === 'quest_reward_claimed' || event.type === 'npc_item_delivered' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to={`/quests?quest=${encodeURIComponent(event.questId)}`}>View Details</Link> : null}
+              {event.type === 'game_event_started' || event.type === 'game_event_ended' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to={`/events?event=${encodeURIComponent(event.eventId)}`}>View Details</Link> : null}
+              {event.type === 'case_opening_failed' || event.type === 'item_sale_failed' || event.type === 'trade_up_failed' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-covert underline" to={event.type === 'case_opening_failed' ? '/cases' : event.type === 'item_sale_failed' ? '/inventory' : '/trade-ups'}>View Details</Link> : null}
             </div>
             <button
               aria-label={`Dismiss ${event.type.replaceAll('_', ' ')} notification`}

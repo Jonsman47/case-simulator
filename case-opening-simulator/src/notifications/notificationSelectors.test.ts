@@ -43,4 +43,18 @@ describe('notification selectors', () => {
     const read = state({ ...base, ui: { ...base.ui, notifications: { ...base.ui.notifications, readDropJournalEntryIds: ['journal:item'] } } })
     expect(getGameNotifications(read).some((entry) => entry.id === 'journal:journal:item')).toBe(false)
   })
+
+  it('routes action badges to the exact offer and business approval', () => {
+    const base = state({
+      marketplace: { ...defaultGameState.marketplace, playerListings: [{
+        id: 'listing-1', item: { weapon: 'AUG', finish: 'Surveillance' } as never,
+        askingPrice: 5, fairMarketValue: 4, createdAt: 1, expiresAt: 100, status: 'offer-received',
+        incomingOffer: { id: 'offer-1', buyer: { username: 'Buyer' } as never, amount: 4, createdAt: 2, expiresAt: 100 },
+      }] },
+      business: { ...defaultGameState.business, pendingTradeUpApproval: { id: 'approval-1', inputItemIds: [], inputValue: 10, expectedOutputValue: 12, expectedProfit: 2, expectedRoi: .2, createdAt: 1, reason: 'Review' } },
+    })
+    expect(getGameNotifications(base).find((entry) => entry.id === 'offer:offer-1')?.path).toBe('/cswear?tab=sell&offer=offer-1')
+    expect(getGameNotifications(base).find((entry) => entry.id === 'business-approval:approval-1')?.path).toBe('/business?approval=approval-1')
+    expect(getNotificationCountForPath(base, '/cswear')).toBe(1)
+  })
 })

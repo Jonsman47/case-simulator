@@ -237,6 +237,9 @@ export function TrophyRoomView() {
     [state.careerUpgrades, state.learnedSkillNodeIds],
   )
   const [selectedSlotId, setSelectedSlotId] = useState(slotDefinitions[0]?.id ?? 'showcase_1')
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [candidateId, setCandidateId] = useState('')
+  const [displayNotice, setDisplayNotice] = useState(false)
   const [activeItem, setActiveItem] = useState<SkinInstance | undefined>()
   const [search, setSearch] = useState('')
   const missingAssignments = useMemo(
@@ -258,6 +261,17 @@ export function TrophyRoomView() {
 
   function assignSelectedSlot(slotId: string, itemId: string) {
     assignTrophyItem(slotId, itemId)
+  }
+  function openPicker(slotId: string) {
+    setSelectedSlotId(slotId)
+    setCandidateId('')
+    setPickerOpen(true)
+  }
+  function displayCandidate() {
+    if (!state.inventory.some((item) => item.instanceId === candidateId)) return
+    assignTrophyItem(selectedSlotId, candidateId)
+    setPickerOpen(false)
+    setDisplayNotice(true)
   }
 
   return (
@@ -299,6 +313,7 @@ export function TrophyRoomView() {
           <p>{missingAssignments.length} showcased item{missingAssignments.length === 1 ? '' : 's'} no longer in inventory.</p>
         </div>
       ) : null}
+      {displayNotice ? <p className="mt-4 border border-cs-green bg-cs-green/10 p-3 text-sm text-cs-text" role="status"><strong>Skin Added to Trophy Room</strong><span className="block text-cs-muted">You can change your display whenever you want.</span></p> : null}
 
       <div className="mt-6 grid gap-5 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -317,7 +332,7 @@ export function TrophyRoomView() {
                 marketValues={state.marketValues}
                 onOpenDetails={setActiveItem}
                 onRemove={removeTrophyItem}
-                onSelect={setSelectedSlotId}
+                onSelect={openPicker}
                 slot={slot}
               />
             )
@@ -392,6 +407,7 @@ export function TrophyRoomView() {
         onToggleLock={toggleItemLock}
         saleValue={activeItem ? getCurrentItemMarketValue(activeItem, state.marketValues) : undefined}
       />
+      {pickerOpen ? <div aria-modal="true" className="fixed inset-0 z-[90] grid place-items-center bg-black/75 p-3" role="dialog" aria-label="Choose a Skin to Display" onKeyDown={(event) => { if (event.key === 'Escape') setPickerOpen(false) }}><section className="w-full max-w-xl border border-cs-border bg-cs-surface p-4 shadow-2xl"><h2 className="text-xl font-semibold text-cs-text">Choose a Skin to Display</h2><p className="mt-1 text-sm text-cs-muted">Pick one of your eligible skins. This only changes your display — you still own the skin.</p>{state.inventory.length ? <div className="mt-4 max-h-[min(55dvh,30rem)] space-y-2 overflow-y-auto">{filteredInventory.map((item) => <button aria-pressed={candidateId === item.instanceId} className={`flex min-h-14 w-full items-center gap-3 border p-2 text-left ${candidateId === item.instanceId ? 'border-white outline outline-2 outline-cyan-400' : 'border-cs-border'}`} key={item.instanceId} onClick={() => setCandidateId(item.instanceId)} type="button"><AssetImage alt="" className="h-12 w-12 object-contain" src={item.image} /><span className="min-w-0 text-sm text-cs-text">{item.weapon} | {item.finish}<span className="block text-xs text-cs-muted">{getWearLabel(item.wear)} · {item.instanceId}</span></span></button>)}</div> : <div className="mt-4 border border-cs-border p-4 text-sm"><h3 className="font-semibold text-cs-text">No Skins Available</h3><p className="mt-1 text-cs-muted">Open cases or buy skins to build your collection. Your eligible skins will appear here.</p></div>}<div className="mt-4 flex justify-end gap-2"><button autoFocus className="min-h-10 border border-cs-border px-4 text-cs-text" onClick={() => setPickerOpen(false)} type="button">Cancel</button><button className="min-h-10 border border-rarity-special px-4 text-rarity-special disabled:opacity-40" disabled={!candidateId} onClick={displayCandidate} type="button">Display Skin</button></div></section></div> : null}
     </section>
   )
 }

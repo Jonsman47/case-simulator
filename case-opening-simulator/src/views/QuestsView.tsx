@@ -6,6 +6,7 @@ import { AssetImage } from '../components/AssetImage'
 import { GlossaryTerm } from '../components/GlossaryTerm'
 import { useGame } from '../hooks/useGame'
 import { formatCurrency } from '../utils/format'
+import { getGameNotifications } from '../notifications/notificationSelectors'
 import {
   QUEST_DEFINITIONS,
   getEligibleDeliveryItems,
@@ -38,7 +39,7 @@ function QuestRequirementProgress({ label, current, target }: { label: string; c
   </div>
 }
 
-function QuestCard({ quest }: { quest: QuestDefinition }) {
+function QuestCard({ quest, highlighted = false }: { quest: QuestDefinition; highlighted?: boolean }) {
   const { dispatch, state } = useGame()
   const progress = getQuestProgressState(state, quest)
   const stage = quest.stages[progress.stageIndex]
@@ -48,7 +49,14 @@ function QuestCard({ quest }: { quest: QuestDefinition }) {
   const [showItems, setShowItems] = useState(false)
   const isComplete = Boolean(progress.completedAt)
 
-  return <article className="min-w-0 border border-cs-border bg-cs-panel p-3" data-onboarding-target={quest.id === 'story-first-crack' ? 'quest-beginner' : undefined} data-testid={`quest-${quest.id}`}>
+  const nextRequirement = stage?.requirements.find((requirement) => {
+    const progressEntry = status.requirements.find((entry) => entry.current < entry.target)
+    return progressEntry ? status.requirements.indexOf(progressEntry) === stage.requirements.indexOf(requirement) : false
+  }) ?? stage?.requirements[0]
+  const caseId = nextRequirement?.type === 'manual_cases' ? nextRequirement.caseIds?.[0] ?? quest.relatedCaseIds?.[0] : quest.relatedCaseIds?.[0]
+  const actionPath = nextRequirement?.type === 'trade_ups' ? '/trade-ups' : nextRequirement?.type === 'market_sales' || nextRequirement?.type === 'weekly_market_sales' ? '/cswear?tab=sell' : nextRequirement?.type === 'work_jobs' || nextRequirement?.type === 'weekly_work_jobs' ? '/work' : nextRequirement?.type === 'deliver_item' || nextRequirement?.type === 'own_items' ? '/inventory' : nextRequirement?.type === 'career_level' ? '/career' : `/cases${caseId ? `?case=${encodeURIComponent(caseId)}` : ''}`
+  const itemAction = nextRequirement?.type === 'deliver_item' || nextRequirement?.type === 'own_items'
+  return <article className={`min-w-0 border bg-cs-panel p-3 ${highlighted ? 'border-cyan-400 ring-2 ring-white' : 'border-cs-border'}`} id={`quest-${quest.id}`} data-onboarding-target={quest.id === 'story-first-crack' ? 'quest-beginner' : undefined} data-testid={`quest-${quest.id}`}>
     <div className="flex min-w-0 items-start gap-3">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-[10px] uppercase text-rarity-classified">{quest.category}</span>{quest.optional ? <span className="text-[10px] uppercase text-cs-muted">Optional</span> : null}</div>
@@ -63,6 +71,7 @@ function QuestCard({ quest }: { quest: QuestDefinition }) {
         <p className="mt-1 text-xs leading-5 text-cs-muted">{stage.description}</p>
       </div>
       <div className="mt-3 space-y-2" data-onboarding-target={quest.id === 'story-first-crack' ? 'quest-progress' : undefined}>{status.requirements.map((requirement) => <QuestRequirementProgress key={requirement.label} label={requirement.label} current={requirement.current} target={requirement.target} />)}</div>
+      {!status.complete ? <div className="mt-3"><Link className="inline-flex min-h-9 items-center border border-rarity-special px-3 text-sm font-semibold text-rarity-special" to={actionPath}>{itemAction ? 'Find Eligible Items' : 'Go to Activity'}</Link><p className="mt-1 text-xs text-cs-muted">{itemAction ? 'See which of your skins can be used for this quest.' : 'Complete the objective shown above to make progress.'}</p></div> : <p className="mt-3 text-xs font-semibold text-cs-green">Reward Ready</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-cs-border pt-3">
         <p className="flex min-w-0 items-center gap-2 text-xs text-cs-muted" data-onboarding-target={quest.id === 'story-first-crack' ? 'quest-reward' : undefined}><Gift aria-hidden="true" size={15} /><span>{rewardLabel(stage.reward)}</span></p>
         {stage.requirements.some((requirement) => requirement.type === 'deliver_item') && !progress.deliveredStageIds.includes(stage.id) ? <button className="min-h-10 border border-cs-amber px-3 text-sm font-semibold text-cs-amber hover:bg-cs-amber/10" disabled={!eligibleItems.length} onClick={() => setShowItems((value) => !value)} type="button">{eligibleItems.length ? `Choose item (${eligibleItems.length})` : 'No eligible item'}</button> : <button className="min-h-10 border border-cs-green px-3 text-sm font-semibold text-cs-green hover:bg-cs-green/10 disabled:cursor-not-allowed disabled:border-cs-border disabled:text-cs-muted" disabled={!status.complete} onClick={() => dispatch({ type: 'CLAIM_QUEST_STAGE', questId: quest.id, requestId: `quest:${quest.id}:${stage.id}:${nanoid()}`, now: Date.now() })} type="button">Claim stage</button>}
@@ -78,7 +87,9 @@ export function QuestsView() {
   const [params, setParams] = useSearchParams()
   const [limit, setLimit] = useState(8)
   const requestedTab = params.get('tab')
-  const tab: QuestTab = requestedTab === 'hunts' || requestedTab === 'completed' ? requestedTab : 'current'
+  const requestedQuest = params.get('quest')
+  const requestedDefinition = QUEST_DEFINITIONS.find((quest) => quest.id === requestedQuest)
+  const tab: QuestTab = requestedTab === 'hunts' || requestedTab === 'completed' ? requestedTab : requestedDefinition && getQuestProgressState(state, requestedDefinition).completedAt ? 'completed' : requestedDefinition?.category === 'collection' ? 'hunts' : 'current'
   useEffect(() => {
     if (tab !== 'completed') return
     const readIds = state.dropJournal.entries.map((entry) => entry.id).slice(-160)
@@ -100,24 +111,32 @@ export function QuestsView() {
     const rightClaimable = getQuestStageStatus(state, right).complete ? 0 : 1
     const leftTracked = state.quests.trackedQuestIds.includes(left.id) ? 0 : 1
     const rightTracked = state.quests.trackedQuestIds.includes(right.id) ? 0 : 1
-    return leftClaimable - rightClaimable || leftTracked - rightTracked || rightProgress.stageIndex - leftProgress.stageIndex || left.name.localeCompare(right.name)
-  }), [available, state, tab])
+    return Number(right.id === requestedQuest) - Number(left.id === requestedQuest) || leftClaimable - rightClaimable || leftTracked - rightTracked || rightProgress.stageIndex - leftProgress.stageIndex || left.name.localeCompare(right.name)
+  }), [available, requestedQuest, state, tab])
+  useEffect(() => {
+    if (!requestedQuest) return
+    const timer = window.setTimeout(() => document.getElementById(`quest-${requestedQuest}`)?.scrollIntoView({ block: 'center' }), 0)
+    return () => window.clearTimeout(timer)
+  }, [requestedQuest, tab])
   const tabs: { id: QuestTab; label: string; icon: typeof Compass }[] = [
     { id: 'current', label: 'Current Quests', icon: Compass },
     { id: 'hunts', label: 'Collection Hunts', icon: BookOpenCheck },
     { id: 'completed', label: 'Completed & Journal', icon: Award },
   ]
+  const questNotifications = getGameNotifications(state).filter((notification) => notification.path.startsWith('/quests'))
+  const tabCount = (id: QuestTab) => questNotifications.filter((notification) => notification.id.startsWith('journal:') ? id === 'completed' : notification.id.startsWith('quest:') ? QUEST_DEFINITIONS.find((quest) => notification.id.startsWith(`quest:${quest.id}:`))?.category === 'collection' ? id === 'hunts' : id === 'current' : false).length
 
   return <section className="w-full border border-cs-border bg-cs-surface p-3 sm:p-5">
     <header className="flex flex-col gap-3 border-l-4 border-rarity-classified pl-4 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="font-mono text-xs uppercase text-rarity-classified">Goals and rewards</p><h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Quests & Collection Hunts</h1><p className="mt-2 max-w-3xl text-sm text-cs-muted">Open cases, discover skins, and complete clear goals. Discoveries stay recorded after a sale; ownership goals need an item in Inventory, and delivery goals consume the chosen item.</p><p className="mt-2 flex flex-wrap gap-3 text-xs text-cs-muted"><GlossaryTerm term="discovery" /><GlossaryTerm term="openingFunds" /></p></div>
       <Link className="inline-flex min-h-10 items-center gap-2 border border-cs-border px-3 text-sm text-cs-muted hover:text-cs-text" to="/rewards"><Clock3 size={16} /> Daily objectives</Link>
     </header>
-    <nav className="sticky top-2 z-20 mt-3 grid gap-2 border border-cs-border bg-cs-surface/95 p-1 shadow-xl backdrop-blur sm:grid-cols-3" aria-label="Quest sections">{tabs.map(({ id, label, icon: Icon }) => <button className={`flex min-h-10 items-center justify-center gap-2 border px-3 text-sm font-semibold ${tab === id ? 'border-rarity-classified bg-rarity-classified/10 text-rarity-classified' : 'border-cs-border text-cs-muted hover:text-cs-text'}`} key={id} onClick={() => { setParams({ tab: id }); setLimit(8) }} type="button"><Icon size={16} /> {label}</button>)}</nav>
+    <nav className="sticky top-2 z-20 mt-3 grid gap-2 border border-cs-border bg-cs-surface/95 p-1 shadow-xl backdrop-blur sm:grid-cols-3" aria-label="Quest sections" data-guide-target="quest-tabs">{tabs.map(({ id, label, icon: Icon }) => <button className={`flex min-h-10 items-center justify-center gap-2 border px-3 text-sm font-semibold ${tab === id ? 'border-rarity-classified bg-rarity-classified/10 text-rarity-classified' : 'border-cs-border text-cs-muted hover:text-cs-text'}`} key={id} onClick={() => { setParams({ tab: id }); setLimit(8) }} type="button"><Icon size={16} /> {label}{tabCount(id) > 0 ? <span className="rounded-full bg-cs-green px-1.5 text-[10px] text-cs-bg" aria-label={`${tabCount(id)} updates`}>{tabCount(id)}</span> : null}</button>)}</nav>
+    {requestedQuest && !available.some((quest) => quest.id === requestedQuest) ? <p className="mt-3 border border-cs-border bg-cs-panel p-3 text-sm text-cs-muted">This update is no longer available, but your progress has been saved.</p> : null}
 
     <>
       {tab === 'completed' ? <div className="mt-5 border border-cs-border bg-cs-panel p-4"><div className="flex items-center justify-between gap-3"><div><p className="font-mono text-xs uppercase text-rarity-special">Permanent Drop Journal</p><h2 className="mt-1 text-xl font-semibold text-cs-text">{state.dropJournal.entries.length} notable openings</h2></div><div className="text-right text-xs text-cs-muted"><p>Best {formatCurrency(state.dropJournal.highestValue)}</p><p>{state.dropJournal.specialCount} Gold · {state.dropJournal.covertCount} Covert</p></div></div>{state.dropJournal.entries.length ? <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{[...state.dropJournal.entries].reverse().slice(0, 12).map((entry) => <div className="flex min-w-0 items-center gap-3 border border-cs-border bg-cs-surface p-2" key={entry.id}><AssetImage alt="" className="h-12 w-16 object-contain" src={entry.image} /><div className="min-w-0"><p className="truncate text-sm font-semibold text-cs-text">{entry.weapon} | {entry.finish}</p><p className="truncate text-xs text-cs-muted">Pattern #{entry.paintSeed ?? '—'} · {entry.wear}</p><p className="text-xs text-rarity-special">{formatCurrency(entry.valueAtDiscovery)}{entry.isPersonalBest ? ' · Personal best' : ''}</p></div></div>)}</div> : <p className="mt-4 flex items-center gap-2 text-sm text-cs-muted"><ScrollText size={16} /> Tracking starts with v40; old openings are not fabricated.</p>}</div> : null}
-      <div className="content-card-grid mt-3 grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">{quests.slice(0, limit).map((quest) => <QuestCard key={quest.id} quest={quest} />)}</div>
+      <div className="content-card-grid mt-3 grid gap-3 lg:grid-cols-2 2xl:grid-cols-3" data-guide-target="quest-list">{quests.slice(0, limit).map((quest) => <QuestCard highlighted={quest.id === requestedQuest} key={quest.id} quest={quest} />)}</div>
       {!quests.length ? <div className="mt-5 border border-cs-border bg-cs-panel p-8 text-center"><PackageOpen className="mx-auto text-cs-muted" size={28} /><p className="mt-3 text-cs-text">No quests in this section yet.</p></div> : null}
       {quests.length > limit ? <button className="mx-auto mt-4 block min-h-11 border border-cs-border px-5 text-sm text-cs-muted hover:text-cs-text" onClick={() => setLimit((value) => value + 8)} type="button">Show more quests</button> : null}
     </>

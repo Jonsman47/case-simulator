@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameContext, type GameContextValue } from '../components/GameContext'
@@ -212,7 +212,10 @@ describe('TrophyRoomView', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }))
-    fireEvent.click(screen.getByRole('button', { name: /AK-47 \| Asiimov/i }))
+    const picker = screen.getByRole('dialog', { name: 'Choose a Skin to Display' })
+    fireEvent.click(within(picker).getByRole('button', { name: /AK-47 \| Asiimov/i }))
+    expect(assignTrophyItem).not.toHaveBeenCalled()
+    fireEvent.click(within(picker).getByRole('button', { name: 'Display Skin' }))
 
     expect(assignTrophyItem).toHaveBeenCalledWith('showcase_1', secondItem.instanceId)
   })

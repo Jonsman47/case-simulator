@@ -14,4 +14,11 @@ describe('NotificationBadge', () => {
     const { container } = render(<NotificationBadge count={0} label="Quests" />)
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('uses separate stable treatments for rewards and actions', () => {
+    const { rerender } = render(<NotificationBadge count={1} kind="claimable" label="Quests" />)
+    expect(screen.getByRole('status', { name: 'Quests, 1 notification' }).className).toContain('bg-cs-green')
+    rerender(<NotificationBadge count={1} kind="action" label="CSWEAR" />)
+    expect(screen.getByRole('status', { name: 'CSWEAR, 1 notification' }).className).toContain('bg-rarity-covert')
+  })
 })

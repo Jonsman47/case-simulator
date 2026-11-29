@@ -16,6 +16,7 @@ const toastTypes = new Set<GameUiEvent['type']>([
   ...criticalTypes, ...importantTypes,
   'item_sold', 'items_sold', 'items_auto_sold', 'game_event_ended',
   'daily_challenge_rerolled', 'minigame_completed', 'npc_item_delivered',
+  'drop_revealed', 'trade_up_completed',
 ])
 
 export function isToastEvent(event: GameUiEvent) {

@@ -7,11 +7,18 @@ import {
   type NavigationItem,
 } from '../data/navigation'
 import { defaultGameState, type GameState } from '../data/gameState'
-import { getNotificationCountForPath, getNotificationCountForPaths } from '../notifications/notificationSelectors'
+import { getGameNotifications, type GameNotification, type NotificationKind } from '../notifications/notificationSelectors'
 import { NotificationBadge } from './NotificationBadge'
 import { getFeatureProgress } from '../progression/featureUnlocks'
 
 const featurePaths: Record<string, string> = { '/collection-book': 'collection-book', '/quests': 'quests', '/market': 'market', '/cswear': 'cswear', '/trade-ups': 'trade-ups', '/business': 'business', '/prestige': 'prestige' }
+function notificationsAtPaths(notifications: GameNotification[], paths: string[]) {
+  return notifications.filter((notification) => paths.some((path) => notification.path.split('?')[0] === path))
+}
+function badgeKind(notifications: GameNotification[]): NotificationKind {
+  const kinds = notifications.map((notification) => notification.kind)
+  return kinds.includes('action') ? 'action' : kinds.includes('claimable') ? 'claimable' : 'new'
+}
 function lockedFeature(state: GameState, path: string) {
   const id = featurePaths[path]
   return id ? getFeatureProgress(state).find((feature) => feature.id === id && !feature.unlocked) : undefined
@@ -55,19 +62,20 @@ function getLinkClass(
 
 function DesktopNavGroup({
   item,
+  notifications,
   pathname,
   state,
 }: {
   item: NavigationItem
+  notifications: GameNotification[]
   pathname: string
   state: GameState
 }) {
   const isGroupActive = itemMatchesPath(item, pathname)
   const subItems = item.items ?? []
   const Icon = item.icon
-  const count = subItems.length > 0
-    ? getNotificationCountForPaths(state, subItems.map((child) => child.path))
-    : getNotificationCountForPath(state, item.path)
+  const itemNotifications = notificationsAtPaths(notifications, subItems.length > 0 ? subItems.map((child) => child.path) : [item.path])
+  const count = itemNotifications.length
   const locked = lockedFeature(state, item.path)
 
   return (
@@ -82,7 +90,7 @@ function DesktopNavGroup({
         {Icon ? <Icon aria-hidden="true" className="shrink-0" size={15} strokeWidth={1.8} /> : null}
         <span>{item.label}</span>
         {locked ? <LockKeyhole aria-label="Locked" size={12} /> : null}
-        <NotificationBadge count={count} label={item.label} />
+        <NotificationBadge count={count} kind={badgeKind(itemNotifications)} label={item.label} />
         {subItems.length > 0 ? <ChevronDown aria-hidden="true" className="ml-1" size={13} /> : null}
       </NavLink>
 
@@ -99,7 +107,7 @@ function DesktopNavGroup({
             >
               <span className="min-w-0 flex-1">{subItem.label}</span>
               {lockedFeature(state, subItem.path) ? <LockKeyhole aria-label="Locked" size={12} /> : null}
-              <NotificationBadge count={getNotificationCountForPath(state, subItem.path)} label={subItem.label} />
+              <NotificationBadge count={notificationsAtPaths(notifications, [subItem.path]).length} kind={badgeKind(notificationsAtPaths(notifications, [subItem.path]))} label={subItem.label} />
             </NavLink>
           ))}
         </div>
@@ -112,11 +120,16 @@ export function TopNav({ isAdminUser = false, state = defaultGameState }: { isAd
   const location = useLocation()
   const primaryItems = useMemo(() => getPrimaryNavigationItems(isAdminUser), [isAdminUser])
   const flatItems = useMemo(() => flattenNavigationItems(primaryItems), [primaryItems])
+  const notifications = useMemo(() => getGameNotifications(state), [state])
   const [drawerState, setDrawerState] = useState({
     isOpen: false,
-    pathname: '',
+    locationKey: '',
   })
-  const isDrawerOpen = drawerState.isOpen && drawerState.pathname === location.pathname
+  const isDrawerOpen = drawerState.isOpen && drawerState.locationKey === location.key
+  const closeDrawerAndFocus = () => {
+    setDrawerState((currentState) => ({ ...currentState, isOpen: false }))
+    window.requestAnimationFrame(() => document.querySelector<HTMLElement>('main')?.focus())
+  }
   const activeItem = useMemo(() => {
     return [...flatItems]
       .sort((left, right) => right.path.length - left.path.length)
@@ -143,11 +156,19 @@ export function TopNav({ isAdminUser = false, state = defaultGameState }: { isAd
     }
   }, [isDrawerOpen])
 
+  useEffect(() => {
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 1024) setDrawerState((current) => ({ ...current, isOpen: false }))
+    }
+    window.addEventListener('resize', closeOnDesktop)
+    return () => window.removeEventListener('resize', closeOnDesktop)
+  }, [])
+
   const leftDesktopLinks = primaryItems.filter((item) => item.align !== 'right').map((item) => (
-    <DesktopNavGroup item={item} key={item.path} pathname={location.pathname} state={state} />
+    <DesktopNavGroup item={item} key={item.path} notifications={notifications} pathname={location.pathname} state={state} />
   ))
   const rightDesktopLinks = primaryItems.filter((item) => item.align === 'right').map((item) => (
-    <DesktopNavGroup item={item} key={item.path} pathname={location.pathname} state={state} />
+    <DesktopNavGroup item={item} key={item.path} notifications={notifications} pathname={location.pathname} state={state} />
   ))
 
   const mobileLinks = primaryItems.map((item) => (
@@ -155,7 +176,7 @@ export function TopNav({ isAdminUser = false, state = defaultGameState }: { isAd
       <NavLink
         className={({ isActive }) => getLinkClass(isActive || itemMatchesPath(item, location.pathname), 'mobile', item.tone)}
         end={item.end}
-        onClick={() => setDrawerState((currentState) => ({ ...currentState, isOpen: false }))}
+        onClick={closeDrawerAndFocus}
         to={item.path}
         data-onboarding-target={`nav-${item.path === '/' ? 'home' : item.path.slice(1)}`}
         title={lockedFeature(state, item.path)?.description}
@@ -163,7 +184,7 @@ export function TopNav({ isAdminUser = false, state = defaultGameState }: { isAd
         {item.icon ? <item.icon aria-hidden="true" className="shrink-0" size={17} strokeWidth={1.8} /> : null}
         <span className="min-w-0 flex-1">{item.label}</span>
         {lockedFeature(state, item.path) ? <LockKeyhole aria-label="Locked" size={13} /> : null}
-        <NotificationBadge count={item.items?.length ? getNotificationCountForPaths(state, item.items.map((child) => child.path)) : getNotificationCountForPath(state, item.path)} label={item.label} />
+        <NotificationBadge count={notificationsAtPaths(notifications, item.items?.length ? item.items.map((child) => child.path) : [item.path]).length} kind={badgeKind(notificationsAtPaths(notifications, item.items?.length ? item.items.map((child) => child.path) : [item.path]))} label={item.label} />
       </NavLink>
       {item.items && item.items.length > 0 ? (
         <div className="ml-3 grid gap-1 border-l border-cs-border pl-2">
@@ -172,14 +193,14 @@ export function TopNav({ isAdminUser = false, state = defaultGameState }: { isAd
               className={({ isActive }) => getLinkClass(isActive, 'mobile')}
               end={subItem.end}
               key={subItem.path}
-              onClick={() => setDrawerState((currentState) => ({ ...currentState, isOpen: false }))}
+              onClick={closeDrawerAndFocus}
               to={subItem.path}
               data-onboarding-target={`nav-${subItem.path.slice(1)}`}
               title={lockedFeature(state, subItem.path)?.description}
             >
               <span className="min-w-0 flex-1">{subItem.label}</span>
               {lockedFeature(state, subItem.path) ? <LockKeyhole aria-label="Locked" size={13} /> : null}
-              <NotificationBadge count={getNotificationCountForPath(state, subItem.path)} label={subItem.label} />
+              <NotificationBadge count={notificationsAtPaths(notifications, [subItem.path]).length} kind={badgeKind(notificationsAtPaths(notifications, [subItem.path]))} label={subItem.label} />
             </NavLink>
           ))}
         </div>
@@ -209,8 +230,8 @@ export function TopNav({ isAdminUser = false, state = defaultGameState }: { isAd
           className="flex min-h-11 w-full items-center justify-between border border-cs-border bg-cs-surface px-3 py-2 text-left text-cs-text transition-colors hover:border-rarity-special"
           onClick={() =>
             setDrawerState((currentState) => ({
-              isOpen: !(currentState.isOpen && currentState.pathname === location.pathname),
-              pathname: location.pathname,
+              isOpen: !(currentState.isOpen && currentState.locationKey === location.key),
+              locationKey: location.key,
             }))
           }
           type="button"
