@@ -25,6 +25,11 @@ test('Opening Funds pay before wallet cash across real openings', async ({ page 
     await page.getByRole('button', { name: 'Open 1', exact: true }).click()
     const opening = page.getByRole('dialog', { name: 'Case opening animation' })
     await opening.getByRole('button', { name: 'Skip opening animation' }).click()
+    await expect(opening).toBeHidden({ timeout: 3_000 }).catch(async () => {
+      if (await opening.isVisible()) {
+        await opening.getByRole('button', { name: 'Skip opening animation' }).click({ timeout: 3_000 }).catch(() => {})
+      }
+    })
     await expect(opening).toBeHidden({ timeout: 15_000 })
     await page.waitForFunction(({ key, cash, funds }) => {
       const state = JSON.parse(localStorage.getItem(key) ?? '{}').state

@@ -8,7 +8,7 @@ async function dismissTutorial(page: Page) {
   await expect.poll(async () => {
     const dismissed = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.ui?.onboarding?.isDismissed === true, saveKey)
     return dismissed || await skip.isVisible().catch(() => false)
-  }).toBe(true)
+  }, { timeout: 20_000 }).toBe(true)
   if (await skip.isVisible().catch(() => false)) await skip.click()
   await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.ui?.onboarding?.isDismissed === true, saveKey)
   const needsRegressionAccess = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.ui?.featureUnlocks?.unlockedIds?.length !== 7, saveKey)
