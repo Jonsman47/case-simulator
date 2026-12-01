@@ -18,6 +18,10 @@ At least 50 discrete core descriptions were added or revised: 17 page purpose se
 
 No case odds, item values, trade-up formula or save schema were changed. The three new lifetime quests use existing reward mechanics, with 45/70/70 Career XP and 0.5/1/1 Opening Funds respectively: at most 185 Career XP and $2.50 restricted Opening Funds once per lifetime. Practice items, prices and results are illustrative and never enter the save. The 500-run-per-playstyle early-game simulation passed its six scenarios; at 15 minutes its fresh-beginner average was 7 cases, $105.68 cash, 5.75 discoveries and 4.06 available quests, with no bankruptcy or repeated rewards. The separate large Career simulation passed 300,000 sampled careers and 500,000 case samples; those model results are regression evidence, not a human first-hour observation.
 
+## CI dependency audit follow-up
+
+The first push passed 568 CI unit tests but stopped at the production dependency audit because the lockfile resolved React Router 7.18.4. The upstream advisories identify 7.18.5 as the patched 7.x release. `react-router-dom` and `react-router` now resolve to 7.18.7; the local `npm audit --omit=dev --audit-level=high` reports zero vulnerabilities. The release and browser gates are being rerun on this dependency-only change before the follow-up push.
+
 ## Knife odds
 
 The authoritative standard weapon-case weights in `src/data/officialDropOdds.ts` are 125:25:5:1:0.4. Rare Special probability is `0.4 / 156.4`, or about 0.25575%. `officialDropOdds.test.ts` checks all 42 imported standard cases and 500,000 seeded openings within 4.5 standard deviations. A separate 200,000-opening seeded run observed 471 Rare Specials from the knife-only CS:GO Weapon Case and 521 from the glove-only Glove Case, against 511.5 expected for each (within statistical variation). This confirms both pools can produce their respective rare items. Display parity across every opening mode and event interaction still requires verification.
