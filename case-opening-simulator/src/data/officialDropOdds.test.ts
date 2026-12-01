@@ -59,6 +59,34 @@ describe('official standard weapon-case odds', () => {
     }
   }, 15_000)
 
+  it('keeps knife and glove special pools distinct and samples their stated odds', () => {
+    const specialPools = IMPORTED_CASES.map((caseDef) => ({
+      caseDef,
+      specials: caseDef.dropTable.flatMap((entry) => {
+        const skin = skinsById.get(entry.skinId)
+        return skin?.rarity === Rarity.SpecialItem ? [skin] : []
+      }),
+    }))
+    const knifeCase = specialPools.find(({ specials }) => specials.length > 0 && specials.every((skin) => /knife|bayonet|karambit|daggers|talon/i.test(skin.weapon)))
+    const gloveCase = specialPools.find(({ specials }) => specials.length > 0 && specials.every((skin) => /gloves|wraps/i.test(skin.weapon)))
+    expect(knifeCase?.specials.length).toBeGreaterThan(0)
+    expect(gloveCase?.specials.length).toBeGreaterThan(0)
+    for (const [label, selected] of [['knife', knifeCase], ['glove', gloveCase]] as const) {
+      const { caseDef } = selected!
+      const table = applyOfficialWeaponCaseOdds(caseDef.dropTable, skinsById)
+      const expected = getCaseRarityOdds({ dropTable: table }, skinsById).get(Rarity.SpecialItem)! / 100
+      const random = seededRandom(label === 'knife' ? 0xC52C521 : 0xC52C522)
+      const trials = 200_000
+      let observed = 0
+      for (let index = 0; index < trials; index++) {
+        if (skinsById.get(pickDrop(table, random))?.rarity === Rarity.SpecialItem) observed++
+      }
+      const standardDeviation = Math.sqrt(trials * expected * (1 - expected))
+      expect(Math.abs(observed - trials * expected)).toBeLessThanOrEqual(4.5 * standardDeviation)
+      console.info(`${label} pool ${caseDef.name}: ${observed}/${trials} rare specials; expected ${(expected * 100).toFixed(5)}%`)
+    }
+  }, 15_000)
+
   it('leaves explicitly custom/incomplete container mechanics unchanged', () => {
     const custom = [{ skinId: IMPORTED_CASES[0].dropTable[0].skinId, weight: 7 }]
     expect(applyOfficialWeaponCaseOdds(custom, skinsById)).toEqual(custom)

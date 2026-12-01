@@ -76,7 +76,7 @@ export function Main() {
 
   return <section className="home-hub w-full min-w-0 space-y-3" aria-label="Home gameplay hub">
     <header className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 border-b border-cs-border pb-3">
-      <div className="min-w-0 flex-1"><p className="font-mono text-[10px] uppercase tracking-[.2em] text-rarity-special">Player hub</p><h2 className="text-xl font-bold text-cs-text">Welcome{cloud.profile?.displayName ? `, ${cloud.profile.displayName}` : ''}</h2></div>
+      <div className="min-w-0 flex-1"><h1 className="text-2xl font-bold text-cs-text">Home{cloud.profile?.displayName ? ` · ${cloud.profile.displayName}` : ''}</h1><p className="mt-1 text-sm text-cs-muted">Continue opening cases, earn money and work toward your next unlock.</p></div>
       <div className="min-w-48 flex-1 sm:max-w-xs"><div className="flex justify-between text-xs"><span>{career.rank.name} · Lv {career.level}</span><span className="text-cs-muted">{career.xpIntoLevel.toLocaleString()} / {(career.nextLevelXp - career.currentLevelStartXp).toLocaleString()} XP</span></div><div className="mt-1 h-1.5 bg-cs-panel"><div className="h-full bg-rarity-special transition-[width] motion-reduce:transition-none" style={{ width: `${Math.min(100, career.xpIntoLevel / Math.max(1, career.nextLevelXp - career.currentLevelStartXp) * 100)}%` }} /></div></div>
       <p className="font-mono text-xs text-cs-muted">Prestige {state.prestigeLevel}</p>
       {rewardCount > 0 ? <Link className="inline-flex min-h-9 items-center gap-1 border border-cs-green px-3 text-xs font-semibold text-cs-green" to={questRewardCount ? '/quests' : achievementRewardCount ? '/progress?tab=achievements' : '/rewards'}><Gift size={14} /> {rewardCount} rewards ready</Link> : null}

@@ -18,17 +18,18 @@ interface Step {
 }
 
 const steps: Step[] = [
-  { id: 'welcome', title: 'Welcome', body: 'This is a CS2 case-opening simulator. Open cases to get random weapon skins, grow your collection, complete quests, and build your trading career.', mode: 'dialog', recovery: 'Continue or skip.' },
-  { id: 'cash', title: 'Your cash', body: 'Opening a case costs money. Your balance is shown here. If you run low, Work is a reliable way to earn more.', mode: 'spotlight', target: 'wallet-balance', recovery: 'Continue when you have found your balance.' },
-  { id: 'cases_nav', title: 'Find a case', body: 'Cases contain random skins. Choose Cases to see the real prices and odds.', mode: 'spotlight', target: 'nav-cases', destination: '/cases', needsEvent: true, recovery: 'Use Go to Cases if navigation is hidden.' },
-  { id: 'select_starter_case', title: 'Choose an affordable case', body: 'Select this case to see its opening controls. Your cash and any Case Opening Funds can help pay for it.', mode: 'spotlight', target: 'starter-case', requiredRoute: '/cases', needsEvent: true, recovery: 'If no case is affordable, visit Work, then resume here.' },
-  { id: 'open_case', title: 'Open one case', body: 'The displayed cost is paid once. The skin is random. Use the real Open 1 button while this guide stays visible.', mode: 'spotlight', target: 'open-case-controls', requiredRoute: '/cases', needsEvent: true, recovery: 'If cash is low, pause and earn more in Work.' },
+  { id: 'welcome', title: 'Welcome to the Case Simulator', body: "Open cases, collect skins, sell them and build your way toward becoming a successful trader. I'll show you the basics so you can start playing.", mode: 'dialog', recovery: 'Continue or skip.' },
+  { id: 'cash', title: 'Your Money', body: 'This is your cash balance. You can use it to open cases, buy skins and unlock new features. Opening Funds are extra money reserved for opening cases.', mode: 'spotlight', target: 'wallet-balance', recovery: 'Continue when you have found your balance.' },
+  { id: 'cases_nav', title: 'Open Your First Case', body: 'Cases contain random skins. Each opening gives you one of the skins shown in that case.', mode: 'spotlight', target: 'nav-cases', destination: '/cases', needsEvent: true, recovery: 'Use Go to Cases if navigation is hidden.' },
+  { id: 'select_starter_case', title: 'Check the Price', body: 'Choose an affordable case. Make sure you have enough money before opening it.', mode: 'spotlight', target: 'starter-case', requiredRoute: '/cases', needsEvent: true, recovery: 'If no case is affordable, visit Work, then resume here.' },
+  { id: 'open_case', title: 'Ready to Open?', body: 'Click Open Case to receive a random skin. You can watch the animation or skip it to see your result.', mode: 'spotlight', target: 'open-case-controls', requiredRoute: '/cases', needsEvent: true, recovery: 'If cash is low, pause and earn more in Work.' },
   { id: 'await_opening_result', title: 'Watch the result', body: 'The opening has been recorded. Wait for the skin reveal before moving on.', mode: 'wait', needsEvent: true, recovery: 'After a reload, you can continue from your saved opening.' },
-  { id: 'understand_drop', title: 'Your new skin', body: 'Rarity is the drop tier. Wear describes its condition. Estimated value shows what the market suggests it may be worth.', mode: 'spotlight', target: 'opening-result', recovery: 'The result may have closed; continue to Inventory.' },
-  { id: 'inventory_nav', title: 'Visit Inventory', body: 'Your acquired skins live in Inventory. You can keep them, collect them, or sell them later.', mode: 'spotlight', target: 'nav-inventory', destination: '/inventory', needsEvent: true, recovery: 'Use Go to Inventory if navigation is hidden.' },
-  { id: 'inspect_item', title: 'Inspect your skin', body: 'Select the skin you just opened to see its details. You do not need to sell it.', mode: 'spotlight', target: 'acquired-item', requiredRoute: '/inventory', needsEvent: true, recovery: 'If it was auto-sold, review the opening in Recent Activity and skip this step.' },
-  { id: 'quests', title: 'Find a quest', body: 'Quests give you short goals and rewards. Visit Quests & Collection Hunts to see one you can work on now.', mode: 'spotlight', target: 'nav-quests', destination: '/quests', needsEvent: true, recovery: 'Use Go to Quests if its navigation is hidden.' },
-  { id: 'work', title: 'Earn cash in Work', body: 'If you need more money to open cases, Work minigames let you earn it. You can explore now or skip this step.', mode: 'spotlight', target: 'nav-work', destination: '/work', needsEvent: true, recovery: 'Use Go to Work or Skip step.' },
+  { id: 'understand_drop', title: 'Your First Skin', body: "Your new skin is now in your inventory, where you can keep it, inspect it or sell it.", mode: 'spotlight', target: 'opening-result', recovery: 'The result may have closed; continue to Inventory.' },
+  { id: 'inventory_nav', title: 'Your Inventory', body: 'This is where all your owned skins are stored. Click a skin to see more information about it.', mode: 'spotlight', target: 'nav-inventory', destination: '/inventory', needsEvent: true, recovery: 'Use Go to Inventory if navigation is hidden.' },
+  { id: 'inspect_item', title: 'Understanding Your Skin', body: 'Skins have different rarities, conditions and values. Click the skin you just opened to see its details.', mode: 'spotlight', target: 'acquired-item', requiredRoute: '/inventory', needsEvent: true, recovery: 'If it was auto-sold, review the opening in Recent Activity and skip this step.' },
+  { id: 'selling_vs_cswear', title: 'Turn Skins Into Cash', body: "You can sell skins you don't want to keep. Instant selling gives you cash immediately, while CSWEAR lets you try to find a buyer. Selling is optional.", mode: 'spotlight', target: 'sell-instantly', requiredRoute: '/inventory', recovery: 'Open your skin in Inventory to review the sale.' },
+  { id: 'quests', title: 'Find Something to Work Toward', body: 'Quests reward you for completing objectives while playing. Choose one to see what you need to do.', mode: 'spotlight', target: 'nav-quests', destination: '/quests', needsEvent: true, recovery: 'Use Go to Quests if its navigation is hidden.' },
+  { id: 'work', title: 'Need More Money?', body: "Work lets you earn cash by playing short minigames. It's a useful way to recover when you've spent most of your money opening cases.", mode: 'spotlight', target: 'nav-work', destination: '/work', needsEvent: true, recovery: 'Use Go to Work or Skip step.' },
   { id: 'finish_home', title: 'You are ready', body: "You're ready to play! Open cases, collect skins, complete quests, and earn money through Work. More features unlock as you progress. Help is here whenever you need it.", mode: 'dialog', requiredRoute: '/', recovery: 'Go Home, then finish.' },
 ]
 
@@ -113,6 +114,7 @@ export function OnboardingTutorial() {
   const open = (!onboarding.isDismissed || onboarding.isReviewing) && !onboarding.isPaused
   const [domRevision, setDomRevision] = useState(0)
   const [inspectionStage, setInspectionStage] = useState(0)
+  const [saleStage, setSaleStage] = useState(0)
   const [questStage, setQuestStage] = useState(0)
   const openingDialogOpen = Boolean(document.querySelector('[aria-label="Case opening animation"]'))
   const itemDialogOpen = Boolean(document.querySelector('[data-onboarding-target="item-details"]'))
@@ -122,7 +124,7 @@ export function OnboardingTutorial() {
   const questTarget = step.id === 'quests' && location.pathname === '/quests' && beginnerQuestAvailable
     ? questStage === 2 ? 'quest-progress' : questStage === 3 ? 'quest-reward' : questStage === 4 ? 'quest-track' : 'quest-beginner'
     : undefined
-  const target = inspectionLesson?.target ?? questTarget ?? step.target
+  const target = inspectionLesson?.target ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? 'sale-confirmation' : undefined) ?? questTarget ?? step.target
   const targetRect = useSpotlight(target, open && step.mode === 'spotlight' && (!openingDialogOpen || step.id === 'understand_drop'))
   const [selectedCaseEvent, setSelectedCaseEvent] = useState(0)
   const selectedCaseBaseline = useRef(0)
@@ -211,12 +213,16 @@ export function OnboardingTutorial() {
     else if (step.id === 'await_opening_result' && onboarding.openedItemId && document.querySelector(`[data-reveal-complete="${onboarding.openedItemId}"]`)) advance(index + 1)
     else if (step.id === 'inventory_nav' && location.pathname === '/inventory') advance(index + 1)
     else if (step.id === 'inspect_item' && inspectionStage === 0 && onboarding.openedItemId && document.querySelector(`[data-onboarding-target="item-details"][data-item-instance-id="${onboarding.openedItemId}"]`)) queueMicrotask(() => setInspectionStage(1))
+    else if (step.id === 'selling_vs_cswear' && saleStage === 0 && document.querySelector('[data-onboarding-target="sale-confirmation"]')) queueMicrotask(() => setSaleStage(1))
+    else if (step.id === 'selling_vs_cswear' && saleStage === 1 && onboarding.openedItemId && !state.inventory.some((item) => item.instanceId === onboarding.openedItemId)) advance(index + 1)
+    else if (step.id === 'selling_vs_cswear' && saleStage === 1 && !document.querySelector('[data-onboarding-target="sale-confirmation"]')) queueMicrotask(() => setSaleStage(0))
     else if (step.id === 'quests' && location.pathname === '/quests' && questStage === 0) queueMicrotask(() => setQuestStage(1))
     else if (step.id === 'work' && location.pathname === '/work') advance(index + 1)
-  }, [advance, beginnerQuestTracked, domRevision, index, inspectionStage, location.pathname, onboarding.caseOpenBaseline, onboarding.openedItemId, open, questStage, selectedCaseEvent, state.statistics.casesOpened, step.id])
+  }, [advance, beginnerQuestTracked, domRevision, index, inspectionStage, location.pathname, onboarding.caseOpenBaseline, onboarding.openedItemId, open, questStage, saleStage, selectedCaseEvent, state.inventory, state.statistics.casesOpened, step.id])
 
   useEffect(() => {
     if (step.id !== 'inspect_item') queueMicrotask(() => setInspectionStage(0))
+    if (step.id !== 'selling_vs_cswear') queueMicrotask(() => setSaleStage(0))
     if (step.id !== 'quests') queueMicrotask(() => setQuestStage(0))
   }, [step.id])
 
@@ -236,13 +242,19 @@ export function OnboardingTutorial() {
         ][questStage]
       : undefined
     const title = inspectionLesson?.title ?? questLesson?.title ?? step.title
-    const body = inspectionLesson?.body ?? questLesson?.body ?? (step.id === 'quests' && location.pathname === '/quests' && !beginnerQuestAvailable ? 'No beginner quest is available right now. Quests show a clear goal, progress, and a reward you can claim when ready.' : step.body)
+    const body = inspectionLesson?.body ?? questLesson?.body ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? "This is the amount of cash you'll receive. Selling removes the skin from your inventory. Choose Keep My Skin to continue without selling." : step.id === 'quests' && location.pathname === '/quests' && !beginnerQuestAvailable ? 'No beginner quest is available right now. Quests show a clear goal, progress, and a reward you can claim when ready.' : step.body)
     const closeItem = () => document.querySelector<HTMLButtonElement>('[aria-label="Close item details"]')?.click()
+    const keepSkin = () => {
+      const cancel = [...document.querySelectorAll<HTMLButtonElement>('[data-testid="instant-sale-dialog"] button')].find((button) => button.textContent?.trim() === 'Cancel')
+      cancel?.click()
+      window.setTimeout(closeItem, 0)
+      advance(index + 1)
+    }
     const next = () => {
       if (step.id === 'understand_drop') document.querySelector<HTMLButtonElement>('[aria-label="Case opening animation"] [aria-label="Skip opening animation"]')?.click()
       if (step.id === 'inspect_item' && inspectionStage > 0) {
         if (inspectionStage < inspectionLessons.length) setInspectionStage(inspectionStage + 1)
-        else { closeItem(); advance(index + 1) }
+        else advance(index + 1)
       } else if (step.id === 'quests' && location.pathname === '/quests') {
         if (!beginnerQuestAvailable || questStage >= 4) advance(index + 1)
         else setQuestStage(questStage + 1)
@@ -264,6 +276,7 @@ export function OnboardingTutorial() {
         {openingDialogOpen && step.id === 'inventory_nav' ? <p className="mt-2 text-xs text-cs-amber">Close the result panel, then choose Inventory.</p> : null}
         {targetMissing ? <div className="mt-2 text-xs text-cs-amber"><strong>Can't find this button?</strong><p>The screen may have changed. Try opening the highlighted section again, or skip this step.</p></div> : needsRoute ? <p className="mt-2 text-xs text-cs-amber">{step.recovery}</p> : null}
         {step.id === 'finish_home' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to="/help">Open Help</Link> : null}
+        {step.id === 'selling_vs_cswear' ? <div className="mt-3 flex flex-wrap gap-2"><button className="min-h-10 border border-cs-border px-3 text-sm text-cs-text" onClick={keepSkin} type="button">Keep My Skin</button>{saleStage === 0 && !itemDialogOpen ? <button className="min-h-10 border border-rarity-special px-3 text-sm text-rarity-special" onClick={() => document.querySelector<HTMLButtonElement>(`[data-onboarding-target="acquired-item"]`)?.click()} type="button">View My Skin</button> : null}</div> : null}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><div className="flex gap-1"><button aria-label="Previous tutorial step" className="inline-flex min-h-9 items-center gap-1 border border-cs-border px-2 text-xs text-cs-muted disabled:opacity-30" disabled={index === 0} onClick={back} type="button"><ArrowLeft size={13} /> Back</button><button className="inline-flex min-h-9 items-center gap-1 border border-cs-border px-2 text-xs text-cs-muted" onClick={() => updateOnboardingState({ isPaused: true, isReviewing: false })} type="button"><Pause size={13} /> Pause</button></div><div className="flex flex-wrap gap-1">{targetMissing ? <><button className="min-h-9 border border-cs-border px-2 text-xs text-cs-text" onClick={() => { document.querySelector(`[data-onboarding-target="${target}"]`)?.scrollIntoView({ block: 'center' }); setDomRevision((value) => value + 1) }} type="button">Try Again</button><button className="min-h-9 border border-cs-border px-2 text-xs text-cs-text" onClick={() => advance(index + 1)} type="button">Skip Step</button></> : null}{!targetMissing && (step.id === 'work' || step.id === 'inspect_item' || (step.id === 'quests' && questStage > 0)) ? <button className="min-h-9 border border-cs-border px-2 text-xs text-cs-muted" onClick={() => { if (step.id === 'inspect_item') closeItem(); advance(index + 1) }} type="button">{step.id === 'inspect_item' ? 'Skip inspection' : step.id === 'quests' ? 'Skip quest lesson' : 'Skip step'}</button> : null}{needsRoute || (targetMissing && step.destination) ? <button className="min-h-9 border border-rarity-special px-2 text-xs text-rarity-special" onClick={() => navigate(step.requiredRoute ?? step.destination!)} type="button">Go to {step.requiredRoute === '/' ? 'Home' : step.requiredRoute === '/cases' ? 'Cases' : step.requiredRoute === '/inventory' ? 'Inventory' : step.destination?.slice(1)}</button> : null}{showContinue ? <button className="inline-flex min-h-9 items-center gap-1 border border-rarity-special bg-rarity-special/10 px-3 text-xs font-semibold text-rarity-special" onClick={next} type="button">{step.id === 'finish_home' ? 'Finish' : step.id === 'inspect_item' && inspectionStage > 0 ? 'Next' : 'Continue'} <ArrowRight size={13} /></button> : null}</div></div>
       </aside>
     </>

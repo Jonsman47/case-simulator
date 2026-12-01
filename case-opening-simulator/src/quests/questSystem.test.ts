@@ -30,11 +30,11 @@ describe('quest and NPC progression', () => {
     expect(QUEST_DEFINITIONS.find((quest) => quest.id === 'story-rooks-race')?.name).toBe('Current Run Discovery Challenge')
     expect(QUEST_DEFINITIONS.find((quest) => quest.id === 'contract-kades-results')?.stages[1]?.requirements).toEqual([{ type: 'trade_ups', target: 5 }])
   })
-  it('ships 36 distinct quests and eight recurring NPCs', () => {
-    expect(QUEST_DEFINITIONS).toHaveLength(36)
-    expect(new Set(QUEST_DEFINITIONS.map((quest) => quest.id)).size).toBe(36)
+  it('ships 39 distinct quests and eight recurring NPCs', () => {
+    expect(QUEST_DEFINITIONS).toHaveLength(39)
+    expect(new Set(QUEST_DEFINITIONS.map((quest) => quest.id)).size).toBe(39)
     expect(QUEST_NPCS).toHaveLength(8)
-    expect(getQuestCatalogCounts()).toEqual({ story: 8, collection: 12, opening: 8, contract: 5, repeatable: 3 })
+    expect(getQuestCatalogCounts()).toEqual({ story: 11, collection: 12, opening: 8, contract: 5, repeatable: 3 })
   })
 
   it('claims a completed stage once with bounded credits and exact-once Career XP', () => {

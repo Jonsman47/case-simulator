@@ -143,7 +143,8 @@ export function Business() {
             <p className="font-mono text-xs uppercase text-rarity-mil-spec">Career operations</p>
             <h1 className="mt-1 text-3xl font-semibold text-cs-text sm:text-4xl">Business</h1>
             <p className="mt-2 flex flex-wrap gap-3 text-xs text-cs-muted"><GlossaryTerm term="payroll" /><GlossaryTerm term="operatingBudget" /><GlossaryTerm term="costBasis" /></p>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-cs-muted">Employees automate configured routines using real cash, items, wages, market supply and risk limits. Negotiation and exceptional acquisitions remain your decisions.</p>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-cs-muted">Hire employees to handle repetitive tasks while you focus on playing.</p>
+            <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1 leading-6">Employees can perform certain tasks for you, but they cost money to hire and operate. Choose which tasks you want to automate and control how much your employees spend.</p></details>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Metric label="Active employees" value={`${activeCount}/${capacity}`} />

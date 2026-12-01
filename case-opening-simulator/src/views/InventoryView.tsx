@@ -333,7 +333,9 @@ export function InventoryView() {
       {requestedItemId && !state.inventory.some((item) => item.instanceId === requestedItemId) ? <p className="mb-3 border border-cs-amber p-3 text-sm text-cs-text" role="status">This update is no longer available, but your progress has been saved.</p> : null}
       <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-industrial pl-4">
-          <h2 className="text-2xl font-semibold text-cs-text sm:text-3xl">Inventory</h2>
+          <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Inventory</h1>
+          <p className="mt-1 text-sm text-cs-muted">View, inspect, sell and manage the skins you own.</p>
+          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">Every skin you receive appears here. Click a skin to see its condition, rarity, value and available actions.</p></details>
           <p className="mt-2 flex flex-wrap gap-3 text-xs text-cs-muted"><GlossaryTerm term="discovery" /><GlossaryTerm term="marketValue" /><GlossaryTerm term="wear" /></p>
           <p className="mt-2 text-sm text-cs-muted">
             {filteredItems.length} of {state.inventory.length} items

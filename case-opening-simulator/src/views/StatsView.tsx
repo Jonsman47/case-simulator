@@ -512,10 +512,9 @@ export function StatsView() {
     <section className="w-full border border-cs-border bg-cs-surface p-5 sm:p-7">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-special pl-4">
-          <p className="font-mono text-xs uppercase text-rarity-special">Performance log</p>
-          <h2 className="mt-1 text-3xl font-semibold text-cs-text sm:text-4xl">Stats</h2>
+          <h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Statistics</h1>
           <p className="mt-2 max-w-2xl text-sm text-cs-muted">
-            Authoritative cash flow, realized trading results, inventory value, and milestone telemetry.
+            See how much you've earned, spent, opened and collected.
           </p>
           {!summary.financialHistoryComplete ? (
             <p className="mt-2 max-w-2xl text-xs text-rarity-special">

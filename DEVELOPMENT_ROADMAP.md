@@ -1,6 +1,16 @@
 # CS2 Case Opening Simulator — Six-Stage Development Roadmap
 
-Updated: 2026-11-26
+Updated: 2026-12-01
+
+## Beginner experience and player-facing copy — Prompt 2 of 5
+
+Status: **LOCAL VERIFICATION PASSED; GITHUB CI AND PRODUCT-OWNER COPY REVIEW PENDING**
+
+- Teach the first opening, item inspection, optional sale, Work and quests in the existing spotlight guide.
+- Show a true float scale and a replayable Trade-Up practice that cannot affect the save.
+- Lead 17 feature pages with their purpose, add achievable early quests, low-cash guidance and searchable Help.
+- Expose current and next Career upgrade effects and record descriptions needing product-owner review.
+- The full 76-journey Chromium suite, final 568-test release gate, Career and early-game simulations, six responsive screenshots, and a 320px Firefox smoke check passed. Confirm GitHub CI and obtain the product owner's remaining copy decisions before closing this prompt. Detailed evidence: `case-opening-simulator/docs/NOOB_REVIEW_BEGINNER_EXPERIENCE_2.md`.
 
 ## Performance and Work game bug fixes
 

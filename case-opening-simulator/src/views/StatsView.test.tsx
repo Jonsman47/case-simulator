@@ -195,7 +195,7 @@ describe('StatsView', () => {
       },
     })
 
-    expect(screen.getByText('Stats')).toBeInTheDocument()
+    expect(screen.getByText('Statistics')).toBeInTheDocument()
     expect(screen.getByText('$10.00')).toBeInTheDocument()
     expect(await screen.findByRole('img', { name: 'Drop rarity distribution chart' })).toHaveAttribute(
       'data-values',

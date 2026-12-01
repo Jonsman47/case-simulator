@@ -1,8 +1,12 @@
 # CS2 Case Opening Simulator — Project Status
 
-Updated: 2026-11-26
+Updated: 2026-12-01
 Application directory: `case-opening-simulator/`
 Current save schema: v43
+
+## Beginner experience and player-facing copy — Prompt 2 of 5
+
+Local verification passed for the new first-session copy, selling spotlight, float scale, safe Trade-Up practice, 17 page introductions, three early quests, Help articles, low-cash guidance and Career upgrade card comparisons. The full Chromium run passed 76/76 journeys; a focused post-layout rerun passed 2/2. The release gate passed 568/568 unit tests, lint, build and PWA verification, and the Career plus six-playstyle economy simulations passed. Details, screenshots, known limits, and the copy and 95-upgrade audits are in `case-opening-simulator/docs/NOOB_REVIEW_BEGINNER_EXPERIENCE_2.md` and adjacent documents. Save schema v43, game odds and transaction formulas are unchanged. GitHub CI confirmation is pending; no human playtest is claimed.
 
 ## Performance and Work game bug fixes — local and GitHub CI passed
 

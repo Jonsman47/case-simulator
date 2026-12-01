@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { GameProvider } from './components/GameProvider'
@@ -57,8 +57,9 @@ function AdminOnlyRoute({ children }: { children: ReactNode }) {
 
 function FeatureRoute({ children, id }: { children: ReactNode; id: FeatureId }) {
   const { state } = useGame()
+  const location = useLocation()
   const feature = getFeatureProgress(state).find((entry) => entry.id === id)
-  if (feature?.unlocked) return <>{children}</>
+  if (feature?.unlocked || (id === 'trade-ups' && new URLSearchParams(location.search).get('practice') === '1')) return <>{children}</>
   return <section className="grid w-full min-h-64 place-items-center border border-cs-border bg-cs-surface p-4 text-center"><div className="max-w-lg"><p className="font-mono text-xs uppercase text-rarity-special">Feature locked</p><p className="mt-2 text-sm text-cs-muted">This feature is locked. Complete its unlock requirement to use it.</p><h2 className="mt-2 text-xl font-semibold">{feature?.name}</h2><p className="mt-2 text-sm text-cs-muted">{feature?.description}</p><p className="mt-2 text-sm text-cs-muted">Progress: {feature?.current}/{feature?.target}</p><Link className="mt-4 inline-flex min-h-11 items-center border border-rarity-special px-4 text-sm text-rarity-special" to={id === 'business' || id === 'prestige' ? '/career' : id === 'market' ? '/inventory' : id === 'cswear' ? '/work' : '/cases'}>Continue progressing</Link></div></section>
 }
 

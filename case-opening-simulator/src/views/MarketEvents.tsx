@@ -234,9 +234,7 @@ export function MarketEvents() {
         <div className="border-l-4 border-rarity-special pl-4">
           <p className="font-mono text-xs uppercase text-rarity-special">Live Simulation</p>
           <h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Events</h1>
-          <p className="mt-2 max-w-3xl text-sm text-cs-muted">
-            Timed events can change drops, case access, case prices, market movement, prestige gains and trade-up economics.
-          </p>
+          <p className="mt-2 max-w-3xl text-sm text-cs-muted">Temporary events can change prices, rewards or other gameplay conditions. Read each event to see exactly what changes and when it ends.</p>
         </div>
       </div>
       {highlightedId && ![...activeEvents, ...sortedUpcoming, ...sortedPast, ...market.activeEvents, ...market.upcomingEvents, ...market.eventHistory].some((event) => event.id === highlightedId) ? <p className="mt-3 border border-cs-border bg-cs-panel p-3 text-sm text-cs-muted">This update is no longer available, but your progress has been saved.</p> : null}

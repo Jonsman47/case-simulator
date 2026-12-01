@@ -121,7 +121,7 @@ describe('Market', () => {
 
     renderMarket()
 
-    expect(screen.getByRole('combobox', { name: 'Sort Market skins' })).toHaveValue('highest-maximum')
+    expect(screen.getByRole('combobox', { name: 'Sort Skins' })).toHaveValue('highest-maximum')
     expect(screen.getByText('Valid price range')).toBeInTheDocument()
     expect(screen.getAllByText(/\$[\d,.]+\s+–\s+\$[\d,.]+/).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: /View offers on CSWEAR \([\d,]+\)/ }).length).toBeGreaterThan(0)
@@ -130,7 +130,7 @@ describe('Market', () => {
       Math.min(SKIN_DEFINITIONS.length, 32),
     )
 
-    fireEvent.change(screen.getByRole('searchbox', { name: /search market skins/i }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: /search skins/i }), {
       target: { value: `${targetSkin.weapon} ${targetSkin.finish}` },
     })
 
@@ -143,7 +143,7 @@ describe('Market', () => {
     const targetSkin = SKIN_DEFINITIONS.find((skin) => skin.finish === 'Case Hardened')
       ?? SKIN_DEFINITIONS.find((skin) => skin.finish === 'Fade')!
     renderMarket()
-    fireEvent.change(screen.getByRole('searchbox', { name: /search market skins/i }), { target: { value: `${targetSkin.weapon} ${targetSkin.finish}` } })
+    fireEvent.change(screen.getByRole('searchbox', { name: /search skins/i }), { target: { value: `${targetSkin.weapon} ${targetSkin.finish}` } })
     const skinLabels = await screen.findAllByText(`${targetSkin.weapon} | ${targetSkin.finish}`)
     const priceCheckerLabel = skinLabels.find((label) => label.closest('[data-testid="market-row"]'))
     expect(priceCheckerLabel).toBeDefined()

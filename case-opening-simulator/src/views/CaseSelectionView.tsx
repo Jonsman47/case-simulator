@@ -13,7 +13,7 @@ import { CaseStatus, Rarity, type CaseDefinition, type SkinBase } from '../data/
 import { getSkinRarityColor } from '../data/rarities'
 import { useGame } from '../hooks/useGame'
 import { useSessionStorageState } from '../hooks/useSessionStorageState'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getOpeningCreditQuote } from '../rewards/dailyRewards'
 import { GlossaryTerm } from '../components/GlossaryTerm'
 import {
@@ -717,7 +717,9 @@ export function CaseSelectionView() {
     <section className="w-full border border-cs-border bg-cs-surface p-3 sm:p-5">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-special pl-4">
-          <h2 className="text-2xl font-semibold text-cs-text sm:text-3xl">Cases</h2>
+          <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Cases</h1>
+          <p className="mt-1 text-sm text-cs-muted">Spend money to open cases and receive random skins.</p>
+          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">Each case contains different skins. Common skins are easier to get, while rare skins are much harder to find and can be worth much more. Opening cases usually costs more than the skins you receive are worth.</p></details>
           <p className="mt-2 flex flex-wrap gap-3 text-xs text-cs-muted"><GlossaryTerm term="caseOdds" /><GlossaryTerm term="rarity" /><GlossaryTerm term="openingFunds" /></p>
           <p className="mt-2 font-mono text-xs uppercase text-cs-muted">
             {casesWithDisplayData.length} listed / {caseDefinitions.length} total
@@ -760,6 +762,7 @@ export function CaseSelectionView() {
       </div>
 
       <TrackedQuestWidget />
+      {!starterCaseId ? <section className="mt-4 border border-cs-amber/60 bg-cs-amber/10 p-4" aria-label="Running Low on Cash"><h2 className="text-lg font-semibold text-cs-text">Running Low on Cash?</h2><p className="mt-1 text-sm leading-6 text-cs-text">You can earn more money through Work or sell skins you don't want to keep.</p><div className="mt-3 flex flex-wrap gap-2"><Link className="inline-flex min-h-11 items-center border border-cs-amber px-3 text-sm font-semibold text-cs-text" to="/work">Earn Money</Link><Link className="inline-flex min-h-11 items-center border border-cs-border px-3 text-sm font-semibold text-cs-text" to="/inventory">View Inventory</Link></div></section> : null}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(26rem,32rem)]">
         <div className="case-catalog content-card-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:max-h-[calc(100dvh-10rem)] xl:overflow-y-auto xl:overscroll-contain xl:pr-1 2xl:grid-cols-4">

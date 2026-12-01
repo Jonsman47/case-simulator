@@ -191,7 +191,8 @@ export function Market() {
     <section className="w-full border border-cs-border bg-cs-surface p-3 sm:p-5" data-onboarding-target="market-catalog">
       <div className="flex flex-col gap-4 border-l-4 border-rarity-contraband pl-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold text-cs-text sm:text-3xl">Market</h2>
+          <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Market</h1>
+          <p className="mt-1 text-sm text-cs-muted">Explore skins and check their estimated prices.</p>
           <p className="mt-2 font-mono text-xs uppercase text-cs-muted">
             Last tick: {formatTickTime(lastMarketTick)}
           </p>
@@ -213,9 +214,8 @@ export function Market() {
       </div>
 
       <div className="mt-4 grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <label className="flex min-h-11 min-w-0 items-center gap-3 border border-cs-border bg-cs-panel px-3 py-1.5 text-sm text-cs-muted">
+        <label className="min-w-0 text-sm text-cs-muted"><span className="mb-1 block text-xs font-semibold text-cs-text">Search Skins</span><span className="flex min-h-11 min-w-0 items-center gap-3 border border-cs-border bg-cs-panel px-3 py-1.5">
           <Search size={17} className="shrink-0 text-rarity-special" />
-          <span className="sr-only">Search market skins</span>
           <input
             className="min-h-8 min-w-0 flex-1 bg-transparent text-cs-text outline-none placeholder:text-cs-muted"
             onChange={(event) => setSearchQuery(event.target.value)}
@@ -226,14 +226,13 @@ export function Market() {
           <span className="shrink-0 font-mono text-[10px] uppercase">
             {rows.length.toLocaleString()} skins
           </span>
-        </label>
-        <label className="flex min-h-11 min-w-0 items-center gap-2 border border-cs-border bg-cs-panel px-3 text-sm text-cs-muted">
+        </span></label>
+        <label className="min-w-0 text-sm text-cs-muted"><span className="mb-1 block text-xs font-semibold text-cs-text">Sort Skins</span><span className="flex min-h-11 min-w-0 items-center gap-2 border border-cs-border bg-cs-panel px-3">
           <ArrowDownWideNarrow aria-hidden="true" className="shrink-0 text-rarity-special" size={16} />
-          <span className="sr-only">Sort Market skins</span>
           <select className="min-w-0 flex-1 bg-cs-panel text-cs-text outline-none" onChange={(event) => setSort(event.target.value as MarketSortOption)} value={sort}>
             {marketSortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
-        </label>
+        </span></label>
       </div>
 
       <div className="mt-4">

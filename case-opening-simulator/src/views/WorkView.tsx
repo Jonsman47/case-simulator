@@ -97,9 +97,9 @@ export function WorkView() {
     <section className="grid w-full min-w-0 gap-3" data-onboarding-target="work-jobs">
       <div className="flex flex-wrap items-end justify-between gap-3 border-l-4 border-cs-green pl-4">
         <div>
-          <p className="font-mono text-xs uppercase text-cs-green">Skill Jobs</p>
-          <h2 className="mt-1 text-3xl font-semibold text-cs-text">Work</h2>
-          <p className="mt-2 max-w-2xl text-sm text-cs-muted">Short, cooldown-limited jobs for early-game cash. Better play improves skill-job rewards within a fixed safe cap.</p>
+          <h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Work</h1>
+          <p className="mt-2 max-w-2xl text-sm text-cs-muted">Play short minigames to earn cash without spending money.</p>
+          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">If you're running low on money, Work is a reliable way to earn more and return to opening cases. Each job shows its reward and cooldown before you start.</p></details>
           <p className="mt-1 text-xs text-cs-muted">Jobs also build <GlossaryTerm term="careerXp" label="Career XP" />.</p>
         </div>
         <div className="inline-flex items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 font-mono text-xs uppercase text-cs-muted"><Trophy size={15} /> Eight available jobs</div>
@@ -122,12 +122,12 @@ export function WorkView() {
 const jobInstructions: Record<WorkMiniGameId, string> = {
   poopCleaning: 'Clear each marked pile. Large targets make the rescue job comfortable with mouse, touch, or keyboard.',
   sortBoxes: 'Drag a crate to its matching dock, or select a crate and activate a dock. The orders change each run.',
-  precisionStrike: 'Stop the moving marker inside the target. The small bright center is perfect; the larger zone is good.',
-  memoryCircuit: 'Watch and repeat three growing light sequences. Use the four buttons or number keys 1–4.',
-  diamondMiner: 'Choose a safe route downward and spend limited pickaxe swings on increasingly valuable ore.',
-  packageDelivery: 'Collect two parcels and plan a short route around obstacles to the delivery beacons.',
-  warehouseRush: 'Sort ten moving packages before the accelerating conveyor carries them away.',
-  circuitRepair: 'Rotate circuit components to connect the input and output in as few moves as possible.',
+  precisionStrike: 'Stop the moving marker inside the target. Time your click, tap or Space key to reach the bright center.',
+  memoryCircuit: 'Wait until the sequence finishes playing. Then select the same buttons in the same order. Use the four buttons or number keys 1–4.',
+  diamondMiner: 'Break reachable blocks to uncover valuable materials before you run out of swings.',
+  packageDelivery: 'Collect two parcels, then use the movement controls to reach the delivery beacons around obstacles.',
+  warehouseRush: 'Sort moving packages into the correct destinations before the conveyor carries them away.',
+  circuitRepair: 'Rotate circuit pieces to connect the input and output and restore power.',
 }
 
 function useWorkCooldown(gameId: WorkMiniGameId) {

@@ -36,7 +36,7 @@ function renderTutorial(stateOverrides: Partial<GameState> = {}, path = '/') {
 describe('OnboardingTutorial', () => {
   it('starts with a centered welcome and can be skipped', () => {
     const { updateOnboardingState } = renderTutorial()
-    expect(screen.getByTestId('onboarding-tutorial')).toHaveTextContent('This is a CS2 case-opening simulator')
+    expect(screen.getByTestId('onboarding-tutorial')).toHaveTextContent('Welcome to the Case Simulator')
     expect(screen.getByTestId('onboarding-tutorial')).toHaveClass('left-1/2')
     fireEvent.click(screen.getByRole('button', { name: 'Skip beginner tutorial' }))
     expect(updateOnboardingState).toHaveBeenCalledWith({ isDismissed: true, isPaused: false, isReviewing: false })

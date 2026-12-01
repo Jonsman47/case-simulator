@@ -109,11 +109,9 @@ export function Achievements() {
     <section className="w-full border border-cs-border bg-cs-surface p-3 sm:p-5">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-special pl-4">
-          <p className="font-mono text-xs uppercase text-rarity-special">Milestones</p>
-          <h2 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Achievements</h2>
-          <p className="mt-2 max-w-2xl text-sm text-cs-muted">
-            <GlossaryText parts={[{ term: 'achievement', label: 'Achievements' }, ' record specific milestones. Lifetime goals stay with you; Current Run goals reset after Prestige.']} />
-          </p>
+          <h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Achievements</h1>
+          <p className="mt-2 max-w-2xl text-sm text-cs-muted">Track milestones you've reached throughout your career.</p>
+          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1"><GlossaryText parts={[{ term: 'achievement', label: 'Achievements' }, ' record specific milestones. Lifetime goals stay with you; Current Run goals reset after Prestige.']} /></p></details>
         </div>
         <div className="content-card-grid grid gap-2 border border-cs-border bg-cs-panel p-2 sm:grid-cols-5">
           <SummaryPill label="Completed" value={`${activeUnlockedCount}/${activeAchievementCount}`} />

@@ -16,6 +16,7 @@ import { formatCurrency } from '../utils/format'
 import { getSkinRarityLabel, getWearLabel } from '../utils/itemLabels'
 import { TROPHY_SLOT_DEFINITIONS } from '../utils/trophyRoom'
 import { AssetImage } from './AssetImage'
+import { FloatScale } from './FloatScale'
 import { PriceChart } from './PriceChart'
 import { PatternBadge, PatternDetails } from './PatternInfo'
 import { isExceptionalPattern } from '../utils/skinPatterns'
@@ -505,7 +506,7 @@ export function ItemDetailModal({
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-3" data-onboarding-target="inspection-wear"><DetailStat label="Wear Condition" value={getWearLabel(item.wear)} /><DetailStat label="Float Value" value={item.floatValue.toFixed(3)} /></div>
+              <div className="grid gap-3" data-onboarding-target="inspection-wear"><DetailStat label="Wear Condition" value={getWearLabel(item.wear)} /><DetailStat label="Float Value" value={item.floatValue.toFixed(4)} /></div>
               <DetailStat
                 onboardingTarget="inspection-value"
                 label={`Estimated Value · ${priceConfidence === 'market' ? 'Market source' : priceConfidence === 'fallback' ? 'Condition fallback' : 'Catalog estimate'}`}
@@ -513,6 +514,7 @@ export function ItemDetailModal({
                 value={formatCurrency(currentSaleValue)}
               />
             </div>
+            <FloatScale value={item.floatValue} wear={item.wear} />
             <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-cs-muted"><GlossaryTerm term="wear" /><GlossaryTerm term="float" /><GlossaryTerm term="pattern" /><GlossaryTerm term="marketValue" /><GlossaryTerm term="stattrak" /></p>
           </div>
 
@@ -563,6 +565,7 @@ export function ItemDetailModal({
                 </button>
                 <span className="group relative">
                   <button
+                    data-onboarding-target="sell-instantly"
                     aria-describedby={item.isLocked || !isOwned ? 'locked-sale-tooltip' : undefined}
                     className="min-h-11 w-full border border-rarity-covert px-3 py-2 text-sm font-semibold text-rarity-covert transition-colors hover:bg-rarity-covert/10 disabled:cursor-not-allowed disabled:border-cs-border disabled:text-cs-muted disabled:opacity-60"
                     disabled={item.isLocked || !canUseItemActions}
@@ -635,7 +638,7 @@ export function ItemDetailModal({
                 <AssetImage alt={`${selectedItem.weapon} ${selectedItem.finish}`} className="h-20 w-20 shrink-0 object-contain" src={selectedItem.image} />
                 <div className="min-w-0"><p className="break-words font-semibold">{selectedItem.weapon} | {selectedItem.finish}</p><p className="mt-1 text-xs text-cs-muted">{getWearLabel(selectedItem.wear)} · {selectedItem.statTrak ? 'StatTrak™' : selectedItem.souvenir ? 'Souvenir' : 'Regular'}</p></div>
               </div>
-              <p className="mt-3 text-sm">Cash you receive: <strong className="text-cs-green">{formatCurrency(currentSaleValue)}</strong></p>
+              <p className="mt-3 text-sm" data-onboarding-target="sale-confirmation">Cash you receive: <strong className="text-cs-green">{formatCurrency(currentSaleValue)}</strong></p>
               <p className="mt-1 text-xs text-cs-muted">The instant-sale adjustment is included in this quote. It pays 85–95% of current fair market value; the sale is permanent.</p>
               {(selectedItem.instantSaleAvailableAt ?? 0) > saleDialogOpenedAt ? <p className="mt-2 text-sm text-rarity-covert">This item is still in its 24-hour instant-resale hold. The sale will be rejected.</p> : null}
               {isExceptionalPattern(selectedItem) ? <p className="mt-2 border border-rarity-special bg-rarity-special/10 p-2 text-sm text-rarity-special">Exceptional paint pattern: this manual sale is permanent.</p> : null}

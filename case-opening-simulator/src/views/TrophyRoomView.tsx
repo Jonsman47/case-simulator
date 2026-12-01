@@ -278,11 +278,11 @@ export function TrophyRoomView() {
     <section className="w-full border border-cs-border bg-cs-surface p-5 sm:p-7">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-special pl-4">
-          <p className="font-mono text-xs uppercase text-rarity-special">Showcase Vault</p>
-          <h2 className="mt-1 text-3xl font-semibold text-cs-text sm:text-4xl">Trophy Room</h2>
+          <h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Trophy Room</h1>
           <p className="mt-2 max-w-2xl text-sm text-cs-muted">
-            Put any owned skin into any slot. Sold or traded trophies stay visible with a missing warning.
+            Showcase your favorite and most valuable skins.
           </p>
+          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">Choose skins from your collection to display in your Trophy Room. Displaying a skin does not sell or consume it. Sold or traded trophies stay visible with a missing warning.</p></details>
         </div>
         <div className="min-w-0 border border-cs-border bg-cs-panel p-3">
           <div className="grid gap-2 sm:grid-cols-3">
