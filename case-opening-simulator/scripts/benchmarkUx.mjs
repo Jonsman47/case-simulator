@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises'
 
 const baseUrl = process.argv.find((arg) => arg.startsWith('--base-url='))?.split('=')[1] ?? 'http://127.0.0.1:5175'
 const output = process.argv.find((arg) => arg.startsWith('--output='))?.split('=')[1]
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_USE_SYSTEM_CHROME === '1' ? { channel: 'chrome' } : {}) })
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'no-preference' })
 await page.addInitScript(() => {
   window.__uxLongTasks = []
@@ -21,7 +21,7 @@ await page.addInitScript(() => {
   } catch { /* The browser may not expose long tasks. */ }
 })
 
-const results = { date: new Date().toISOString(), baseUrl, browser: browser.version(), viewport: '1366x768', routes: {}, inAppNavigation: {}, cswearListing: {}, opening: {}, largeInventory: {} }
+const results = { date: new Date().toISOString(), baseUrl, browser: browser.version(), viewport: '1366x768', routes: {}, inAppNavigation: {}, cswearListing: {}, listingCreation: {}, opening: {}, largeInventory: {}, bulkSale: {}, autoSellOpening: {} }
 
 async function route(path, name) {
   const start = Date.now()
@@ -31,9 +31,9 @@ async function route(path, name) {
     home: () => page.getByText('Continue Opening', { exact: true }).first(),
     cases: () => page.getByRole('button', { name: 'Open 1', exact: true }),
     inventory: () => page.getByRole('heading', { name: 'Inventory', exact: true }),
-    cswear: () => page.getByRole('button', { name: /View all listings/ }).first(),
+    cswear: () => page.getByRole('button', { name: 'Browse', exact: true }).first(),
     career: () => page.getByRole('heading', { name: 'Career & Upgrades', exact: true }),
-    quests: () => page.getByRole('heading', { name: 'Quests & Collection Hunts' }),
+    quests: () => page.getByRole('heading', { name: 'Quests', exact: true }),
     help: () => page.getByTestId('help-center'),
   }[name]
   if (ready) await ready().waitFor()
@@ -88,11 +88,10 @@ for (const [path, name] of [['/career', 'career'], ['/help', 'help']]) {
 
 await page.goto(`${baseUrl}/cswear`)
 const listingStart = Date.now()
-await page.getByRole('button', { name: /View all listings/ }).first().click()
-await page.getByTestId('cswear-infinite-list').locator('article').first().waitFor()
+await page.getByRole('button', { name: 'Browse', exact: true }).first().waitFor()
 results.cswearListing = {
   openMs: Date.now() - listingStart,
-  mountedCards: await page.getByTestId('cswear-infinite-list').locator('article').count(),
+  mountedCards: await page.locator('main article').count(),
   domNodes: await page.locator('*').count(),
 }
 
@@ -128,28 +127,85 @@ for (const quantity of [1, 10]) {
   const skip = dialog.getByRole('button', { name: 'Skip opening animation' })
   for (let attempt = 0; attempt < 2 && await skip.isVisible().catch(() => false); attempt += 1) await skip.click({ timeout: 2_000 }).catch(() => undefined)
   const summary = page.getByRole('dialog', { name: 'Case opening batch summary' })
-  if (await summary.isVisible().catch(() => false)) await summary.getByRole('button', { name: 'Close opening summary' }).click()
+  await summary.waitFor()
+  if (quantity === 10) {
+    const selectStart = Date.now()
+    await summary.getByRole('button', { name: 'Select All', exact: true }).click()
+    await summary.getByText('10 of 10 Selected').waitFor()
+    results.opening[quantity].selectAllMs = Date.now() - selectStart
+  }
+  await summary.getByRole('button', { name: 'Close opening summary' }).click()
 }
 
-await page.evaluate(() => {
+await page.goto(`${baseUrl}/cswear?tab=sell`)
+const listingItemId = await page.evaluate(() => JSON.parse(localStorage.getItem('case-opening-simulator:game-state') ?? '{}').state?.inventory?.[0]?.instanceId)
+const listingForm = page.locator('section').filter({ has: page.getByRole('heading', { name: 'List a Skin for Sale' }) }).first()
+const createStart = Date.now()
+await listingForm.locator('select').first().selectOption(listingItemId)
+await listingForm.getByRole('button', { name: 'Review Listing' }).click()
+await listingForm.getByRole('button', { name: 'Create Listing' }).click()
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('case-opening-simulator:game-state') ?? '{}').state?.marketplace?.playerListings?.length === 1)
+results.listingCreation.createAndSaveMs = Date.now() - createStart
+
+const largeSave = await page.evaluate(() => {
   const key = 'case-opening-simulator:game-state'
   const save = JSON.parse(localStorage.getItem(key) ?? 'null')
   const sample = save?.state?.inventory?.[0]
   if (!sample) return
   save.state.inventory = Array.from({ length: 400 }, (_, index) => ({ ...sample, instanceId: `benchmark-item-${index}` }))
-  localStorage.setItem(key, JSON.stringify(save))
+  return JSON.stringify(save)
 })
+await page.addInitScript((value) => {
+  if (sessionStorage.getItem('benchmark-large-inventory')) return
+  localStorage.setItem('case-opening-simulator:game-state', value)
+  sessionStorage.setItem('benchmark-large-inventory', '1')
+}, largeSave)
 const inventoryStart = Date.now()
 await page.goto(`${baseUrl}/inventory`, { waitUntil: 'domcontentloaded' })
 await page.locator('main').waitFor()
 await page.waitForTimeout(300)
 results.largeInventory = await page.evaluate((start) => ({
   wallMs: Date.now() - start,
+  itemCount: JSON.parse(localStorage.getItem('case-opening-simulator:game-state') ?? '{}').state?.inventory?.length ?? 0,
   domNodes: document.querySelectorAll('*').length,
   longTaskCount: window.__uxLongTasks?.length ?? 0,
   longTaskTotalMs: Math.round((window.__uxLongTasks ?? []).reduce((sum, entry) => sum + entry.duration, 0)),
   longestSaveMs: Math.round(Math.max(0, ...(window.__uxSaves ?? []))),
 }), inventoryStart)
+
+const selectionStart = Date.now()
+await page.getByText('400 of 400 items').waitFor()
+await page.getByRole('button', { name: 'Select All Visible' }).click()
+const selectionLabel = page.getByText(/Manage Skins · \d+ selected/)
+await selectionLabel.waitFor()
+const selectedCount = Number((await selectionLabel.textContent())?.match(/(\d+) selected/)?.[1] ?? 0)
+results.bulkSale.selectedCount = selectedCount
+results.bulkSale.selectionMs = Date.now() - selectionStart
+const saleStart = Date.now()
+await page.getByRole('button', { name: 'Sell Selected' }).click()
+await page.getByRole('dialog', { name: 'Confirm bulk sale' }).getByRole('button', { name: new RegExp(`Sell ${selectedCount} Skins`) }).click()
+await page.waitForFunction((remaining) => JSON.parse(localStorage.getItem('case-opening-simulator:game-state') ?? '{}').state?.inventory?.length === remaining, 400 - selectedCount)
+results.bulkSale.saleAndSaveMs = Date.now() - saleStart
+
+const autoSellSave = await page.evaluate(() => {
+  const key = 'case-opening-simulator:game-state'
+  const save = JSON.parse(localStorage.getItem(key))
+  save.state.autoSellRules = [{ id: 'perf-low-value', enabled: true, type: 'minValue', valueThreshold: 1_000_000 }]
+  save.state.settings.autoSellEnabled = true
+  return JSON.stringify(save)
+})
+await page.addInitScript((value) => {
+  if (sessionStorage.getItem('benchmark-auto-sell')) return
+  localStorage.setItem('case-opening-simulator:game-state', value)
+  sessionStorage.setItem('benchmark-auto-sell', '1')
+}, autoSellSave)
+await page.goto(`${baseUrl}/cases`)
+const autoSellStart = Date.now()
+await page.getByRole('button', { name: 'Open 10', exact: true }).click()
+await page.getByRole('dialog', { name: 'Case opening animation' }).getByRole('button', { name: 'Skip opening animation' }).click()
+await page.getByRole('dialog', { name: 'Case opening batch summary' }).waitFor()
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('case-opening-simulator:game-state') ?? '{}').state?.marketplace?.transactions?.some((transaction) => transaction.source === 'auto-sell'))
+results.autoSellOpening.openAndSaveMs = Date.now() - autoSellStart
 
 await browser.close()
 if (output) await writeFile(output, JSON.stringify(results, null, 2))

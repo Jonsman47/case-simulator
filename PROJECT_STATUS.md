@@ -1,8 +1,12 @@
 # CS2 Case Opening Simulator — Project Status
 
-Updated: 2026-12-01
+Updated: 2026-12-02
 Application directory: `case-opening-simulator/`
 Current save schema: v43
+
+## Selling and Market clarity — Prompt 3 of 5
+
+Case result selection and bulk instant sales use the authoritative reducer, Auto-Sell is accessible from Inventory and Cases with a persisted on/off setting, and CSWEAR/Market copy distinguishes estimates, asking price, fees and immediate cash. The local release gate passed 573 unit tests, TypeScript, lint, production build and PWA verification; the Career and six-playstyle early-game simulations and all 80 Chromium browser journeys passed. The GitHub CI conclusion and known limits are tracked in `case-opening-simulator/docs/NOOB_REVIEW_SELLING_MARKET_3.md`. Prompt 4 and Prompt 5 are not part of this update.
 
 ## Beginner experience and player-facing copy — Prompt 2 of 5
 

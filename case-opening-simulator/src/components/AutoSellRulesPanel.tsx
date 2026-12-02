@@ -17,7 +17,7 @@ import {
   type AutoSellRule,
   type SkinInstance,
 } from '../data/models'
-import { simulateAutoSell } from '../utils/autoSell'
+import { evaluateAutoSell, simulateAutoSell } from '../utils/autoSell'
 import { formatCurrency } from '../utils/format'
 import { getRarityLabel, getWearLabel } from '../utils/itemLabels'
 import { Tooltip } from './Tooltip'
@@ -320,6 +320,7 @@ export function AutoSellRulesPanel({
           <p className="mt-1 font-mono text-xs uppercase text-cs-muted">
             {activeRulesCount} active / {rules.length} total
           </p>
+          <p className="mt-2 text-sm text-cs-muted">Choose which skins Auto-Sell is allowed to sell. Anything outside your rules stays in your inventory.</p>
         </div>
         <div className="border border-cs-border bg-cs-surface px-4 py-3">
           <p className="font-mono text-xs uppercase text-cs-muted">Simulation</p>
@@ -337,6 +338,15 @@ export function AutoSellRulesPanel({
           {simulation.items.length > 5 ? ` and ${simulation.items.length - 5} more` : ''}
         </div>
       ) : null}
+
+      <div className="mt-4 border border-cs-border bg-cs-surface p-3">
+        <h4 className="font-semibold text-cs-text">Preview Matching Skins</h4>
+        {inventory.length > 0 ? <div className="mt-2 grid gap-2 sm:grid-cols-2">{inventory.slice(0, 8).map((item) => {
+          const decision = evaluateAutoSell(item, rules, inventory)
+          const status = item.isLocked || item.isFavorited ? 'Protected' : decision.shouldSell ? 'Would Auto-Sell' : decision.matchedRule?.type === AutoSellRuleType.MinValue && typeof decision.matchedRule.valueThreshold === 'number' && item.marketValue >= decision.matchedRule.valueThreshold ? 'Value Too High' : decision.matchedRule ? 'Would Keep' : "Rule Doesn't Match"
+          return <div className="flex min-w-0 justify-between gap-2 border border-cs-border p-2 text-xs" key={item.instanceId}><span className="truncate text-cs-text">{item.weapon} | {item.finish}</span><span className="shrink-0 text-cs-muted">{status}</span></div>
+        })}</div> : null}
+      </div>
 
       {duplicatePreview ? (
         <div className="mt-3 grid gap-3 border border-cs-border bg-cs-surface p-3 sm:grid-cols-2">

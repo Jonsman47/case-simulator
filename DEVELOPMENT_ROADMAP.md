@@ -1,6 +1,15 @@
 # CS2 Case Opening Simulator — Six-Stage Development Roadmap
 
-Updated: 2026-12-01
+Updated: 2026-12-02
+
+## Selling and Market clarity — Prompt 3 of 5
+
+Status: **LOCAL RELEASE, SIMULATION AND BROWSER GATES PASSED; CI PENDING**
+
+- Sell selected committed case results through the existing instant-sale reducer and show actual proceeds.
+- Put Auto-Sell controls in Inventory and Cases, preserve saved rules, and record new automatic sales in bounded history.
+- Clarify Market research, CSWEAR listing proceeds and the seller fee using approved copy.
+- The release gate passed 573 unit tests, production/PWA build and 2,134 asset checks. Career and six-playstyle economy simulations passed; all 80 Chromium browser journeys passed. CI conclusion is tracked in `case-opening-simulator/docs/NOOB_REVIEW_SELLING_MARKET_3.md`. Prompt 4 and Prompt 5 remain planned.
 
 ## Beginner experience and player-facing copy — Prompt 2 of 5
 

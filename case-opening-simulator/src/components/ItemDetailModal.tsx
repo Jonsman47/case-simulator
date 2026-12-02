@@ -190,6 +190,7 @@ export function ItemDetailModal({
   )
 
   const currentSaleValue = item ? saleValue ?? item.marketValue : 0
+  const estimatedValue = item?.marketValue ?? 0
   const priceConfidence = item ? getSkinPriceConfidence(item, item.wear, Boolean(item.statTrak), Boolean(item.souvenir)) : 'estimated'
   const imageScale = imageZoom && imageZoom.itemId === item?.instanceId ? imageZoom.scale : 1
   const styles = item ? rarityStyles[item.rarity] : rarityStyles[Rarity.Consumer]
@@ -511,8 +512,9 @@ export function ItemDetailModal({
                 onboardingTarget="inspection-value"
                 label={`Estimated Value · ${priceConfidence === 'market' ? 'Market source' : priceConfidence === 'fallback' ? 'Condition fallback' : 'Catalog estimate'}`}
                 tone="green"
-                value={formatCurrency(currentSaleValue)}
+                value={formatCurrency(estimatedValue)}
               />
+              <DetailStat label="Instant Sale" tone="green" value={formatCurrency(currentSaleValue)} />
             </div>
             <FloatScale value={item.floatValue} wear={item.wear} />
             <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-cs-muted"><GlossaryTerm term="wear" /><GlossaryTerm term="float" /><GlossaryTerm term="pattern" /><GlossaryTerm term="marketValue" /><GlossaryTerm term="stattrak" /></p>
@@ -526,7 +528,7 @@ export function ItemDetailModal({
               title="Price History"
             />
 
-            <PatternDetails estimatedValue={currentSaleValue} item={item} />
+            <PatternDetails estimatedValue={estimatedValue} item={item} />
 
             <div className="border border-cs-border bg-cs-panel p-4">
               <h3 className="text-lg font-semibold text-cs-text">Actions</h3>
@@ -638,7 +640,7 @@ export function ItemDetailModal({
                 <AssetImage alt={`${selectedItem.weapon} ${selectedItem.finish}`} className="h-20 w-20 shrink-0 object-contain" src={selectedItem.image} />
                 <div className="min-w-0"><p className="break-words font-semibold">{selectedItem.weapon} | {selectedItem.finish}</p><p className="mt-1 text-xs text-cs-muted">{getWearLabel(selectedItem.wear)} · {selectedItem.statTrak ? 'StatTrak™' : selectedItem.souvenir ? 'Souvenir' : 'Regular'}</p></div>
               </div>
-              <p className="mt-3 text-sm" data-onboarding-target="sale-confirmation">Cash you receive: <strong className="text-cs-green">{formatCurrency(currentSaleValue)}</strong></p>
+              <p className="mt-3 text-sm" data-onboarding-target="sale-confirmation">Cash You'll Receive: <strong className="text-cs-green">{formatCurrency(currentSaleValue)}</strong></p>
               <p className="mt-1 text-xs text-cs-muted">The instant-sale adjustment is included in this quote. It pays 85–95% of current fair market value; the sale is permanent.</p>
               {(selectedItem.instantSaleAvailableAt ?? 0) > saleDialogOpenedAt ? <p className="mt-2 text-sm text-rarity-covert">This item is still in its 24-hour instant-resale hold. The sale will be rejected.</p> : null}
               {isExceptionalPattern(selectedItem) ? <p className="mt-2 border border-rarity-special bg-rarity-special/10 p-2 text-sm text-rarity-special">Exceptional paint pattern: this manual sale is permanent.</p> : null}

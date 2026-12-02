@@ -939,19 +939,20 @@ function openCase(
     collectionBook = updateCollectionBook(collectionBook, item)
     inventory = [item, ...inventory]
 
-    const directSaleItems = shouldAutoSell(item, state.autoSellRules, inventory) ? [item] : []
-    const duplicateSaleItems = getKeepBestDuplicateSaleCandidates(inventory, state.autoSellRules)
+    const activeAutoSellRules = state.settings.autoSellEnabled ? state.autoSellRules : []
+    const directSaleItems = shouldAutoSell(item, activeAutoSellRules, inventory) ? [item] : []
+    const duplicateSaleItems = getKeepBestDuplicateSaleCandidates(inventory, activeAutoSellRules)
     const saleItemsById = new Map(
       [...directSaleItems, ...duplicateSaleItems].map((saleItem) => [saleItem.instanceId, saleItem]),
     )
 
     if (saleItemsById.size > 0) {
-      const soldIds = new Set(saleItemsById.keys())
-      autoSoldItems.push(...[...saleItemsById.values()].map((saleItem) => ({
+      autoSoldItems.push(...[...saleItemsById.values()].filter((saleItem) => getAutomationSaleValue(state, saleItem) > 0).map((saleItem) => ({
         ...saleItem,
         marketValue: getAutomationSaleValue(state, saleItem),
       })))
-      inventory = inventory.filter((inventoryItem) => !soldIds.has(inventoryItem.instanceId))
+      const actualSoldIds = new Set(autoSoldItems.map((item) => item.instanceId))
+      inventory = inventory.filter((inventoryItem) => !actualSoldIds.has(inventoryItem.instanceId))
     }
   }
 
@@ -1018,6 +1019,21 @@ function openCase(
       ),
     },
     inventory,
+    marketplace: autoSoldItems.length > 0 ? {
+      ...state.marketplace,
+      transactions: [
+        ...autoSoldItems.map((item) => ({
+          id: `auto-sell:${openingEventId ?? discoveredAt}:${item.instanceId}`,
+          type: 'instant-sale' as const,
+          source: 'auto-sell' as const,
+          item,
+          price: item.marketValue,
+          fairMarketValue: getCurrentItemMarketValue(item, state.marketValues),
+          createdAt: discoveredAt,
+        })),
+        ...state.marketplace.transactions,
+      ].slice(0, 160),
+    } : state.marketplace,
     collectionBook,
     currentRunCollectionBook: openedItems.reduce(updateCollectionBook, state.currentRunCollectionBook),
     recentDrops: [...openedItems, ...state.recentDrops].slice(0, RECENT_DROPS_LIMIT),
@@ -2545,6 +2561,9 @@ function sellItem(state: GameState, itemId: string): GameState {
   }
 
   const salePrice = getAutomationSaleValue(state, item)
+  if (!Number.isFinite(salePrice) || salePrice <= 0) {
+    return failItemSale(state, itemId, 'This skin has no valid Instant Sale quote right now.')
+  }
   const soldItem = {
     ...item,
     marketValue: salePrice,
@@ -2582,7 +2601,7 @@ function sellItem(state: GameState, itemId: string): GameState {
   }, soldAt)
 }
 
-function sellItems(state: GameState, itemIds: string[]): GameState {
+function sellItems(state: GameState, itemIds: string[], expectedTotal?: number): GameState {
   const uniqueItemIds = Array.from(new Set(itemIds))
   const saleSummary = getBulkSaleSummary(state.inventory, state.marketValues, uniqueItemIds)
 
@@ -2591,7 +2610,7 @@ function sellItems(state: GameState, itemIds: string[]): GameState {
   }
 
   if (saleSummary.saleableItems.length === 0) {
-    return failItemSale(state, 'bulk', 'Selected items are locked and cannot be sold.')
+    return failItemSale(state, 'bulk', saleSummary.heldItems.length > 0 ? 'Selected Auction purchases are still in their 24-hour instant-resale hold.' : 'Selected items are locked and cannot be sold.')
   }
 
   const soldAt = Date.now()
@@ -2606,21 +2625,27 @@ function sellItems(state: GameState, itemIds: string[]): GameState {
     ...item,
     marketValue: getAutomationSaleValue(state, item),
   }))
+  if (soldItems.some((item) => !Number.isFinite(item.marketValue) || item.marketValue <= 0)) {
+    return failItemSale(state, 'bulk', 'One or more selected skins have no valid Instant Sale quote right now.')
+  }
   const soldItemIds = new Set(soldItems.map((item) => item.instanceId))
   const saleValue = roundCurrency(soldItems.reduce((total, item) => total + item.marketValue, 0))
+  if (expectedTotal !== undefined && saleValue !== expectedTotal) {
+    return failItemSale(state, 'bulk', 'Instant Sale Total changed. Review the new amount before selling.')
+  }
   const event: GameUiEvent = {
     id: nanoid(),
     type: 'items_sold',
     items: soldItems,
     itemCount: soldItems.length,
     salePrice: saleValue,
-    skippedLockedCount: saleSummary.lockedItems.length + cooldownItems.length,
+    skippedLockedCount: saleSummary.lockedItems.length + saleSummary.heldItems.length + cooldownItems.length,
     createdAt: soldAt,
   }
-  const skippedCount = saleSummary.lockedItems.length + cooldownItems.length
+  const skippedCount = saleSummary.lockedItems.length + saleSummary.heldItems.length + cooldownItems.length
   const lockedMessage = skippedCount <= 0
     ? undefined
-    : cooldownItems.length === 0
+    : saleSummary.heldItems.length + cooldownItems.length === 0
       ? `${saleSummary.lockedItems.length} locked item${saleSummary.lockedItems.length === 1 ? '' : 's'} skipped.`
       : `${skippedCount} protected or resale-held item${skippedCount === 1 ? '' : 's'} skipped.`
 
@@ -3410,7 +3435,7 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
     case 'SELL_ITEM':
       return withProgressionUnlocks(sellItem(state, action.itemId))
     case 'SELL_ITEMS':
-      return withProgressionUnlocks(sellItems(state, action.itemIds))
+      return withProgressionUnlocks(sellItems(state, action.itemIds, action.expectedTotal))
     case 'TRADE_UP':
       return withProgressionUnlocks(tradeUpItems(state, action.itemIds))
     case 'BUY_MARKET_LISTING':
@@ -3844,6 +3869,7 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
     case 'ADD_AUTO_SELL_RULE':
       return {
         ...state,
+        settings: state.autoSellRules.length === 0 ? { ...state.settings, autoSellEnabled: false } : state.settings,
         autoSellRules: [...state.autoSellRules, action.rule],
       }
     case 'UPDATE_AUTO_SELL_RULE':

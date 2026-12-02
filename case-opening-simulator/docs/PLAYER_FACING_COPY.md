@@ -1,4 +1,68 @@
-# Player-facing copy implemented in Prompt 2
+# Player-facing copy implemented in Prompts 2 and 3
+
+## Prompt 3 selling copy
+
+The product owner's Prompt 3 brief supplies the visible strings for the case results, instant-sale confirmation, Auto-Sell control and introduction, Market and CSWEAR descriptions, listing form, and three Help articles. The implemented labels include **Your Case Results**, **Estimated Value**, **Instant Sale Total**, **Cash You'll Receive**, **Auto-Sell On/Off**, **Recent Auto-Sales**, **List a Skin for Sale**, **Estimated Seller Fee**, and **Estimated Cash After Fees**. The full approved article bodies appear in `src/views/HelpCenter.tsx`.
+
+The following mechanically necessary strings were added beyond the templates and remain for copy review: “Instant Sale Total changed. Review the new amount before selling.”, protected/resale-hold selection feedback, and partial-sale failure reporting. All amounts use committed game quotes or transactions.
+
+### Approved Prompt 3 strings
+
+| Surface | Approved text |
+| --- | --- |
+| Results | “Your Case Results”; “Choose which skins to keep, sell or list.”; “Select All”; “Deselect All”; “Select Unprotected”; “Inspect”; “[SELECTED] of [TOTAL] Selected”; “Selected Skins: [COUNT]”; “Estimated Value: [VALUE]”; “Instant Sale Total: [NET TOTAL]”; “Instant Sale Total is the cash you'll receive if you sell these skins now.” |
+| Result actions | “Sell Selected”; “List on CSWEAR”; “Keep Selected”; “Continue”; “Open Another [COUNT]” |
+| Sale review | “Sell [COUNT] Skins?”; “You'll receive [NET AMOUNT] immediately. These skins will be removed from your inventory.”; “Skins Selected: [COUNT]”; “Cash You'll Receive: [NET AMOUNT]”; “Cancel”; “Sell [COUNT] Skins”; “Sold [COUNT] skins for [ACTUAL AMOUNT].” |
+| Inventory | “Manage Skins”; “Select skins to sell, protect or inspect.”; “Select Skins”; “Select All Visible”; “Clear Selection”; “Sell Selected”; “List Selected”; “Protect Selected” (last two are displayed only where supported) |
+| Auto-Sell control | “Auto-Sell”; “Automatically sell skins that match the rules you choose.”; “Auto-Sell Off”; “Auto-Sell On”; “Set Up Auto-Sell”; “Change Rules”; “Turn On Auto-Sell”; “Turn Off Auto-Sell” |
+| Auto-Sell introduction | “Spend Less Time Selling”; “Auto-Sell can automatically sell unwanted skins after you receive them. You choose which skins qualify. Protected skins stay safe.”; “Choose My Rules”; “Not Now” |
+| Auto-Sell rules | “Automatically Sell”; “Keep These Skins”; “Minimum Rarity to Keep”; “Maximum Value to Auto-Sell”; “Keep StatTrak Skins”; “Keep Souvenir Skins”; “Keep New Discoveries”; “Always Keep Protected Skins”; “Preview Matching Skins”; “Recent Auto-Sales”; “Choose which skins Auto-Sell is allowed to sell. Anything outside your rules stays in your inventory.”; “Protected skins are never sold by Auto-Sell.” |
+| Auto-Sell preview and activation | “Would Auto-Sell”; “Would Keep”; “Protected”; “Value Too High”; “Rule Doesn't Match”; “Turn On Auto-Sell?”; “Newly received skins that match your rules may be sold automatically. Review your rules before continuing.”; “Cancel”; “Turn On Auto-Sell” |
+| Auto-Sell history and results | “Auto-Sold”; “Kept in Inventory”; “Auto-Sell Proceeds”; “Recent Auto-Sales”; “See which skins were sold automatically and how much cash you received.”; “Skin”; “Sale Price”; “Date”; “Reason”; “No automatic sales yet.” |
+| Market | “Market”; “Check skin prices and compare what different items are worth.”; “Use the Market to research skins before buying, selling or collecting them.”; “Search Skins”; “How Are Prices Calculated?” |
+| CSWEAR | “CSWEAR”; “Trade skins through a simulated marketplace.”; “Browse listings from simulated sellers, make offers and list your own skins for sale.”; “Unlike an instant sale, a listing might take time to find a buyer.” |
+| Comparison | “Where Should I Sell?”; “Instant Sale”; “Get cash immediately for the amount shown.”; “CSWEAR”; “Choose an asking price and wait for a simulated buyer. Your final proceeds depend on the sale price and fees.” |
+| Listing | “List a Skin for Sale”; “Skin”; “Estimated Value”; “Your Asking Price”; “Estimated Seller Fee”; “Estimated Cash After Fees”; “Listing Duration”; “You'll receive cash only when the listing sells.”; “While listed, this skin can't be used in a Trade-Up or sold elsewhere.”; “Create This Listing?”; “You're listing [ITEM NAME] for [ASKING PRICE]. You'll receive approximately [NET AMOUNT] after fees if it sells.”; “Cancel”; “Create Listing”; “Listing created.”; “Your skin is now available to simulated buyers.” |
+| Buyer offers | “Buyer Offer”; “A simulated buyer offered [OFFER PRICE] for your skin.”; “Cash After Fees: [NET AMOUNT]”; “Accept Offer”; “Decline Offer”; “Counteroffer” (only supported actions are displayed) |
+| Price terms | “Estimated Value”; “What this skin is estimated to be worth. It isn't a guaranteed selling price.”; “Instant Sale”; “The amount of cash you can receive immediately by selling this skin.”; “Listing Price”; “The price you're asking buyers to pay for your skin.”; “Buyer Offer”; “The amount a simulated buyer is currently offering.”; “Seller Fee”; “The amount deducted from a completed sale.”; “Net Proceeds”; “The cash you actually receive after applicable fees.” |
+
+The approved Help articles “How Do I Sell Skins?”, “How Does Auto-Sell Work?” and “Market or CSWEAR?” are reproduced in `src/views/HelpCenter.tsx`. Their full bodies are kept there as the live source of truth.
+
+### Approved Help articles
+
+**How Do I Sell Skins?**
+
+> Open Inventory and select a skin you want to sell.
+>
+> Sell Instantly gives you cash right away for the amount shown.
+>
+> You can also select multiple skins and sell them together.
+>
+> If you've just opened cases, you can select unwanted results and sell them without leaving the result screen.
+>
+> Auto-Sell can handle unwanted skins automatically according to rules you choose.
+>
+> After unlocking CSWEAR, you can list skins for sale and wait for simulated buyers.
+
+**How Does Auto-Sell Work?**
+
+> Auto-Sell automatically sells newly received skins that match your rules.
+>
+> You can choose which skins to keep and which ones to sell.
+>
+> Protected skins stay safe.
+>
+> Turn Auto-Sell on or off from Inventory or Cases.
+>
+> Check Recent Auto-Sales to see what happened.
+
+**Market or CSWEAR?**
+
+> Market helps you check and compare skin prices.
+>
+> CSWEAR is where simulated trading happens. You can browse listings, buy skins and list your own skins.
+>
+> Instant selling gives you cash immediately, while a CSWEAR listing may take time to sell.
 
 The approved source is the product owner's Prompt 2 brief. The UI currently implements these introductions:
 

@@ -99,6 +99,7 @@ export interface GameSettings {
   animationsEnabled: boolean
   autosaveEnabled: boolean
   autoSellNotificationsEnabled: boolean
+  autoSellEnabled: boolean
   backupPromptEnabled: boolean
   debugMode: boolean
   highContrastMode: boolean
@@ -484,7 +485,7 @@ export type GameAction =
   | { type: 'TOGGLE_ITEM_LOCK'; itemId: string }
   | { type: 'TOGGLE_ITEM_FAVORITE'; itemId: string }
   | { type: 'SELL_ITEM'; itemId: string }
-  | { type: 'SELL_ITEMS'; itemIds: string[] }
+  | { type: 'SELL_ITEMS'; itemIds: string[]; expectedTotal?: number }
   | { type: 'TRADE_UP'; itemIds: string[] }
   | { type: 'BUY_MARKET_LISTING'; listingId: string; requestId: string; listing?: NpcMarketListing; negotiatedPrice?: number; now?: number }
   | { type: 'NEGOTIATE_MARKET_LISTING'; listingId: string; listing?: NpcMarketListing; offer: number; now?: number }
@@ -651,6 +652,7 @@ export const defaultGameState: GameState = {
     animationsEnabled: true,
     autosaveEnabled: true,
     autoSellNotificationsEnabled: true,
+    autoSellEnabled: true,
     backupPromptEnabled: true,
     debugMode: false,
     highContrastMode: false,

@@ -1,7 +1,7 @@
 import { ArrowDownWideNarrow, RefreshCw, Search, Sparkles, Users } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { List } from 'react-window'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { AssetImage } from '../components/AssetImage'
 import { MarketSkinDetails } from '../components/MarketSkinDetails'
 import { getSkinRarityColor } from '../data/rarities'
@@ -140,7 +140,7 @@ function MarketRow({
           type="button"
         >
           <Users aria-hidden="true" size={14} />
-          <span>View offers on CSWEAR ({offerCount.toLocaleString()})</span>
+          <span>View Active Listings on CSWEAR ({offerCount.toLocaleString()})</span>
         </button>
       </div>
     </div>
@@ -192,7 +192,9 @@ export function Market() {
       <div className="flex flex-col gap-4 border-l-4 border-rarity-contraband pl-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Market</h1>
-          <p className="mt-1 text-sm text-cs-muted">Explore skins and check their estimated prices.</p>
+          <p className="mt-1 text-sm text-cs-muted">Check skin prices and compare what different items are worth.</p>
+          <p className="mt-1 text-sm text-cs-muted">Use the Market to research skins before buying, selling or collecting them.</p>
+          <Link className="mt-2 inline-block text-sm text-rarity-industrial underline" to="/help?term=marketValue">How Are Prices Calculated?</Link>
           <p className="mt-2 font-mono text-xs uppercase text-cs-muted">
             Last tick: {formatTickTime(lastMarketTick)}
           </p>

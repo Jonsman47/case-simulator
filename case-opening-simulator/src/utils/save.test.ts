@@ -400,6 +400,15 @@ describe('save system', () => {
     expect(loadedGameState?.statistics.tradeUpsCompleted).toBe(2)
   })
 
+  it('preserves active Auto-Sell rules from a v43 save without the new on/off field', () => {
+    const oldSettings = { ...defaultGameState.settings }
+    Reflect.deleteProperty(oldSettings, 'autoSellEnabled')
+    const rule: AutoSellRule = { id: 'existing-rule', type: AutoSellRuleType.MinValue, enabled: true, valueThreshold: 1 }
+    const loaded = parseGameSaveText(JSON.stringify({ version: 43, savedAt: Date.now(), state: { ...defaultGameState, settings: oldSettings, autoSellRules: [rule] } }))
+    expect(loaded.settings.autoSellEnabled).toBe(true)
+    expect(loaded.autoSellRules).toEqual([rule])
+  })
+
   it('migrates legacy unversioned saves by adding missing default fields', () => {
     const store = installLocalStorage()
     const item = makeItem()
@@ -740,14 +749,14 @@ describe('save system', () => {
       marketplace: {
         ...defaultGameState.marketplace,
         playerListings: [{ id: 'player-listing', item: marketItem, askingPrice: 120, fairMarketValue: 100, createdAt: 10, expiresAt: 20, status: 'active' }],
-        transactions: [{ id: 'transaction', type: 'instant-sale', item: marketItem, price: 90, fairMarketValue: 100, createdAt: 10 }],
+        transactions: [{ id: 'transaction', type: 'instant-sale', source: 'auto-sell', item: marketItem, price: 90, fairMarketValue: 100, createdAt: 10 }],
         processedRequestIds: ['request-1'],
         pendingAcquisition: { id: 'acquisition', source: 'trade-up', item: marketItem, createdAt: 11 },
       },
     })
     const restored = parseGameSaveText(serializeGameState(state))
     expect(restored.marketplace.playerListings[0]?.item).toMatchObject({ instanceId: 'market-instance', paintSeed: 661 })
-    expect(restored.marketplace.transactions[0]).toMatchObject({ id: 'transaction', price: 90 })
+    expect(restored.marketplace.transactions[0]).toMatchObject({ id: 'transaction', price: 90, source: 'auto-sell' })
     expect(restored.marketplace.processedRequestIds).toEqual(['request-1'])
     expect(restored.marketplace.pendingAcquisition?.id).toBe('acquisition')
   })

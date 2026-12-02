@@ -461,6 +461,10 @@ function normalizeSettings(value: unknown): GameSettings {
       typeof value.autoSellNotificationsEnabled === 'boolean'
         ? value.autoSellNotificationsEnabled
         : defaultGameState.settings.autoSellNotificationsEnabled,
+    autoSellEnabled:
+      typeof value.autoSellEnabled === 'boolean'
+        ? value.autoSellEnabled
+        : defaultGameState.settings.autoSellEnabled,
     backupPromptEnabled:
       typeof value.backupPromptEnabled === 'boolean'
         ? value.backupPromptEnabled

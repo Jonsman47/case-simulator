@@ -251,7 +251,16 @@ export function OnboardingTutorial() {
       advance(index + 1)
     }
     const next = () => {
-      if (step.id === 'understand_drop') document.querySelector<HTMLButtonElement>('[aria-label="Case opening animation"] [aria-label="Skip opening animation"]')?.click()
+      if (step.id === 'understand_drop') {
+        document.querySelector<HTMLButtonElement>('[aria-label="Case opening animation"] [aria-label="Skip opening animation"]')?.click()
+        const closeResults = () => document.querySelector<HTMLButtonElement>('[aria-label="Case opening batch summary"] [aria-label="Close opening summary"]')?.click()
+        const observer = new MutationObserver(() => {
+          if (document.querySelector('[aria-label="Case opening batch summary"]')) { closeResults(); observer.disconnect() }
+        })
+        observer.observe(document.body, { childList: true, subtree: true })
+        closeResults()
+        window.setTimeout(() => observer.disconnect(), 15_000)
+      }
       if (step.id === 'inspect_item' && inspectionStage > 0) {
         if (inspectionStage < inspectionLessons.length) setInspectionStage(inspectionStage + 1)
         else advance(index + 1)

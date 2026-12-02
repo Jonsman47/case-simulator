@@ -35,7 +35,7 @@ export interface GameContextValue {
   toggleItemLock: (itemId: string) => void
   toggleItemFavorite: (itemId: string) => void
   sellItem: (itemId: string) => void
-  sellItems: (itemIds: string[]) => void
+  sellItems: (itemIds: string[], expectedTotal?: number) => void
   tradeUpItems: (itemIds: string[]) => void
   buyMarketListing: (listingId: string, negotiatedPrice?: number, listing?: NpcMarketListing) => void
   negotiateMarketListing: (listingId: string, offer: number, listing?: NpcMarketListing) => void

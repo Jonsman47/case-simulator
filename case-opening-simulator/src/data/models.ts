@@ -372,6 +372,7 @@ export interface MarketplaceTransaction {
   price: number
   fairMarketValue: number
   counterparty?: string
+  source?: 'auto-sell'
   createdAt: number
 }
 

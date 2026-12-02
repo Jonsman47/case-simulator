@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { Boxes, CheckSquare, Copy, Repeat2, Tags } from 'lucide-react'
 import { Grid } from 'react-window'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { BulkActionsToolbar } from '../components/BulkActionsToolbar'
 import { InventoryFilterBar } from '../components/InventoryFilterBar'
 import { InventoryItemCard } from '../components/InventoryItemCard'
@@ -26,6 +26,9 @@ import { useGame } from '../hooks/useGame'
 import { selectDuplicates } from '../utils/inventoryBulk'
 import { formatCurrency } from '../utils/format'
 import { getInventoryCapacity, getInventoryFreeSlots } from '../utils/inventoryCapacity'
+import { getInstantSaleQuote } from '../marketplace/marketplace'
+import { AutoSellControl } from '../components/AutoSellControl'
+import { AutoSellRulesPanel } from '../components/AutoSellRulesPanel'
 
 const ItemDetailModal = lazy(() => (
   import('../components/ItemDetailModal').then((module) => ({ default: module.ItemDetailModal }))
@@ -169,7 +172,12 @@ export function InventoryView() {
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedItemId = searchParams.get('item') ?? undefined
   const navigate = useNavigate()
+  const location = useLocation()
   const {
+    addAutoSellRule,
+    removeAutoSellRule,
+    reorderAutoSellRules,
+    updateAutoSellRule,
     assignTrophyItem,
     getSelectedItemsValue,
     sellItem,
@@ -194,6 +202,14 @@ export function InventoryView() {
     return () => window.clearTimeout(timer)
   }, [recentItemIds])
   const [bulkSelectMode, setBulkSelectMode] = useState(false)
+  const [localShowAutoSellRules, setShowAutoSellRules] = useState(false)
+  const showAutoSellRules = localShowAutoSellRules || location.hash === '#auto-sell'
+  useEffect(() => {
+    if (!showAutoSellRules) return
+    const frame = window.requestAnimationFrame(() => document.getElementById('auto-sell')?.scrollIntoView({ block: 'start' }))
+    return () => window.cancelAnimationFrame(frame)
+  }, [showAutoSellRules])
+  const [now] = useState(() => Date.now())
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [lastSelectedIndex, setLastSelectedIndex] = useState<number | undefined>(undefined)
   const [manualItemId, setManualItemId] = useState<string | undefined>()
@@ -215,6 +231,7 @@ export function InventoryView() {
   const inventoryCapacity = getInventoryCapacity(state)
   const freeSlots = getInventoryFreeSlots(state)
   const duplicateSkinIds = useMemo(() => getDuplicateSkinIds(state.inventory), [state.inventory])
+  const recentAutoSales = state.marketplace.transactions.filter((transaction) => transaction.source === 'auto-sell').slice(0, 10)
   const duplicateQuickSelectIds = useMemo(
     () => selectDuplicates(state.inventory, state.marketValues, state.autoSellRules),
     [state.autoSellRules, state.inventory, state.marketValues],
@@ -230,7 +247,9 @@ export function InventoryView() {
     () => selectedItems.filter((item) => item.isLocked).length,
     [selectedItems],
   )
-  const sellableSelectedCount = selectedCount - lockedSelectedCount
+  const heldSelectedCount = selectedItems.filter((item) => !item.isLocked && (item.instantSaleAvailableAt ?? 0) > now).length
+  const invalidSelectedCount = selectedItems.filter((item) => !item.isLocked && (item.instantSaleAvailableAt ?? 0) <= now && getInstantSaleQuote(item, state.marketValues).value <= 0).length
+  const sellableSelectedCount = selectedCount - lockedSelectedCount - heldSelectedCount - invalidSelectedCount
   const selectionModeActive = bulkSelectMode || selectedCount > 0
   const selectedSaleValue = useMemo(
     () => getSelectedItemsValue(selectedIdList),
@@ -322,10 +341,26 @@ export function InventoryView() {
     setLastSelectedIndex(undefined)
   }
 
+  function selectAllVisible() {
+    setBulkSelectMode(true)
+    setSelectedIds(new Set(filteredItems.filter((item) => !item.isLocked && !item.isFavorited && (item.instantSaleAvailableAt ?? 0) <= Date.now() && getInstantSaleQuote(item, state.marketValues).value > 0).map((item) => item.instanceId)))
+  }
+
   function sellSelectedItems() {
-    sellItems(selectedIdList)
+    sellItems(selectedIdList, selectedSaleValue)
     clearSelection()
     setBulkSelectMode(false)
+  }
+
+  function protectSelectedItems() {
+    for (const item of selectedItems) if (!item.isLocked) toggleItemLock(item.instanceId)
+    clearSelection()
+    setBulkSelectMode(false)
+  }
+
+  function listSelectedItem() {
+    if (selectedItems.length !== 1 || selectedItems[0].isLocked || (selectedItems[0].instantSaleAvailableAt ?? 0) > Date.now()) return
+    navigate(`/cswear?tab=sell&item=${encodeURIComponent(selectedItems[0].instanceId)}`)
   }
 
   return (
@@ -334,7 +369,7 @@ export function InventoryView() {
       <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-industrial pl-4">
           <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Inventory</h1>
-          <p className="mt-1 text-sm text-cs-muted">View, inspect, sell and manage the skins you own.</p>
+          <p className="mt-1 text-sm text-cs-muted">Select skins to sell, protect or inspect.</p>
           <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">Every skin you receive appears here. Click a skin to see its condition, rarity, value and available actions.</p></details>
           <p className="mt-2 flex flex-wrap gap-3 text-xs text-cs-muted"><GlossaryTerm term="discovery" /><GlossaryTerm term="marketValue" /><GlossaryTerm term="wear" /></p>
           <p className="mt-2 text-sm text-cs-muted">
@@ -375,8 +410,9 @@ export function InventoryView() {
             type="button"
           >
             <CheckSquare size={16} />
-            Bulk Select
+            Select Skins
           </button>
+          <button className="min-h-11 border border-cs-border px-3 text-sm text-cs-text" onClick={selectAllVisible} type="button">Select All Visible</button>
           <button
             className="inline-flex min-h-11 items-center justify-center gap-2 border border-cs-border px-3 py-2 text-sm font-medium text-cs-muted transition-colors hover:text-cs-text disabled:cursor-not-allowed disabled:opacity-50"
             disabled={duplicateQuickSelectIds.length === 0}
@@ -389,6 +425,7 @@ export function InventoryView() {
           </button>
           <button className="inline-flex min-h-10 items-center justify-center gap-2 border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-restricted hover:text-rarity-restricted" onClick={() => navigate('/trade-ups')} type="button"><Repeat2 size={15} /> Trade-Ups</button>
           <button className="inline-flex min-h-10 items-center justify-center gap-2 border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-special hover:text-rarity-special" onClick={() => navigate('/cswear?tab=sell')} type="button"><Tags size={15} /> List on CSWEAR</button>
+          <button className="inline-flex min-h-10 items-center justify-center border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-special hover:text-rarity-special" onClick={() => setShowAutoSellRules(true)} type="button">Auto-Sell</button>
             </div>
           </div>
           <InventoryValueChart
@@ -416,7 +453,11 @@ export function InventoryView() {
         <div className="sticky top-2 z-20 mt-3 shadow-2xl">
           <BulkActionsToolbar
             lockedSelectedCount={lockedSelectedCount}
+            heldSelectedCount={heldSelectedCount}
+            invalidSelectedCount={invalidSelectedCount}
             onClearSelection={clearSelection}
+            onListSelected={listSelectedItem}
+            onProtectSelected={protectSelectedItems}
             onSellSelected={sellSelectedItems}
             selectedCount={selectedCount}
             selectedValue={selectedSaleValue}
@@ -452,6 +493,8 @@ export function InventoryView() {
           </div>
         )}
       </div>
+
+      <div className="mt-4" id="auto-sell"><AutoSellControl onRules={() => setShowAutoSellRules(true)} />{showAutoSellRules ? <AutoSellRulesPanel inventory={state.inventory} onAddRule={addAutoSellRule} onRemoveRule={removeAutoSellRule} onReorderRules={reorderAutoSellRules} onUpdateRule={updateAutoSellRule} rules={state.autoSellRules} /> : null}<details className="mt-3 border border-cs-border bg-cs-panel p-3"><summary className="cursor-pointer font-semibold text-cs-text">Recent Auto-Sales</summary><p className="mt-2 text-sm text-cs-muted">See which skins were sold automatically and how much cash you received.</p>{recentAutoSales.length ? <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="p-2">Skin</th><th className="p-2">Sale Price</th><th className="p-2">Date</th></tr></thead><tbody>{recentAutoSales.map((sale) => <tr className="border-t border-cs-border" key={sale.id}><td className="p-2">{sale.item.weapon} | {sale.item.finish}</td><td className="p-2">{formatCurrency(sale.price)}</td><td className="p-2">{new Date(sale.createdAt).toLocaleString()}</td></tr>)}</tbody></table></div> : <p className="mt-2 text-sm text-cs-muted">No automatic sales yet.</p>}</details></div>
 
       <Suspense fallback={null}>
         <ItemDetailModal

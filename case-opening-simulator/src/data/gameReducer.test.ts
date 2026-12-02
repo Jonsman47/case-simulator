@@ -515,6 +515,19 @@ describe('gameReducer OPEN_CASE', () => {
       itemCount: 10,
       salePrice: 0.3,
     })
+    expect(nextState.marketplace.transactions.filter((transaction) => transaction.source === 'auto-sell')).toHaveLength(10)
+  })
+
+  it('keeps matching drops when Auto-Sell is turned off', () => {
+    const state = makeState({
+      money: 10,
+      settings: { ...defaultGameState.settings, autoSellEnabled: false },
+      autoSellRules: [{ enabled: true, id: 'low-value', type: AutoSellRuleType.MinValue, valueThreshold: 1 }],
+    })
+    const nextState = gameReducer(state, { type: 'OPEN_CASE', payload: { caseId: 'starter_case' } })
+    expect(nextState.inventory).toHaveLength(1)
+    expect(nextState.marketplace.transactions.filter((transaction) => transaction.source === 'auto-sell')).toHaveLength(0)
+    expect(nextState.settings.autoSellEnabled).toBe(false)
   })
 
   it('does not auto-sell when matching rules are disabled', () => {
@@ -688,6 +701,7 @@ describe('gameReducer OPEN_CASE', () => {
     })
 
     expect(addedState.autoSellRules).toEqual([rule])
+    expect(addedState.settings.autoSellEnabled).toBe(false)
     expect(updatedState.autoSellRules[0]).toMatchObject({
       enabled: false,
       id: rule.id,
@@ -1012,6 +1026,15 @@ describe('gameReducer OPEN_CASE', () => {
     expect(nextState.statistics.itemsSold).toBe(0)
     expect(nextState.lastError).toBe('Selected items are locked and cannot be sold.')
     expect(nextState.uiEvents[0]?.type).toBe('item_sale_failed')
+  })
+
+  it('requires a new confirmation when a bulk quote changes', () => {
+    const item = makeItem({ instanceId: 'quoted-item' })
+    const state = makeState({ money: 50, inventory: [item] })
+    const nextState = gameReducer(state, { type: 'SELL_ITEMS', itemIds: [item.instanceId], expectedTotal: 0.01 })
+    expect(nextState.money).toBe(50)
+    expect(nextState.inventory).toHaveLength(1)
+    expect(nextState.lastError).toContain('Instant Sale Total changed')
   })
 
   it('stores inventory value and history when an item is added', () => {

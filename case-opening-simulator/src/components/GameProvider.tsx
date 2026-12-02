@@ -249,7 +249,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const showBatchSummary =
     openingSession !== undefined &&
     activeOpeningSummary !== undefined &&
-    activeOpeningSummary.startedEvent.quantity > 1 &&
     (!shouldAnimateOpening || activeOpeningSummary.startedEvent.id === openingSession.completedEventId)
 
   useEffect(() => {
@@ -286,11 +285,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
         state.settings.animationsEnabled && !state.settings.simplifiedAnimations,
         currentSession.skipAnimations || state.settings.animationSpeed === 'skip',
       )
-
-      if (!willAnimate && latestOpeningSummary.startedEvent.quantity === 1) {
-        openingSessionRef.current = undefined
-        return undefined
-      }
 
       const nextSession = {
         ...currentSession,
@@ -487,8 +481,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'SELL_ITEM', itemId })
   }, [])
 
-  const sellItems = useCallback((itemIds: string[]) => {
-    dispatch({ type: 'SELL_ITEMS', itemIds })
+  const sellItems = useCallback((itemIds: string[], expectedTotal?: number) => {
+    dispatch({ type: 'SELL_ITEMS', itemIds, expectedTotal })
   }, [])
 
   const tradeUpItems = useCallback((itemIds: string[]) => {
@@ -692,12 +686,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
 
     const completedEventId = currentSession.summary.startedEvent.id
-
-    if (currentSession.summary.startedEvent.quantity === 1) {
-      openingSessionRef.current = undefined
-      setOpeningSession(undefined)
-      return
-    }
 
     setOpeningSession((session) => {
       if (session?.id !== currentSession.id) {
@@ -1339,6 +1327,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
           autoSoldItems={activeOpeningSummary.autoSoldEvent?.items ?? []}
           caseName={summaryCase?.name ?? activeOpeningSummary.startedEvent.caseId}
           items={activeOpeningItems}
+          inventory={state.inventory}
+          transactions={state.marketplace.transactions}
+          getSelectedItemsValue={getSelectedItemsValue}
+          onSellSelected={sellItems}
+          onToggleFavorite={toggleItemFavorite}
+          onToggleLock={toggleItemLock}
+          lastError={state.lastError}
           careerXpEarned={openingCareerXp}
           newDiscoveryItemIds={openingDiscoveryItemIds}
           onClose={dismissOpeningSummary}

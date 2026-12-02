@@ -13,7 +13,8 @@ import { CaseStatus, Rarity, type CaseDefinition, type SkinBase } from '../data/
 import { getSkinRarityColor } from '../data/rarities'
 import { useGame } from '../hooks/useGame'
 import { useSessionStorageState } from '../hooks/useSessionStorageState'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { AutoSellControl } from '../components/AutoSellControl'
 import { getOpeningCreditQuote } from '../rewards/dailyRewards'
 import { GlossaryTerm } from '../components/GlossaryTerm'
 import {
@@ -409,6 +410,7 @@ function CaseDetailPanel({
   onToggleFavorite: (caseId: string) => void
   state: GameState
 }) {
+  const navigate = useNavigate()
   const touchStartRef = useRef<{ x: number; y: number } | undefined>(undefined)
   const [activeTab, setActiveTab] = useState<CaseDetailTab>('overview')
   const [pendingLicenseOpen, setPendingLicenseOpen] = useState<
@@ -541,6 +543,7 @@ function CaseDetailPanel({
           requiresLicense={needsLicense}
         />
       </div>
+      <div className="mt-3"><AutoSellControl onRules={() => navigate('/inventory#auto-sell')} /></div>
 
       <div className="mt-4 grid grid-cols-2 border border-cs-border bg-cs-surface p-1" role="tablist">
         {[
@@ -804,7 +807,6 @@ export function CaseSelectionView() {
           </div>
         )}
       </div>
-
     </section>
   )
 }

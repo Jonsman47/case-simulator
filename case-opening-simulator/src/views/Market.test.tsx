@@ -124,7 +124,7 @@ describe('Market', () => {
     expect(screen.getByRole('combobox', { name: 'Sort Skins' })).toHaveValue('highest-maximum')
     expect(screen.getByText('Valid price range')).toBeInTheDocument()
     expect(screen.getAllByText(/\$[\d,.]+\s+–\s+\$[\d,.]+/).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('button', { name: /View offers on CSWEAR \([\d,]+\)/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: /View Active Listings on CSWEAR \([\d,]+\)/ }).length).toBeGreaterThan(0)
 
     expect(screen.getAllByTestId('market-row').length).toBeLessThanOrEqual(
       Math.min(SKIN_DEFINITIONS.length, 32),

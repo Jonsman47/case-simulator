@@ -20,6 +20,7 @@ type MarketValues = Record<string, number>
 
 export interface BulkSaleSummary {
   lockedItems: SkinInstance[]
+  heldItems: SkinInstance[]
   saleableItems: SkinInstance[]
   selectedItems: SkinInstance[]
   totalValue: number
@@ -130,7 +131,8 @@ export function getBulkSaleSummary(
   const selectedIdSet = new Set(instanceIds)
   const selectedItems = inventory.filter((item) => selectedIdSet.has(item.instanceId))
   const lockedItems = selectedItems.filter((item) => item.isLocked)
-  const saleableItems = selectedItems.filter((item) => !item.isLocked)
+  const heldItems = selectedItems.filter((item) => !item.isLocked && (item.instantSaleAvailableAt ?? 0) > Date.now())
+  const saleableItems = selectedItems.filter((item) => !item.isLocked && (item.instantSaleAvailableAt ?? 0) <= Date.now())
   const totalValue = roundCurrency(
     saleableItems.reduce(
       (total, item) => total + getItemSaleValue(
@@ -149,6 +151,7 @@ export function getBulkSaleSummary(
 
   return {
     lockedItems,
+    heldItems,
     saleableItems,
     selectedItems,
     totalValue,
