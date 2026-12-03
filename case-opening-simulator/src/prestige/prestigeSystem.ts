@@ -1,6 +1,7 @@
 import type { GameState } from '../data/gameState'
 import type { SkinInstance } from '../data/models'
 import { getCareerLevelFromXp } from '../career/careerProgress'
+import { getReservedBuyOrderCash } from '../marketplace/buyOrders'
 
 export type PrestigePathId = 'opening' | 'trading' | 'patterns' | 'tradeUps' | 'business'
 export type PrestigePerkId = 'xpAcceleration' | 'startingCash' | 'researchRetention' | 'legacyVault' | 'businessEfficiency' | 'careerCosmetics'
@@ -97,6 +98,7 @@ export function createPrestigeRecoveryProof(state: GameState) {
     money: state.money,
     inventory: [...state.inventory].sort((left, right) => left.instanceId.localeCompare(right.instanceId)),
     playerListings: [...state.marketplace.playerListings].sort((left, right) => left.id.localeCompare(right.id)),
+    buyOrders: [...state.marketplace.buyOrders].sort((left, right) => left.id.localeCompare(right.id)),
     pendingAcquisition: state.marketplace.pendingAcquisition,
     economyCurrentRun: state.economyLedger.currentRun,
     itemCostBasis: state.economyLedger.itemCostBasis,
@@ -240,7 +242,7 @@ export function calculatePrestigeScore(state: GameState, paths = getPrestigePath
   const bestPath = pathScores[0] ?? 0
   const secondPath = pathScores[1] ?? 0
   const breadth = clamp100(paths.filter((path) => path.supportMet).length / Math.max(1, tier.requiredSupportPaths + 1) * 100)
-  const solvency = clamp100((state.money + state.inventoryValue) / (10_000 * tierScale(tier.tier)) * 100)
+  const solvency = clamp100((state.money + getReservedBuyOrderCash(state.marketplace) + state.inventoryValue) / (10_000 * tierScale(tier.tier)) * 100)
   const protectedItems = state.inventory.filter((item) => item.isLocked || item.isFavorited).length
   const stewardship = clamp100((protectedItems + state.collectionBook.length / 20) / (10 * tierScale(tier.tier)) * 100)
   const total = clamp100(level * .35 + bestPath * .25 + secondPath * .15 + breadth * .10 + solvency * .10 + stewardship * .05)

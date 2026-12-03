@@ -51,6 +51,7 @@ import {
   getInventoryValue,
 } from '../utils/inventory'
 import { getBulkSaleSummary } from '../utils/inventoryBulk'
+import { findOrderListing, getOrderReservedCash, getReservedBuyOrderCash, MAX_ACTIVE_BUY_ORDERS, MAX_BULK_PURCHASE, MAX_BUY_ORDER_QUANTITY, orderMatchesListing, resolveBuyableListing } from '../marketplace/buyOrders'
 import { getKeepBestDuplicateSaleCandidates, shouldAutoSell } from '../utils/autoSell'
 import {
   appendMarketPriceHistory,
@@ -65,6 +66,7 @@ import {
   getInstantSaleQuote,
   hasProcessedMarketplaceRequest,
   MARKETPLACE_LISTING_DURATION_MS,
+  MARKETPLACE_SUPPLY_TICK_MS,
   negotiateNpcListing,
   rememberMarketplaceRequest,
   tickMarketplace,
@@ -1424,7 +1426,7 @@ function prestigeRun(
         tierName: tier.name,
         score: eligibility.score.total,
         awardedPoints,
-        endingCash: state.money,
+        endingCash: roundCurrency(state.money + getReservedBuyOrderCash(state.marketplace)),
         endingInventoryValue: state.inventoryValue,
         careerXp: state.career.currentRunXp,
         highestCareerLevel: getCareerLevelFromXp(state.career.currentRunXp),
@@ -2688,9 +2690,11 @@ function buyMarketListing(
 ): GameState {
   if (hasProcessedMarketplaceRequest(state.marketplace, requestId)) return state
   if (state.marketplace.removedVirtualListingIds.includes(listingId)) return { ...state, lastError: 'That listing is no longer available.' }
+  const snapshotSkin = listingSnapshot ? skinDefinitionsById.get(listingSnapshot.item.id) : undefined
   const listing = state.marketplace.npcListings.find((candidate) => candidate.id === listingId)
-    ?? (listingSnapshot?.id === listingId ? listingSnapshot : undefined)
+    ?? (snapshotSkin ? resolveBuyableListing(state.marketplace, snapshotSkin, state.marketValues, listingId, now) : undefined)
   if (!listing || listing.expiresAt <= now) return { ...state, lastError: 'That listing is no longer available.' }
+  if (listingSnapshot && (listingSnapshot.askingPrice !== listing.askingPrice || listingSnapshot.item.instanceId !== listing.item.instanceId)) return { ...state, lastError: 'One or more listings changed. Review the updated prices before continuing.' }
   const acceptedNegotiationPrice = listing.negotiation?.status === 'accepted'
     ? listing.negotiation.currentCounterOffer
     : undefined
@@ -2739,11 +2743,70 @@ function buyMarketListing(
   }, now)
 }
 
+function buyMarketListings(state: GameState, selections: { skinId: string; listingId: string; instanceId: string; expectedPrice: number }[], requestId: string, now: number): GameState {
+  if (hasProcessedMarketplaceRequest(state.marketplace, requestId)) return state
+  if (selections.length < 1 || selections.length > MAX_BULK_PURCHASE || new Set(selections.map((entry) => entry.listingId)).size !== selections.length) return { ...state, lastError: 'Choose up to 10 different available listings.' }
+  const resolved = selections.map((entry) => {
+    const skin = skinDefinitionsById.get(entry.skinId)
+    return skin ? resolveBuyableListing(state.marketplace, skin, state.marketValues, entry.listingId, now) : undefined
+  })
+  if (resolved.some((listing, index) => !listing || listing.item.instanceId !== selections[index].instanceId || listing.askingPrice !== selections[index].expectedPrice)) return { ...state, lastError: 'One or more listings changed. Review the updated prices before continuing.' }
+  const listings = resolved as NpcMarketListing[]
+  const total = roundCurrency(listings.reduce((sum, listing) => sum + listing.askingPrice, 0))
+  if (total > state.money) return { ...state, lastError: 'Not enough available cash for these listings.' }
+  if (getInventoryFreeSlots(state) < listings.length) return { ...state, lastError: 'Inventory is full. Make room before buying these listings.' }
+  let purchased = state
+  for (const listing of listings) {
+    purchased = buyMarketListing(purchased, listing.id, `bulk:${requestId}:${listing.id}`, listing, undefined, now)
+    if (!purchased.marketplace.removedVirtualListingIds.includes(listing.id)) return { ...state, lastError: 'One or more listings changed. Review the updated prices before continuing.' }
+  }
+  return { ...purchased, marketplace: rememberMarketplaceRequest(purchased.marketplace, requestId), lastError: undefined }
+}
+
+function placeBuyOrder(state: GameState, action: Extract<GameAction, { type: 'PLACE_BUY_ORDER' }>): GameState {
+  if (state.marketplace.buyOrders.some((order) => order.id === action.orderId)) return state
+  const now = action.now ?? Date.now()
+  if (!skinDefinitionsById.has(action.skinId) || !action.orderId || !Number.isInteger(action.quantity) || action.quantity < 1 || action.quantity > MAX_BUY_ORDER_QUANTITY
+    || !Number.isFinite(action.maxPriceEach) || action.maxPriceEach < .01 || action.maxPriceEach > 1_000_000 || roundCurrency(action.maxPriceEach) !== action.maxPriceEach
+    || action.wear !== undefined && !Object.values(WearCondition).includes(action.wear)
+    || action.patternId !== undefined && (!Number.isInteger(action.patternId) || action.patternId < 0 || action.patternId > 1000)
+    || action.edition !== undefined && !['normal', 'stattrak', 'souvenir'].includes(action.edition)) return { ...state, lastError: 'Review the skin, quantity and maximum price.' }
+  if (state.marketplace.buyOrders.filter((order) => order.status === 'open').length >= MAX_ACTIVE_BUY_ORDERS) return { ...state, lastError: 'You already have 10 active Buy Orders.' }
+  const maxPriceEach = roundCurrency(action.maxPriceEach)
+  const reserved = roundCurrency(maxPriceEach * action.quantity)
+  if (reserved > state.money) return { ...state, lastError: 'Not enough available cash to reserve this order.' }
+  return { ...state, money: roundCurrency(state.money - reserved), marketplace: { ...state.marketplace, buyOrders: [{ id: action.orderId, skinId: action.skinId, quantity: action.quantity, maxPriceEach, wear: action.wear, edition: action.edition, patternId: action.patternId, createdAt: now, lastMatchedAt: now, status: 'open' as const, fills: [] }, ...state.marketplace.buyOrders].slice(0, 200) }, lastError: undefined }
+}
+
+function cancelBuyOrder(state: GameState, orderId: string, now: number): GameState {
+  const order = state.marketplace.buyOrders.find((entry) => entry.id === orderId)
+  if (!order || order.status !== 'open') return state
+  const release = getOrderReservedCash(order)
+  return { ...state, money: roundCurrency(state.money + release), marketplace: { ...state.marketplace, buyOrders: state.marketplace.buyOrders.map((entry) => entry.id === orderId ? { ...entry, status: 'cancelled' as const, cancelledAt: now } : entry) }, lastError: undefined }
+}
+
+function fillBuyOrder(state: GameState, orderId: string, listingId: string, requestId: string, now: number): GameState {
+  const order = state.marketplace.buyOrders.find((entry) => entry.id === orderId)
+  if (!order || order.status !== 'open' || order.fills.length >= order.quantity || hasProcessedMarketplaceRequest(state.marketplace, requestId)) return state
+  const skin = skinDefinitionsById.get(order.skinId)
+  const listing = skin ? resolveBuyableListing(state.marketplace, skin, state.marketValues, listingId, now) : undefined
+  if (!listing || !orderMatchesListing(order, listing)) return { ...state, lastError: 'That listing no longer matches this Buy Order.' }
+  if (!hasInventorySpace(state)) return { ...state, lastError: 'Inventory is full. Make room before this Buy Order can fill.' }
+  const purchased = buyMarketListing({ ...state, money: roundCurrency(state.money + order.maxPriceEach) }, listingId, requestId, listing, undefined, now)
+  if (!purchased.marketplace.removedVirtualListingIds.includes(listingId)) return { ...state, lastError: purchased.lastError }
+  const transaction = purchased.marketplace.transactions[0]
+  const fills = [...order.fills, { id: requestId, listingId, itemInstanceId: listing.item.instanceId, transactionId: transaction.id, price: listing.askingPrice, filledAt: now }]
+  const complete = fills.length === order.quantity
+  return { ...purchased, money: roundCurrency(purchased.money), marketplace: { ...purchased.marketplace, pendingAcquisition: state.marketplace.pendingAcquisition, buyOrders: purchased.marketplace.buyOrders.map((entry) => entry.id === orderId ? { ...entry, fills, status: complete ? 'completed' as const : 'open' as const, completedAt: complete ? now : undefined } : entry) }, uiEvents: appendEvents(purchased, [{ id: requestId, type: 'buy_order_updated', orderId, skinName: `${listing.item.weapon} | ${listing.item.finish}`, count: 1, total: listing.askingPrice, requested: order.quantity, completed: complete, itemInstanceId: listing.item.instanceId, createdAt: now }]), lastError: undefined }
+}
+
 function negotiateMarketListing(state: GameState, listingId: string, offer: number, listingSnapshot?: NpcMarketListing, now = Date.now()) {
   if (state.marketplace.removedVirtualListingIds.includes(listingId)) return { ...state, lastError: 'That listing is no longer available.' }
+  const snapshotSkin = listingSnapshot ? skinDefinitionsById.get(listingSnapshot.item.id) : undefined
   const listing = state.marketplace.npcListings.find((candidate) => candidate.id === listingId)
-    ?? (listingSnapshot?.id === listingId ? listingSnapshot : undefined)
+    ?? (snapshotSkin ? resolveBuyableListing(state.marketplace, snapshotSkin, state.marketValues, listingId, now) : undefined)
   if (!listing || listing.expiresAt <= now) return { ...state, lastError: 'That listing is no longer available.' }
+  if (listingSnapshot && (listingSnapshot.askingPrice !== listing.askingPrice || listingSnapshot.item.instanceId !== listing.item.instanceId)) return { ...state, lastError: 'One or more listings changed. Review the updated prices before continuing.' }
   if (!Number.isFinite(offer) || offer <= 0) return { ...state, lastError: 'Enter a valid offer.' }
   const result = negotiateNpcListing(listing, offer, now)
   return {
@@ -3442,6 +3505,14 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
       return withProgressionUnlocks(tradeUpItems(state, action.itemIds))
     case 'BUY_MARKET_LISTING':
       return withProgressionUnlocks(buyMarketListing(state, action.listingId, action.requestId, action.listing, action.negotiatedPrice, action.now), action.now)
+    case 'BUY_MARKET_LISTINGS':
+      return withProgressionUnlocks(buyMarketListings(state, action.listings, action.requestId, action.now ?? Date.now()), action.now)
+    case 'PLACE_BUY_ORDER':
+      return placeBuyOrder(state, action)
+    case 'CANCEL_BUY_ORDER':
+      return cancelBuyOrder(state, action.orderId, action.now ?? Date.now())
+    case 'FILL_BUY_ORDER':
+      return withProgressionUnlocks(fillBuyOrder(state, action.orderId, action.listingId, action.requestId, action.now ?? Date.now()), action.now)
     case 'NEGOTIATE_MARKET_LISTING':
       return negotiateMarketListing(state, action.listingId, action.offer, action.listing, action.now)
     case 'LIST_ITEM_ON_MARKET':
@@ -3988,6 +4059,24 @@ function latchFeatureUnlocks(state: GameState): GameState {
   return { ...state, ui: { ...state.ui, featureUnlocks: { ...state.ui.featureUnlocks, unlockedIds: [...existing, ...gained] } } }
 }
 
+function processOnlineBuyOrders(state: GameState, action: GameAction): GameState {
+  if (action.type !== 'TICK_MARKETPLACE') return state
+  const now = action.now ?? Date.now()
+  let current = state
+  for (const candidate of state.marketplace.buyOrders.filter((order) => order.status === 'open').sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))) {
+    const order = current.marketplace.buyOrders.find((entry) => entry.id === candidate.id)
+    if (!order || order.status !== 'open' || now - order.lastMatchedAt < MARKETPLACE_SUPPLY_TICK_MS) continue
+    current = { ...current, marketplace: { ...current.marketplace, buyOrders: current.marketplace.buyOrders.map((entry) => entry.id === order.id ? { ...entry, lastMatchedAt: now } : entry) } }
+    if (!hasInventorySpace(current)) continue
+    const skin = skinDefinitionsById.get(order.skinId)
+    if (!skin) continue
+    const listing = findOrderListing(order, current.marketplace, skin, current.marketValues, now)
+    if (!listing) continue
+    current = gameReducer(current, { type: 'FILL_BUY_ORDER', orderId: order.id, listingId: listing.id, requestId: `order-fill:${order.id}:${listing.id}`, now })
+  }
+  return current
+}
+
 export function gameReducer(state: GameState, action: GameAction): GameState {
   if (action.type === 'COLLECT_AVAILABLE_REWARDS') {
     let collected = state
@@ -4060,9 +4149,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   // observe exactly the same transactions as a deliberate player claim.
   if (action.type === 'REPLACE_GAME_STATE' || action.type === 'RESET_GAME' || action.type === 'APPLY_OFFLINE_PROGRESS'
     || action.type === 'PRESTIGE' || action.type === 'CLAIM_QUEST_STAGE' || action.type === 'CLAIM_ACHIEVEMENT_REWARD'
-    || action.type === 'CLAIM_ALL_ACHIEVEMENT_REWARDS' || action.type === 'CLAIM_DAILY_CHALLENGE') return completedState
+    || action.type === 'CLAIM_ALL_ACHIEVEMENT_REWARDS' || action.type === 'CLAIM_DAILY_CHALLENGE') return processOnlineBuyOrders(completedState, action)
   if (completedState.achievements === state.achievements && completedState.quests === state.quests
-    && completedState.dailyRewards.challenges === state.dailyRewards.challenges) return completedState
+    && completedState.dailyRewards.challenges === state.dailyRewards.challenges) return processOnlineBuyOrders(completedState, action)
 
   let collected = completedState
   if (completedState.quests !== state.quests) {
@@ -4082,6 +4171,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       || challenge.isClaimed || challenge.reward.caseDiscountPercent) continue
     collected = gameReducer(collected, { type: 'CLAIM_DAILY_CHALLENGE', challengeId: challenge.id, now: actionNow })
   }
-  return completedState.lastError ? { ...collected, lastError: completedState.lastError } : collected
+  return processOnlineBuyOrders(completedState.lastError ? { ...collected, lastError: completedState.lastError } : collected, action)
 }
 

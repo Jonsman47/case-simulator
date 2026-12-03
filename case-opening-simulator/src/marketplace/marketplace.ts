@@ -273,6 +273,7 @@ export function createDefaultMarketplaceState(now = Date.now()): MarketplaceStat
     npcListings: [],
     playerListings: [],
     transactions: [],
+    buyOrders: [],
     processedRequestIds: [],
     lastSupplyTick: now,
     nextSupplyTick: now,

@@ -10,6 +10,7 @@ const criticalTypes = new Set<GameUiEvent['type']>([
 const importantTypes = new Set<GameUiEvent['type']>([
   'achievement_unlocked', 'collection_reward_unlocked', 'game_event_started',
   'achievement_reward_claimed', 'daily_reward_claimed', 'quest_reward_claimed',
+  'buy_order_updated',
 ])
 
 const toastTypes = new Set<GameUiEvent['type']>([

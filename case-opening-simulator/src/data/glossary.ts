@@ -32,6 +32,12 @@ export const GLOSSARY = {
   patternPremium: { label: 'Pattern premium', short: 'Extra estimated value for a verified desirable finish pattern.', detail: 'Most paint seeds have no special premium. Pattern classification depends on the weapon and finish.' },
   payroll: { label: 'Employee payroll', short: 'The wages paid to hired employees.', detail: 'Wages are an operating expense even when an employee does not make a profitable sale.' },
   operatingBudget: { label: 'Operating budget', short: 'Cash set aside for employee actions.', detail: 'Moving cash into a budget is a transfer, not income or profit. Employees still follow their level and safety limits.' },
+  buyOrder: { label: 'Buy Order', short: 'An instruction to purchase matching skins at or below your price limit when a seller becomes available.', detail: 'Buy Orders may fill gradually and are not guaranteed to fill.' },
+  partialFill: { label: 'Partial Fill', short: 'Some of the requested skins have been purchased. The order is still waiting for the rest.', detail: 'Purchased skins stay in Inventory if you cancel the remaining order.' },
+  reservedCash: { label: 'Reserved Cash', short: 'Money set aside for an active Buy Order.', detail: 'Reserved Cash cannot be spent elsewhere and is released if unused.' },
+  maximumBuyPrice: { label: 'Maximum Buy Price', short: "The highest amount you're willing to pay for each skin.", detail: 'The actual purchase price comes from the matching listing and cannot exceed this limit.' },
+  averagePricePaid: { label: 'Average Price Paid', short: "The average amount you've paid for the skins purchased by this order.", detail: 'It uses completed purchases only.' },
+  availableListings: { label: 'Available Listings', short: 'Skins currently listed for sale by simulated sellers.', detail: 'Buy Now purchases exact available listings; a Buy Order waits for a future match.' },
   discovery: { label: 'Collection discovery', short: 'A skin you have found at least once.', detail: 'Discovery stays in your Collection Book after the item is sold. An ownership goal instead checks what you hold now.' },
   caseOdds: { label: 'Case odds', short: 'The chances of each rarity when opening a case.', detail: 'Each opening is independent. Earlier results do not improve the odds of the next case.' },
 } satisfies Record<string, GlossaryEntry>

@@ -376,6 +376,31 @@ export interface MarketplaceTransaction {
   createdAt: number
 }
 
+export interface BuyOrderFill {
+  id: string
+  listingId: string
+  itemInstanceId: string
+  transactionId: string
+  price: number
+  filledAt: number
+}
+
+export interface BuyOrder {
+  id: string
+  skinId: string
+  quantity: number
+  maxPriceEach: number
+  wear?: WearCondition
+  edition?: 'normal' | 'stattrak' | 'souvenir'
+  patternId?: number
+  createdAt: number
+  lastMatchedAt: number
+  status: 'open' | 'completed' | 'cancelled'
+  fills: BuyOrderFill[]
+  cancelledAt?: number
+  completedAt?: number
+}
+
 export interface AcquisitionReveal {
   id: string
   source: 'market-buy' | 'market-negotiation' | 'trade-up'
@@ -392,6 +417,7 @@ export interface MarketplaceState {
   npcListings: NpcMarketListing[]
   playerListings: PlayerMarketListing[]
   transactions: MarketplaceTransaction[]
+  buyOrders: BuyOrder[]
   processedRequestIds: string[]
   lastSupplyTick: number
   nextSupplyTick: number

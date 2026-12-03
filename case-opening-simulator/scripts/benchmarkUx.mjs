@@ -31,7 +31,7 @@ async function route(path, name) {
     home: () => page.getByText('Continue Opening', { exact: true }).first(),
     cases: () => page.getByRole('button', { name: 'Open 1', exact: true }),
     inventory: () => page.getByRole('heading', { name: 'Inventory', exact: true }),
-    cswear: () => page.getByRole('button', { name: 'Browse', exact: true }).first(),
+    cswear: () => page.getByRole('button', { name: 'Buy Now', exact: true }).first(),
     career: () => page.getByRole('heading', { name: 'Career & Upgrades', exact: true }),
     quests: () => page.getByRole('heading', { name: 'Quests', exact: true }),
     help: () => page.getByTestId('help-center'),
@@ -88,7 +88,7 @@ for (const [path, name] of [['/career', 'career'], ['/help', 'help']]) {
 
 await page.goto(`${baseUrl}/cswear`)
 const listingStart = Date.now()
-await page.getByRole('button', { name: 'Browse', exact: true }).first().waitFor()
+await page.getByRole('button', { name: 'Buy Now', exact: true }).first().waitFor()
 results.cswearListing = {
   openMs: Date.now() - listingStart,
   mountedCards: await page.locator('main article').count(),

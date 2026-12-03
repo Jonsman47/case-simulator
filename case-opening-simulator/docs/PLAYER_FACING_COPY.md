@@ -103,3 +103,9 @@ This is an inventory of implemented copy, not an assertion that the full supplie
 | Reveals and upgrades | “Rare Drop Highlight”; “A rare item from this opening received a special reveal animation.”; “Quick Opening”; “Spend less time repeating opening animations.” |
 
 Mechanically necessary status strings for individual upgrade levels and nondismissible action notifications remain listed in `COPY_REVIEW_REQUIRED.md` for owner wording review.
+
+## Prompt 5: CSWEAR buying and buy orders
+
+The new CSWEAR tabs use the approved **Buy Now** and **Buy Orders** names. The introduction reads: “Buy skins that are available now, or place an order and wait for a seller.” Its help text distinguishes immediate purchases from a waiting order with reserved money. Buy Now uses **Buy Available Skins**, **Quantity**, **Maximum Price Per Skin**, **Matching Listings**, **Total Cost**, **Cash After Purchase**, **Review Purchase**, and an itemized **Buy [COUNT] Skins?** confirmation. Fewer available listings are reported with the actual count and a **Create Buy Order for [COUNT] More** link.
+
+Buy Orders uses the approved **Create a Buy Order**, **Skin to Buy**, **Quantity Wanted**, **Maximum Price Per Skin**, **Condition**, **Edition**, **Pattern Requirements**, **Cash to Reserve**, **Available Cash After Reservation**, and **Place This Buy Order?** labels and copy. Its management section uses **My Buy Orders**, **Active**, **Completed**, **Cancelled**, **Partially Filled**, **View Details**, **Average Price Paid**, **Reserved Cash Remaining**, **Cancel This Buy Order?**, and the release receipt. The six approved beginner steps from “Two Ways to Buy” through “Track or Cancel” are replayable. Help and the glossary use the approved buying and reserve descriptions. Values shown in production derive from committed prices and order state. Additional mechanics-specific strings requiring owner review are listed in `COPY_REVIEW_REQUIRED.md`.

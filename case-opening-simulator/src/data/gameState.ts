@@ -15,6 +15,7 @@ import {
   type DailyRewardsState,
   type MarketplaceState,
   type NpcMarketListing,
+  type WearCondition,
   type PrestigeBonusLevels,
   type SkinInstance,
   type TrophyAssignments,
@@ -414,6 +415,18 @@ export type GameUiEvent =
     }
   | {
       id: string
+      type: 'buy_order_updated'
+      orderId: string
+      skinName: string
+      count: number
+      total: number
+      requested: number
+      completed: boolean
+      itemInstanceId: string
+      createdAt: number
+    }
+  | {
+      id: string
       type: 'npc_item_delivered'
       questId: string
       message: string
@@ -491,6 +504,10 @@ export type GameAction =
   | { type: 'SELL_ITEMS'; itemIds: string[]; expectedTotal?: number }
   | { type: 'TRADE_UP'; itemIds: string[] }
   | { type: 'BUY_MARKET_LISTING'; listingId: string; requestId: string; listing?: NpcMarketListing; negotiatedPrice?: number; now?: number }
+  | { type: 'BUY_MARKET_LISTINGS'; listings: { skinId: string; listingId: string; instanceId: string; expectedPrice: number }[]; requestId: string; now?: number }
+  | { type: 'PLACE_BUY_ORDER'; orderId: string; skinId: string; quantity: number; maxPriceEach: number; wear?: WearCondition; edition?: 'normal' | 'stattrak' | 'souvenir'; patternId?: number; now?: number }
+  | { type: 'CANCEL_BUY_ORDER'; orderId: string; now?: number }
+  | { type: 'FILL_BUY_ORDER'; orderId: string; listingId: string; requestId: string; now?: number }
   | { type: 'NEGOTIATE_MARKET_LISTING'; listingId: string; listing?: NpcMarketListing; offer: number; now?: number }
   | { type: 'LIST_ITEM_ON_MARKET'; itemId: string; askingPrice: number; requestId: string; now?: number }
   | { type: 'CANCEL_PLAYER_MARKET_LISTING'; listingId: string; requestId: string; now?: number }

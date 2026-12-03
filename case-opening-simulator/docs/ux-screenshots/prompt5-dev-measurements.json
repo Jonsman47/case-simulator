@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-03T15:27:05.715Z",
+  "baseUrl": "http://127.0.0.1:4174",
+  "browser": "158.0.8127.89",
+  "viewport": "1366x768",
+  "routes": {
+    "home": {
+      "path": "/",
+      "wallMs": 1636,
+      "domContentLoadedMs": 551,
+      "longTaskCount": 4,
+      "longTaskTotalMs": 475,
+      "visibleImages": 2,
+      "domNodes": 455,
+      "resourceCount": 123
+    },
+    "cases": {
+      "path": "/cases",
+      "wallMs": 1361,
+      "domContentLoadedMs": 371,
+      "longTaskCount": 4,
+      "longTaskTotalMs": 401,
+      "visibleImages": 85,
+      "domNodes": 1621,
+      "resourceCount": 152
+    },
+    "inventory": {
+      "path": "/inventory",
+      "wallMs": 1012,
+      "domContentLoadedMs": 356,
+      "longTaskCount": 4,
+      "longTaskTotalMs": 343,
+      "visibleImages": 0,
+      "domNodes": 429,
+      "resourceCount": 138
+    },
+    "cswear": {
+      "path": "/cswear",
+      "wallMs": 1263,
+      "domContentLoadedMs": 254,
+      "longTaskCount": 5,
+      "longTaskTotalMs": 665,
+      "visibleImages": 30,
+      "domNodes": 1108,
+      "resourceCount": 146
+    },
+    "career": {
+      "path": "/career",
+      "wallMs": 860,
+      "domContentLoadedMs": 236,
+      "longTaskCount": 4,
+      "longTaskTotalMs": 315,
+      "visibleImages": 0,
+      "domNodes": 435,
+      "resourceCount": 121
+    },
+    "quests": {
+      "path": "/quests",
+      "wallMs": 702,
+      "domContentLoadedMs": 322,
+      "longTaskCount": 3,
+      "longTaskTotalMs": 238,
+      "visibleImages": 0,
+      "domNodes": 240,
+      "resourceCount": 119
+    },
+    "help": {
+      "path": "/help",
+      "wallMs": 903,
+      "domContentLoadedMs": 233,
+      "longTaskCount": 4,
+      "longTaskTotalMs": 355,
+      "visibleImages": 1,
+      "domNodes": 426,
+      "resourceCount": 119
+    }
+  },
+  "inAppNavigation": {
+    "career": 555,
+    "help": 80
+  },
+  "cswearListing": {
+    "openMs": 791,
+    "mountedCards": 0,
+    "domNodes": 1096
+  },
+  "listingCreation": {
+    "createAndSaveMs": 1230
+  },
+  "opening": {
+    "1": {
+      "readyMs": 2416,
+      "frameCount": 18,
+      "frameMedianMs": 17,
+      "frameP95Ms": 451,
+      "over50Ms": 3,
+      "domNodes": 2163,
+      "reelCards": 87,
+      "saveCount": 1,
+      "longestSaveMs": 1
+    },
+    "10": {
+      "readyMs": 1828,
+      "frameCount": 56,
+      "frameMedianMs": 17,
+      "frameP95Ms": 33,
+      "over50Ms": 1,
+      "domNodes": 2938,
+      "reelCards": 200,
+      "saveCount": 2,
+      "longestSaveMs": 2,
+      "selectAllMs": 109
+    }
+  },
+  "largeInventory": {
+    "wallMs": 990,
+    "itemCount": 400,
+    "domNodes": 1025,
+    "longTaskCount": 6,
+    "longTaskTotalMs": 574,
+    "longestSaveMs": 6
+  },
+  "bulkSale": {
+    "selectedCount": 400,
+    "selectionMs": 219,
+    "saleAndSaveMs": 975
+  },
+  "autoSellOpening": {
+    "openAndSaveMs": 1494
+  }
+}

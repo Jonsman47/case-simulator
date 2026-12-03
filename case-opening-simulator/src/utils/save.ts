@@ -54,6 +54,7 @@ import {
   type DailyRewardsState,
   type PlayerState,
   type MarketplaceState,
+  type BuyOrder,
   type MarketplaceNpc,
   type NpcMarketListing,
   type PlayerMarketListing,
@@ -1017,10 +1018,37 @@ function normalizeMarketplace(value: unknown): MarketplaceState {
     isNumber(value.pendingAcquisition.createdAt)
       ? value.pendingAcquisition as unknown as AcquisitionReveal
       : undefined
+  const isBuyOrder = (entry: unknown): entry is BuyOrder => isRecord(entry)
+    && typeof entry.id === 'string' && entry.id.length > 0 && typeof entry.skinId === 'string'
+    && isNumber(entry.quantity) && Number.isInteger(entry.quantity) && entry.quantity >= 1 && entry.quantity <= 10
+    && isNumber(entry.maxPriceEach) && entry.maxPriceEach >= 0.01 && entry.maxPriceEach <= 1_000_000 && Math.round(entry.maxPriceEach * 100) / 100 === entry.maxPriceEach
+    && isNumber(entry.createdAt) && isNumber(entry.lastMatchedAt)
+    && ['open', 'completed', 'cancelled'].includes(String(entry.status))
+    && (entry.wear === undefined || isEnumValue(Object.values(WearCondition), entry.wear))
+    && (entry.edition === undefined || ['normal', 'stattrak', 'souvenir'].includes(String(entry.edition)))
+    && (entry.patternId === undefined || isNumber(entry.patternId) && Number.isInteger(entry.patternId) && entry.patternId >= 0 && entry.patternId <= 1000)
+    && Array.isArray(entry.fills) && entry.fills.length <= entry.quantity
+    && entry.fills.every((fill: unknown) => isRecord(fill) && typeof fill.id === 'string'
+      && typeof fill.listingId === 'string' && typeof fill.itemInstanceId === 'string'
+      && typeof fill.transactionId === 'string' && isNumber(fill.price) && fill.price > 0
+      && fill.price <= Number(entry.maxPriceEach) && isNumber(fill.filledAt))
+  if (value.buyOrders !== undefined && (!Array.isArray(value.buyOrders) || value.buyOrders.length > 200 || !value.buyOrders.every(isBuyOrder))) {
+    throw new SaveGameError('Save file has invalid Buy Orders. Reserved cash was not changed.')
+  }
+  const buyOrders = (value.buyOrders ?? []) as BuyOrder[]
+  const allFills = buyOrders.flatMap((order) => order.fills)
+  if (new Set(buyOrders.map((order) => order.id)).size !== buyOrders.length
+    || new Set(allFills.map((fill) => fill.id)).size !== allFills.length
+    || new Set(allFills.map((fill) => fill.listingId)).size !== allFills.length
+    || new Set(allFills.map((fill) => fill.itemInstanceId)).size !== allFills.length
+    || buyOrders.some((order) => order.status === 'completed' ? order.fills.length !== order.quantity : order.status === 'open' && order.fills.length >= order.quantity)) {
+    throw new SaveGameError('Save file has duplicate Buy Order IDs or fills. Reserved cash was not changed.')
+  }
   return {
     npcListings,
     playerListings,
     transactions,
+    buyOrders,
     processedRequestIds: readStringArray(value.processedRequestIds).slice(-120),
     lastSupplyTick: normalizeNumber(value.lastSupplyTick, 0),
     nextSupplyTick: normalizeNumber(value.nextSupplyTick, 0),

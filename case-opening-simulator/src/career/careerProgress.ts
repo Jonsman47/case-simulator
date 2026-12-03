@@ -594,6 +594,8 @@ function getCollectionEvents(before: GameState, after: GameState, action: GameAc
     'CONFIRM_BUSINESS_TRADE_UP',
     'TRADE_UP',
     'BUY_MARKET_LISTING',
+    'BUY_MARKET_LISTINGS',
+    'FILL_BUY_ORDER',
     'PURCHASE_AUCTION_DEAL',
     'CLAIM_DAILY_REWARD',
   ])

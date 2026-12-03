@@ -368,7 +368,12 @@ function classifyAction(action: GameAction): {
     case 'SELL_ITEMS':
       return { type: 'skin-sale', source: 'instant-sale desk', destination: 'player cash' }
     case 'BUY_MARKET_LISTING':
-      return { type: 'marketplace-purchase', source: 'player cash', destination: 'CSWEAR', relatedMarketplaceId: action.listingId }
+    case 'BUY_MARKET_LISTINGS':
+    case 'FILL_BUY_ORDER':
+      return { type: 'marketplace-purchase', source: 'player cash', destination: 'CSWEAR', relatedMarketplaceId: 'listingId' in action ? action.listingId : undefined }
+    case 'PLACE_BUY_ORDER':
+    case 'CANCEL_BUY_ORDER':
+      return { type: 'business-transfer', source: 'available cash', destination: 'Buy Order reserve' }
     case 'ACCEPT_PLAYER_MARKET_OFFER':
     case 'TICK_MARKETPLACE':
       return { type: 'marketplace-sale', source: 'CSWEAR', destination: 'player cash', relatedMarketplaceId: 'listingId' in action ? action.listingId : undefined }
@@ -560,7 +565,10 @@ function updateCostBasis(
   }
   const perItemCost = acquired.length > 0 ? safeNonNegative(totalAcquisitionCost / acquired.length) : 0
   for (const item of removed) delete next[item.instanceId]
-  for (const item of acquired) next[item.instanceId] = perItemCost
+  const purchasePriceByItem = type === 'marketplace-purchase'
+    ? new Map(after.marketplace.transactions.filter((transaction) => transaction.type === 'npc-purchase' || transaction.type === 'negotiated-purchase').map((transaction) => [transaction.item.instanceId, transaction.price]))
+    : undefined
+  for (const item of acquired) next[item.instanceId] = purchasePriceByItem?.get(item.instanceId) ?? perItemCost
   const ownedIds = new Set(getOwnedItems(after).map((item) => item.instanceId))
   for (const itemId of Object.keys(next)) {
     if (!ownedIds.has(itemId)) delete next[itemId]
@@ -602,7 +610,11 @@ export function recordEconomyAction(before: GameState, after: GameState, action:
   const isBusinessTransfer = action.type === 'ALLOCATE_EMPLOYEE_BUDGET' || action.type === 'RELEASE_EMPLOYEE_BUDGET'
   const beforeReserved = Object.values(before.business.employees).reduce((sum, employee) => sum + employee.availableCapital + employee.reservedCapital, 0)
   const afterReserved = Object.values(after.business.employees).reduce((sum, employee) => sum + employee.availableCapital + employee.reservedCapital, 0)
-  const walletDelta = safeMoney(after.money - before.money)
+  const orderReserveDelta = safeMoney(
+    after.marketplace.buyOrders.reduce((sum, order) => sum + (order.status === 'open' ? (order.quantity - order.fills.length) * order.maxPriceEach : 0), 0)
+    - before.marketplace.buyOrders.reduce((sum, order) => sum + (order.status === 'open' ? (order.quantity - order.fills.length) * order.maxPriceEach : 0), 0),
+  )
+  const walletDelta = safeMoney(after.money - before.money + orderReserveDelta)
   const moneyDelta = isBusinessTransfer
     ? 0
     : action.type === 'TICK_BUSINESS'
@@ -688,7 +700,7 @@ export function getLedgerFinancialSnapshot(state: GameState, scope: 'lifetime' |
     totalExpenses,
     netCashFlow,
     inventoryValue: safeNonNegative(state.inventoryValue),
-    economicNetWorth: safeNonNegative(state.money + state.inventoryValue),
+    economicNetWorth: safeNonNegative(state.money + state.inventoryValue + state.marketplace.buyOrders.reduce((sum, order) => sum + (order.status === 'open' ? (order.quantity - order.fills.length) * order.maxPriceEach : 0), 0)),
     isHistoricalDataComplete: ledger.historyCompleteness === 'complete' && !isUnmigratedInMemoryFixture,
   }
 }

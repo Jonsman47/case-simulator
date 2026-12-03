@@ -1,5 +1,15 @@
 # CS2 Case Opening Simulator — Six-Stage Development Roadmap
 
+## Noob Review Prompt 5 of 5
+
+Status: **LOCAL RELEASE AND BROWSER VERIFICATION PASSED; CI IN PROGRESS**
+
+- Add coordinated purchases of actual CSWEAR listings with exact item IDs, per-listing prices, a single review and replay protection.
+- Add up to ten active saved Buy Orders, cash reservation, online partial fills, exact pattern/condition/edition matching, itemized history and cancellation refunds.
+- Preserve the existing sale economy, marketplace transaction authority, employee budgets, Prestige reset behavior and v43 old-save compatibility.
+- Keep online-only matching, finite listing supply, a bounded candidate search and explicit known limitations. Evidence is in `case-opening-simulator/docs/NOOB_REVIEW_BUY_ORDERS_5.md` and `case-opening-simulator/docs/BUY_ORDER_ECONOMY_SIMULATION.md`.
+
+
 ## Noob Review Prompt 4 of 5
 
 Gameplay polish passed local verification: routine fixed reward collection, a safe bulk collect, notification Dismiss All, achievement claim motion, shorter Memory Circuit, sideways Diamond Miner, symbol-coded Warehouse Rush, license unlock feedback, clearer reveal naming, and Quick Opening preferences. The release gate passed 579 unit tests, TypeScript, lint, production/PWA build and all 2,134 assets; all 85 Chromium journeys and Career/economy simulations passed. Audit, performance, and screenshot evidence are in `case-opening-simulator/docs/NOOB_REVIEW_GAMEPLAY_POLISH_4.md`. Prompt 5 remains future work.

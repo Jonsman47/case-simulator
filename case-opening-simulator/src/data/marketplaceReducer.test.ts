@@ -3,6 +3,8 @@ import { createDefaultMarketplaceState, createMarketplaceNpc } from '../marketpl
 import { gameReducer } from './gameReducer'
 import { defaultGameState } from './gameState'
 import { Rarity, WearCondition, type NpcMarketListing, type SkinInstance } from './models'
+import { SKIN_DEFINITIONS } from './skins'
+import { createVirtualListing } from '../marketplace/virtualMarket'
 
 function item(): SkinInstance {
   return {
@@ -58,15 +60,18 @@ describe('marketplace reducer transactions', () => {
   })
 
   it('buys a generated listing snapshot once and remembers its virtual ID as removed', () => {
-    const virtual = { ...listing(), id: 'vm-epoch-skin-1' }
-    const initial = { ...defaultGameState, money: 500, inventory: [], marketplace: createDefaultMarketplaceState() }
-    const action = { type: 'BUY_MARKET_LISTING' as const, listingId: virtual.id, listing: virtual, requestId: 'virtual-request', now: 100 }
+    const now = 1_764_800_000_000
+    const skin = SKIN_DEFINITIONS.find((entry) => entry.baseValue < 10)!
+    const epoch = Math.floor(now / (7 * 24 * 60 * 60_000))
+    const virtual = createVirtualListing({ skin, marketValues: defaultGameState.marketValues, epoch, seed: 0x435332, sourceIndex: 1 })
+    const initial = { ...defaultGameState, money: 500, inventory: [], marketplace: { ...createDefaultMarketplaceState(), virtualMarketEpoch: epoch, virtualMarketSeed: 0x435332 } }
+    const action = { type: 'BUY_MARKET_LISTING' as const, listingId: virtual.id, listing: virtual, requestId: 'virtual-request', now }
     const purchased = gameReducer(initial, action)
     const replayed = gameReducer(purchased, action)
-    expect(purchased.money).toBe(320)
+    expect(purchased.money).toBeCloseTo(500 - virtual.askingPrice)
     expect(purchased.inventory).toHaveLength(1)
     expect(purchased.marketplace.removedVirtualListingIds).toContain(virtual.id)
-    expect(replayed.money).toBe(320)
+    expect(replayed.money).toBeCloseTo(500 - virtual.askingPrice)
     expect(replayed.inventory).toHaveLength(1)
   })
 

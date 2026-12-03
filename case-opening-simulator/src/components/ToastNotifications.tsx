@@ -113,6 +113,8 @@ export function ToastNotifications() {
                     <span className="font-semibold text-cs-green">{formatCurrency(event.salePrice)}</span>
                   </p>
                 </>
+              ) : event.type === 'buy_order_updated' ? (
+                <><p className="font-mono text-xs uppercase text-rarity-special">{event.completed ? 'Buy Order Complete' : 'Buy Order Updated'}</p><p className="mt-1 text-sm text-cs-text">{event.completed ? `All ${event.requested} requested skins have been purchased.` : `Bought ${event.count} ${event.skinName} for ${formatCurrency(event.total)}.`}</p><Link className="mt-2 inline-block text-xs text-rarity-special underline" to={event.completed ? `/inventory?item=${encodeURIComponent(event.itemInstanceId)}` : '/cswear?tab=orders'}>{event.completed ? 'View Purchased Skins' : 'View Order'}</Link></>
               ) : event.type === 'achievement_unlocked' ? (
                 <>
                   <p className="font-mono text-xs uppercase text-rarity-special">Achievement Unlocked</p>

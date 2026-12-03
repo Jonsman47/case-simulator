@@ -1,8 +1,12 @@
 # CS2 Case Opening Simulator — Project Status
 
-Updated: 2026-12-02
+Updated: 2026-12-03
 Application directory: `case-opening-simulator/`
 Current save schema: v43
+
+## CSWEAR bulk buying and buy orders — Prompt 5 of 5
+
+CSWEAR now separates immediate **Buy Now** purchases from persistent **Buy Orders**. A one-skin bulk buy reviews exact available listings and prices before one coordinated reducer command. A Buy Order reserves available cash, uses real deterministic NPC listings on online marketplace ticks, records each exact purchased instance and actual price, and releases only unspent reserve when cancelled. Save v43 accepts old saves without orders, and Prestige resets open orders with the current-run marketplace. Market, selling, Auto-Sell, Trade-Ups, odds, fees and employee budgets retain their existing authorities. Architecture, tests, screenshots and known limits: `case-opening-simulator/docs/NOOB_REVIEW_BUY_ORDERS_5.md`. The release gate passed 591 tests, TypeScript, lint and production/PWA checks; the complete 89-journey Chromium suite and Career/early-game simulations passed. CI is being verified.
 
 ## Gameplay polish — Prompt 4 of 5
 
