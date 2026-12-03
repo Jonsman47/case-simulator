@@ -89,3 +89,17 @@ The approved source is the product owner's Prompt 2 brief. The UI currently impl
 The tutorial uses the approved welcome, money, case, result, inventory, selling, quest and Work text in `src/components/OnboardingTutorial.tsx`. Practice lessons and illustrative values are in `src/components/TradeUpPractice.tsx`. The float explanation is in `src/components/FloatScale.tsx`; wear thresholds come from `src/utils/wear.ts`. Glossary definitions remain centralized in `src/data/glossary.ts`.
 
 This is an inventory of implemented copy, not an assertion that the full supplied copy has been applied.
+
+## Prompt 4 approved copy now used
+
+| Surface | Player-facing text |
+| --- | --- |
+| Rewards | “Collect Available Rewards”; “Collected [COUNT] rewards.”; “Quest Complete”; “You earned [REWARD].”; “Achievement Unlocked”; “Achievement Complete”; “Reward Added”; “Collect Reward”; “View Completed Achievements” |
+| Notifications | “Notifications”; “Dismiss All”; “You're All Caught Up”; “No new notifications right now.”; “View Details” |
+| Memory Circuit | “Watch the lights, remember the order and repeat the sequence.”; “Round [ROUND] of 3”; “Watch the sequence.”; “Your turn! Repeat the same order.”; “Correct! One more step has been added.”; “Not quite. The sequence was [ACTUAL SEQUENCE].”; “All 3 rounds complete!” |
+| Diamond Miner | “Dig through the mine and collect valuable materials before your swings run out.”; “Break nearby blocks to explore the mine.”; “You can dig downward or sideways to reach new areas.”; “Plan your route — every swing counts.”; “Swings Left: [COUNT]”; “Current Earnings: [AMOUNT]” |
+| Warehouse Rush | “Sort each box into the matching bin before time runs out.”; “Check the symbol on the box.”; “Drag it into the bin with the same symbol.”; “You can also use the keyboard controls shown on screen.”; “Correct!”; “Wrong Bin — Try the Matching Symbol” |
+| Case licenses | “Unlock [CASE NAME]”; “Buy this license to unlock [CASE NAME]. You'll still pay for each case opening.”; “License Price: [PRICE]”; “Cash After Purchase: [AMOUNT]”; “Opening Cost: [PRICE PER OPENING]”; “Buy License”; “Not Now”; “New Case Unlocked!”; “You can now open [CASE NAME].”; “Open This Case”; “Explore Cases” |
+| Reveals and upgrades | “Rare Drop Highlight”; “A rare item from this opening received a special reveal animation.”; “Quick Opening”; “Spend less time repeating opening animations.” |
+
+Mechanically necessary status strings for individual upgrade levels and nondismissible action notifications remain listed in `COPY_REVIEW_REQUIRED.md` for owner wording review.

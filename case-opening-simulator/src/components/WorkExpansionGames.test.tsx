@@ -30,15 +30,15 @@ describe('Work expansion input', () => {
 
   it('scores a touch drag once through the same bin logic and ignores cancellation', () => {
     const { container } = render(<WarehouseRushJob />)
-    const box = screen.getByAltText('red package')
-    const bin = screen.getByRole('button', { name: 'Sort into red dock' })
+    const box = screen.getByAltText('● red package')
+    const bin = screen.getByRole('button', { name: 'Sort into ● red dock' })
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => bin })
     fireEvent.pointerDown(box, { pointerId: 1, pointerType: 'touch', clientX: 10, clientY: 10 })
     fireEvent.pointerUp(box, { pointerId: 1, pointerType: 'touch', clientX: 20, clientY: 20 })
     expect(container).toHaveTextContent('1 correct · 0 missed')
     fireEvent.pointerUp(box, { pointerId: 1, pointerType: 'touch' })
     expect(container).toHaveTextContent('1 correct · 0 missed')
-    const nextBox = screen.getByAltText('red package')
+    const nextBox = screen.getByAltText('● red package')
     fireEvent.pointerDown(nextBox, { pointerId: 2, pointerType: 'touch' })
     fireEvent.pointerCancel(nextBox, { pointerId: 2, pointerType: 'touch' })
     expect(container).toHaveTextContent('1 correct · 0 missed')
@@ -47,7 +47,7 @@ describe('Work expansion input', () => {
   it('moves the drag image without a React commit for every pointer event', () => {
     let commits = 0
     render(<Profiler id="warehouse" onRender={() => { commits += 1 }}><WarehouseRushJob /></Profiler>)
-    const box = screen.getByAltText('red package')
+    const box = screen.getByAltText('● red package')
     fireEvent.pointerDown(box, { pointerId: 7, pointerType: 'mouse', clientX: 10, clientY: 10 })
     const afterStart = commits
     for (let index = 0; index < 80; index += 1) fireEvent.pointerMove(box, { pointerId: 7, pointerType: 'mouse', clientX: index + 20, clientY: 40 })
@@ -74,9 +74,9 @@ describe('Work expansion input', () => {
 
   it('keeps Diamond Miner mechanics intact with concise, accurate instructions', () => {
     render(<DiamondMinerJob />)
-    expect(screen.getByText(/Find valuable ores and diamonds in 18 swings/)).toBeInTheDocument()
+    expect(screen.getByText(/You can dig downward or sideways to reach new areas/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Start mining' }))
     fireEvent.click(screen.getAllByRole('button', { name: /block at depth 1/ })[0])
-    expect(screen.getByText('17')).toBeInTheDocument()
+    expect(screen.getByText('Swings Left: 17')).toBeInTheDocument()
   })
 })

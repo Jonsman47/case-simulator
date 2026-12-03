@@ -40,4 +40,14 @@ describe('notification identity and lifetime', () => {
     const loaded = gameReducer(defaultGameState, { type: 'REPLACE_GAME_STATE', state: { ...defaultGameState, uiEvents: [achievement] } })
     expect(loaded.uiEvents).toEqual([])
   })
+
+  it('groups quest rewards from one committed action and dismisses all source events', () => {
+    const first: GameUiEvent = { id: 'quest-a', type: 'quest_reward_claimed', questId: 'a', message: 'A complete', createdAt: 4 }
+    const second: GameUiEvent = { id: 'quest-b', type: 'quest_reward_claimed', questId: 'b', message: 'B complete', createdAt: 4 }
+    const visible = selectVisibleToasts([first, second], false)
+    expect(visible).toHaveLength(1)
+    expect(visible[0].aggregateCount).toBe(2)
+    const dismissed = gameReducer({ ...defaultGameState, uiEvents: [first, second, achievement] }, { type: 'DISMISS_UI_EVENTS', eventIds: visible[0].aggregateEventIds! })
+    expect(dismissed.uiEvents).toEqual([achievement])
+  })
 })

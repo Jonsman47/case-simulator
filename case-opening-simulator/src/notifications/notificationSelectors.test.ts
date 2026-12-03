@@ -57,4 +57,17 @@ describe('notification selectors', () => {
     expect(getGameNotifications(base).find((entry) => entry.id === 'business-approval:approval-1')?.path).toBe('/business?approval=approval-1')
     expect(getNotificationCountForPath(base, '/cswear')).toBe(1)
   })
+
+  it('persists dismissal of informational records while keeping action badges', () => {
+    const achievement = ACHIEVEMENTS.find((entry) => entry.reward)!
+    const base = state({
+      achievements: [{ id: achievement.id, isClaimed: false, unlockedAt: 1 }],
+      business: { ...defaultGameState.business, pendingTradeUpApproval: { id: 'approval-keep', inputItemIds: [], inputValue: 1, expectedOutputValue: 2, expectedProfit: 1, expectedRoi: 1, createdAt: 1, reason: 'Review' } },
+      dropJournal: { ...defaultGameState.dropJournal, entries: [{ id: 'journal:read', eventId: 'event', instanceId: 'item', skinId: 'skin', weapon: 'AK-47', finish: 'Test', image: '/x.png', rarity: 'Covert' as never, wear: 'FactoryNew' as never, floatValue: .01, valueAtDiscovery: 100, discoveredAt: 1, runId: 'run', isFirstRare: true, isPersonalBest: true }] },
+    })
+    const dismissed = state({ ...base, ui: { ...base.ui, notifications: { ...base.ui.notifications, dismissedNotificationIds: ['journal:journal:read', `achievement:${achievement.id}:1`, 'business-approval:approval-keep'] } } })
+    expect(getGameNotifications(dismissed).some((entry) => entry.id === 'journal:journal:read')).toBe(false)
+    expect(getGameNotifications(dismissed).some((entry) => entry.id === `achievement:${achievement.id}:1`)).toBe(true)
+    expect(getGameNotifications(dismissed).some((entry) => entry.id === 'business-approval:approval-keep')).toBe(true)
+  })
 })

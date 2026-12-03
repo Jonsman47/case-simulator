@@ -1,5 +1,9 @@
 # CS2 Case Opening Simulator — Six-Stage Development Roadmap
 
+## Noob Review Prompt 4 of 5
+
+Gameplay polish passed local verification: routine fixed reward collection, a safe bulk collect, notification Dismiss All, achievement claim motion, shorter Memory Circuit, sideways Diamond Miner, symbol-coded Warehouse Rush, license unlock feedback, clearer reveal naming, and Quick Opening preferences. The release gate passed 579 unit tests, TypeScript, lint, production/PWA build and all 2,134 assets; all 85 Chromium journeys and Career/economy simulations passed. Audit, performance, and screenshot evidence are in `case-opening-simulator/docs/NOOB_REVIEW_GAMEPLAY_POLISH_4.md`. Prompt 5 remains future work.
+
 Updated: 2026-12-02
 
 ## Selling and Market clarity — Prompt 3 of 5

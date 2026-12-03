@@ -55,6 +55,8 @@ export function generateMiningGrid(seed: number, rows = 7, columns = 6): MiningB
 
 export function canMineBlock(block: MiningBlock, minedIds: ReadonlySet<string>) {
   return block.row === 0 || minedIds.has(`mine-${block.row - 1}-${block.column}`)
+    || (block.column > 0 && minedIds.has(`mine-${block.row}-${block.column - 1}`))
+    || minedIds.has(`mine-${block.row}-${block.column + 1}`)
 }
 
 export function calculateMiningPerformance(

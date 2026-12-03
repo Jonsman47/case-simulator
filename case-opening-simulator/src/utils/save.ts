@@ -643,6 +643,7 @@ function normalizeNotificationUiState(value: unknown) {
     acknowledgedPrestigeKey: typeof value.acknowledgedPrestigeKey === 'string' ? value.acknowledgedPrestigeKey : undefined,
     acknowledgedUpgradeIds: readStringArray(value.acknowledgedUpgradeIds).slice(-256),
     readDropJournalEntryIds: readStringArray(value.readDropJournalEntryIds).slice(-160),
+    dismissedNotificationIds: readStringArray(value.dismissedNotificationIds).slice(-512),
   }
 }
 

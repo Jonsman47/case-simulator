@@ -65,7 +65,7 @@ function defineBranch(specialization: UpgradeSpecialization, specs: NodeSpec[]):
 }
 
 const CASE_OPENING_UPGRADES = defineBranch('caseOpening', [
-  { id: 'case-opening.presentation-drive', group: 'Opening workflow', name: 'Presentation Drive', description: 'Shortens roulette and reveal presentation without changing the predetermined result.', consumer: 'Case-opening animation duration', effectKey: 'opening.animationSpeed', effectKind: 'speed', effectPerLevel: 0.1, effectUnit: ' faster presentation', baseCash: 300, rankMultiplier: 1, requiredLevel: 1, maxLevel: 3 },
+  { id: 'case-opening.presentation-drive', group: 'Opening workflow', name: 'Quick Opening', description: 'Spend less time repeating opening animations.', consumer: 'Case-opening controls and animation duration', effectKey: 'opening.animationSpeed', effectKind: 'speed', effectPerLevel: 0.1, effectUnit: ' faster presentation', baseCash: 300, rankMultiplier: 1, requiredLevel: 1, maxLevel: 3 },
   { id: 'case-opening.batch-controls', group: 'Opening workflow', name: 'Batch Controls', description: 'Raises the manual multi-open ceiling in measured steps.', consumer: 'Manual opening quantity selector', effectKey: 'opening.batchCapacity', effectKind: 'capacity', effectPerLevel: 5, effectUnit: ' cases per batch', baseCash: 650, rankMultiplier: 1, requiredLevel: 3, maxLevel: 4, prerequisites: ['case-opening.presentation-drive'] },
   { id: 'case-opening.repeat-presets', group: 'Opening workflow', name: 'Repeat Presets', description: 'Unlocks reusable quantity and stop-budget presets on the Career research panel.', consumer: 'Opening workflow preset library', effectKey: 'opening.repeatPresets', effectKind: 'capacity', effectPerLevel: 1, effectUnit: ' repeat presets', baseCash: 900, rankMultiplier: 1, requiredLevel: 5, maxLevel: 3 },
   { id: 'case-opening.favorite-presets', group: 'Opening workflow', name: 'Case Favorite Sets', description: 'Adds organized favorite-case sets for collection-focused opening plans.', consumer: 'Case research favorite-set capacity', effectKey: 'opening.favoriteSets', effectKind: 'capacity', effectPerLevel: 1, effectUnit: ' favorite sets', baseCash: 1_100, rankMultiplier: 1, requiredLevel: 7, maxLevel: 3 },
@@ -352,10 +352,17 @@ function formatMagnitude(definition: CareerUpgradeDefinition, level: number) {
 }
 
 export function getCareerUpgradeCurrentEffect(definition: CareerUpgradeDefinition, level: number) {
+  if (definition.id === 'case-opening.presentation-drive' && level > 0) return [
+    '',
+    'Remember Skip Animations this session; 10% faster presentation',
+    'Remember Skip Animations for future visits; 20% faster presentation',
+    'Apply Skip Animations to small openings; 30% faster presentation',
+  ][Math.min(3, level)]
   return level <= 0 ? 'Not active' : formatMagnitude(definition, level)
 }
 
 export function getCareerUpgradeNextEffect(definition: CareerUpgradeDefinition, level: number) {
+  if (definition.id === 'case-opening.presentation-drive' && level < definition.maxLevel) return getCareerUpgradeCurrentEffect(definition, level + 1)
   return level >= definition.maxLevel ? 'Maximum level reached' : formatMagnitude(definition, level + 1)
 }
 

@@ -4,6 +4,10 @@ Updated: 2026-12-02
 Application directory: `case-opening-simulator/`
 Current save schema: v43
 
+## Gameplay polish — Prompt 4 of 5
+
+Fixed quest stages and money/credit daily challenges now collect on newly completed events through existing claim commands. A single Collect Available Rewards action handles old unclaimed fixed rewards; informational notifications can be dismissed together while pending actions remain. Achievement claims have a short Reduced Motion aware transition. Memory Circuit uses cumulative 3/4/5 inputs, Diamond Miner supports connected sideways excavation, and Warehouse Rush pairs each color with a symbol and readable label. Case licenses have a confirmed purchase and committed unlock view; Quick Opening adds a saved reveal preference without changing odds or costs. The release gate passed 579 unit tests, TypeScript, lint, production/PWA build, and all 2,134 assets; 85/85 Chromium browser journeys and the Career plus six-playstyle economy simulations passed. Seeded Diamond Miner balance, save behavior, performance findings, and inspected browser screenshots are tracked in `case-opening-simulator/docs/NOOB_REVIEW_GAMEPLAY_POLISH_4.md`. Prompt 5 has not started.
+
 ## Selling and Market clarity — Prompt 3 of 5
 
 Case result selection and bulk instant sales use the authoritative reducer, Auto-Sell is accessible from Inventory and Cases with a persisted on/off setting, and CSWEAR/Market copy distinguishes estimates, asking price, fees and immediate cash. The local release gate passed 573 unit tests, TypeScript, lint, production build and PWA verification; the Career and six-playstyle early-game simulations and all 80 Chromium browser journeys passed. The GitHub CI conclusion and known limits are tracked in `case-opening-simulator/docs/NOOB_REVIEW_SELLING_MARKET_3.md`. Prompt 4 and Prompt 5 are not part of this update.

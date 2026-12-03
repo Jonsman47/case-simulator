@@ -19,6 +19,7 @@ const caseDef: CaseDefinition = {
 describe('CaseOpenControls', () => {
   beforeEach(() => {
     sessionStorage.clear()
+    localStorage.clear()
   })
 
   it('shows all compact quantities with non-wrapping labels', () => {
@@ -78,5 +79,17 @@ describe('CaseOpenControls', () => {
 
     expect(secondControls.getByRole('button', { name: /^open 5$/i })).toHaveAttribute('aria-pressed', 'true')
     expect(secondControls.getByText('Repeat preference: Open 5')).toBeInTheDocument()
+  })
+
+  it('Quick Opening saves reveal preference and applies it to small batches at level 3', () => {
+    const first = render(<CaseOpenControls canOpen caseDef={caseDef} money={100} onOpen={vi.fn()} quickOpeningLevel={2} />)
+    fireEvent.click(within(first.container).getByRole('checkbox', { name: 'Skip Animations' }))
+    expect(localStorage.getItem('cases:quick-opening-skip')).toBe('true')
+    first.unmount()
+    const onOpen = vi.fn()
+    const second = render(<CaseOpenControls canOpen caseDef={caseDef} money={100} onOpen={onOpen} quickOpeningLevel={3} />)
+    expect(within(second.container).getByRole('checkbox', { name: 'Skip Animations' })).toBeChecked()
+    fireEvent.click(within(second.container).getByRole('button', { name: /^open 3$/i }))
+    expect(onOpen).toHaveBeenCalledWith(3, { skipAnimations: true })
   })
 })

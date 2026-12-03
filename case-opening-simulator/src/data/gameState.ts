@@ -180,6 +180,7 @@ export interface NotificationUiState {
   acknowledgedPrestigeKey?: string
   acknowledgedUpgradeIds: string[]
   readDropJournalEntryIds: string[]
+  dismissedNotificationIds: string[]
 }
 
 export interface TradeUpHistoryEntry {
@@ -229,6 +230,7 @@ export interface FeatureUnlockUiState {
 export const defaultNotificationUiState: NotificationUiState = {
   acknowledgedUpgradeIds: [],
   readDropJournalEntryIds: [],
+  dismissedNotificationIds: [],
 }
 
 export interface GameUiState {
@@ -407,6 +409,7 @@ export type GameUiEvent =
       type: 'quest_reward_claimed'
       questId: string
       message: string
+      rewardSummary?: string
       createdAt: number
     }
   | {
@@ -560,11 +563,13 @@ export type GameAction =
   | { type: 'UPDATE_ONBOARDING_STATE'; onboarding: Partial<OnboardingUiState> }
   | { type: 'UPDATE_FEATURE_UNLOCK_STATE'; featureUnlocks: Partial<FeatureUnlockUiState> }
   | { type: 'UPDATE_NOTIFICATION_STATE'; notifications: Partial<NotificationUiState> }
+  | { type: 'COLLECT_AVAILABLE_REWARDS'; now: number }
   | { type: 'MARK_BACKUP_CREATED'; now?: number }
   | { type: 'REPLACE_GAME_STATE'; state: GameState }
   | { type: 'CLEAR_GAME_ERROR' }
   | { type: 'CLEAR_UI_EVENTS' }
   | { type: 'DISMISS_UI_EVENT'; eventId: string }
+  | { type: 'DISMISS_UI_EVENTS'; eventIds: string[] }
   | { type: 'RESET_GAME' }
 
 export const defaultDropsByRarity: DropRarityCounts = {

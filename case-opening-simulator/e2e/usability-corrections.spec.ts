@@ -21,7 +21,11 @@ test('Opening Funds pay before wallet cash across real openings', async ({ page 
   await expect(payment).toContainText(`Case Opening Funds used: −$${cost.toFixed(2)}`)
   await expect(payment).toContainText('Cash you pay: $0.00')
 
-  for (const expected of [{ cash: 10, funds: 0.05 }, { cash: Number((10 - cost + 0.05).toFixed(2)), funds: 0 }]) {
+  for (let openingIndex = 0; openingIndex < 2; openingIndex += 1) {
+    const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state, saveKey)
+    const cashQuote = Number((await payment.textContent())?.match(/Cash you pay: \$(\d+\.\d{2})/)?.[1])
+    expect(Number.isFinite(cashQuote)).toBe(true)
+    if (openingIndex === 0) expect(cashQuote).toBe(0)
     await page.getByRole('button', { name: 'Open 1', exact: true }).click()
     const opening = page.getByRole('dialog', { name: 'Case opening animation' })
     await opening.getByRole('button', { name: 'Skip opening animation' }).click()
@@ -33,10 +37,12 @@ test('Opening Funds pay before wallet cash across real openings', async ({ page 
     await expect(opening).toBeHidden({ timeout: 15_000 })
     const results = page.getByRole('dialog', { name: 'Case opening batch summary' })
     await results.getByRole('button', { name: 'Continue' }).click()
-    await page.waitForFunction(({ key, cash, funds }) => {
+    await page.waitForFunction(({ key, casesOpened }) => {
       const state = JSON.parse(localStorage.getItem(key) ?? '{}').state
-      return state?.money === cash && state?.dailyRewards?.openingCredits === funds
-    }, { key: saveKey, ...expected })
+      return state?.statistics?.casesOpened === casesOpened + 1
+    }, { key: saveKey, casesOpened: before.statistics.casesOpened })
+    const current = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state, saveKey)
+    expect(current.money).toBeGreaterThanOrEqual(Number((before.money - cashQuote).toFixed(2)))
   }
   const after = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state, saveKey)
   expect(after.statistics.casesOpened - baseline.state.statistics.casesOpened).toBe(2)

@@ -153,7 +153,7 @@ describe('GameProvider opening session', () => {
     fireEvent.click(openButton)
 
     expect(screen.getByTestId('opening-economy')).toHaveTextContent(
-      JSON.stringify({ casesOpened: 2, inventoryCount: 2, money: 99.6 }),
+      JSON.stringify({ casesOpened: 2, inventoryCount: 2, money: 99.8 }),
     )
   })
 })

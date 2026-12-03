@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid'
+import { formatCurrency } from '../utils/format'
 import { getToastPriority } from '../notifications/toastPolicy'
 import { awardQuestCareerXp, getCareerLevelFromXp, recordCareerAction, startNextCareerRun } from '../career/careerProgress'
 import {
@@ -3290,6 +3291,7 @@ function claimQuestStage(state: GameState, questId: string, requestId: string, n
       type: 'quest_reward_claimed',
       questId,
       message: `${stage.title} complete${creditReward ? ` · +$${creditReward.toFixed(2)} toward opening cases` : ''}`,
+      rewardSummary: [moneyReward ? formatCurrency(moneyReward) : '', creditReward ? `${formatCurrency(creditReward)} Case Opening Funds` : '', reward.careerXp ? `${reward.careerXp} Career XP` : '', reward.title ? `${reward.title} title` : '', reward.decoration ? `${reward.decoration} decoration` : ''].filter(Boolean).join(', '),
       createdAt: now,
     }]),
   }
@@ -3939,6 +3941,8 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
               ?? state.ui.notifications.acknowledgedUpgradeIds,
             readDropJournalEntryIds: action.notifications.readDropJournalEntryIds
               ?? state.ui.notifications.readDropJournalEntryIds,
+            dismissedNotificationIds: action.notifications.dismissedNotificationIds
+              ?? state.ui.notifications.dismissedNotificationIds,
           },
         },
       }
@@ -3968,6 +3972,8 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
         ...state,
         uiEvents: state.uiEvents.filter((event) => event.id !== action.eventId),
       }
+    case 'DISMISS_UI_EVENTS':
+      return { ...state, uiEvents: state.uiEvents.filter((event) => !action.eventIds.includes(event.id)) }
     case 'RESET_GAME':
       return defaultGameState
     default:
@@ -3983,6 +3989,31 @@ function latchFeatureUnlocks(state: GameState): GameState {
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
+  if (action.type === 'COLLECT_AVAILABLE_REWARDS') {
+    let collected = state
+    if (state.achievements.some((entry) => !entry.isClaimed && achievementsById.get(entry.id)?.reward)) {
+      collected = gameReducer(collected, { type: 'CLAIM_ALL_ACHIEVEMENT_REWARDS', now: action.now })
+    }
+    // A fixed quest claim may unlock another already-complete stage. Resolve
+    // those deterministic claims in the same command, with a finite bound.
+    for (let pass = 0; pass < QUEST_DEFINITIONS.length; pass += 1) {
+      const beforePass = collected
+      for (const quest of QUEST_DEFINITIONS) {
+        if (!isQuestUnlocked(collected, quest)) continue
+        const progress = getQuestProgressState(collected, quest)
+        const stage = quest.stages[progress.stageIndex]
+        if (!stage || progress.claimedStageIds.includes(stage.id) || !getQuestStageStatus(collected, quest).complete) continue
+        const requestId = `collect-quest:${quest.id}:${stage.id}:${quest.repeatable ? collected.quests.currentPeriod : collected.economyLedger.currentRunId}`
+        collected = gameReducer(collected, { type: 'CLAIM_QUEST_STAGE', questId: quest.id, requestId, now: action.now })
+      }
+      if (collected === beforePass) break
+    }
+    for (const challenge of collected.dailyRewards.challenges) {
+      if (challenge.isClaimed || challenge.progress < challenge.target || challenge.reward.caseDiscountPercent) continue
+      collected = gameReducer(collected, { type: 'CLAIM_DAILY_CHALLENGE', challengeId: challenge.id, now: action.now })
+    }
+    return collected
+  }
   const reducedState = validateGameState(reduceGameState(state, action))
   const withEconomy = recordEconomyAction(state, reducedState, action)
   const withCareer = recordCareerAction(state, withEconomy, action)
@@ -4017,19 +4048,40 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const withUnlocks = action.type === 'RESET_GAME' || action.type === 'REPLACE_GAME_STATE'
     ? withQuestFeedback
     : latchFeatureUnlocks(withQuestFeedback)
-  if (
+  const completedState = (
     careerXpGained <= 0 ||
     action.type === 'REPLACE_GAME_STATE' ||
     action.type === 'RESET_GAME' ||
     action.type === 'APPLY_OFFLINE_PROGRESS'
-  ) {
-    return withUnlocks
-  }
-
-  return withDailyChallengeProgress(
-    withUnlocks,
-    { type: 'career_xp', amount: careerXpGained },
-    actionNow,
+  ) ? withUnlocks : withDailyChallengeProgress(
+    withUnlocks, { type: 'career_xp', amount: careerXpGained }, actionNow,
   )
+  // Claim through this same exported reducer so ledger, Career, and persistence
+  // observe exactly the same transactions as a deliberate player claim.
+  if (action.type === 'REPLACE_GAME_STATE' || action.type === 'RESET_GAME' || action.type === 'APPLY_OFFLINE_PROGRESS'
+    || action.type === 'PRESTIGE' || action.type === 'CLAIM_QUEST_STAGE' || action.type === 'CLAIM_ACHIEVEMENT_REWARD'
+    || action.type === 'CLAIM_ALL_ACHIEVEMENT_REWARDS' || action.type === 'CLAIM_DAILY_CHALLENGE') return completedState
+  if (completedState.achievements === state.achievements && completedState.quests === state.quests
+    && completedState.dailyRewards.challenges === state.dailyRewards.challenges) return completedState
+
+  let collected = completedState
+  if (completedState.quests !== state.quests) {
+    for (const quest of QUEST_DEFINITIONS) {
+      if (!isQuestUnlocked(collected, quest) || (isQuestUnlocked(state, quest) && getQuestStageStatus(state, quest).complete)) continue
+      const progress = getQuestProgressState(collected, quest)
+      const stage = quest.stages[progress.stageIndex]
+      if (!stage || progress.claimedStageIds.includes(stage.id) || !getQuestStageStatus(collected, quest).complete) continue
+      const requestId = `auto-quest:${quest.id}:${stage.id}:${quest.repeatable ? collected.quests.currentPeriod : collected.economyLedger.currentRunId}`
+      collected = gameReducer(collected, { type: 'CLAIM_QUEST_STAGE', questId: quest.id, requestId, now: actionNow })
+    }
+  }
+  const previousChallenges = new Map(state.dailyRewards.challenges.map((entry) => [entry.id, entry]))
+  for (const challenge of completedState.dailyRewards.challenges) {
+    const previous = previousChallenges.get(challenge.id)
+    if (!previous || previous.isClaimed || previous.progress >= previous.target || challenge.progress < challenge.target
+      || challenge.isClaimed || challenge.reward.caseDiscountPercent) continue
+    collected = gameReducer(collected, { type: 'CLAIM_DAILY_CHALLENGE', challengeId: challenge.id, now: actionNow })
+  }
+  return completedState.lastError ? { ...collected, lastError: completedState.lastError } : collected
 }
 

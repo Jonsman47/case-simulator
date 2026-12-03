@@ -149,7 +149,7 @@ function getNavigationIndex(pathname: string, items: NavigationItem[]) {
 }
 
 export function AppLayout() {
-  const { cloud, state } = useGame()
+  const { cloud, dispatch, state } = useGame()
   const location = useLocation()
   const navigate = useNavigate()
   const touchStartRef = useRef<{ x: number; y: number } | undefined>(undefined)
@@ -210,7 +210,7 @@ export function AppLayout() {
       >
       <div className="mx-auto flex min-h-screen min-w-0 w-full max-w-[124rem] flex-col px-2 py-1.5 sm:px-2.5 sm:py-1.5 lg:px-2.5">
         <StatusHeader />
-        <TopNav isAdminUser={isAdminUser} state={state} />
+        <TopNav dispatch={dispatch} isAdminUser={isAdminUser} state={state} />
         {location.pathname === '/' ? null : <MarketEventBanner />}
         <main
           className="app-content flex min-w-0 w-full flex-1 py-1.5 sm:py-2"

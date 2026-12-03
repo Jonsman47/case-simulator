@@ -1,6 +1,7 @@
 import type { GameUiEvent } from '../data/gameState'
 
 export type ToastPriority = 'critical' | 'important' | 'routine'
+export type VisibleToast = GameUiEvent & { aggregateEventIds?: string[]; aggregateCount?: number }
 
 const criticalTypes = new Set<GameUiEvent['type']>([
   'case_opening_failed', 'item_sale_failed', 'trade_up_failed',
@@ -8,15 +9,13 @@ const criticalTypes = new Set<GameUiEvent['type']>([
 
 const importantTypes = new Set<GameUiEvent['type']>([
   'achievement_unlocked', 'collection_reward_unlocked', 'game_event_started',
-  'achievement_reward_claimed', 'daily_reward_claimed', 'daily_challenge_claimed', 'quest_stage_ready',
-  'quest_reward_claimed',
+  'achievement_reward_claimed', 'daily_reward_claimed', 'quest_reward_claimed',
 ])
 
 const toastTypes = new Set<GameUiEvent['type']>([
   ...criticalTypes, ...importantTypes,
   'item_sold', 'items_sold', 'items_auto_sold', 'game_event_ended',
-  'daily_challenge_rerolled', 'minigame_completed', 'npc_item_delivered',
-  'drop_revealed', 'trade_up_completed',
+  'npc_item_delivered', 'trade_up_completed',
 ])
 
 export function isToastEvent(event: GameUiEvent) {
@@ -43,8 +42,17 @@ export function selectVisibleToasts(events: GameUiEvent[], blocked: boolean) {
     unique.add(key)
     return true
   })
-  const critical = candidates.filter((event) => getToastPriority(event) === 'critical')
+  const grouped = candidates.reduce<VisibleToast[]>((result, event) => {
+    if (event.type !== 'quest_reward_claimed') { result.push(event); return result }
+    const sameBatch = result.find((entry) => entry.type === 'quest_reward_claimed' && entry.createdAt === event.createdAt)
+    if (sameBatch) {
+      sameBatch.aggregateEventIds = [...(sameBatch.aggregateEventIds ?? [sameBatch.id]), event.id]
+      sameBatch.aggregateCount = sameBatch.aggregateEventIds.length
+    } else result.push({ ...event })
+    return result
+  }, [])
+  const critical = grouped.filter((event) => getToastPriority(event) === 'critical')
   if (blocked) return critical
-  const noncritical = candidates.filter((event) => getToastPriority(event) !== 'critical')
+  const noncritical = grouped.filter((event) => getToastPriority(event) !== 'critical')
   return [...critical, ...noncritical.slice(0, 3)]
 }

@@ -115,6 +115,7 @@ function getDropJournalNotifications(state: GameState): GameNotification[] {
 }
 
 export function getGameNotifications(state: GameState) {
+  const dismissed = new Set(state.ui.notifications.dismissedNotificationIds ?? [])
   return [
     ...getAchievementNotifications(state),
     ...getQuestNotifications(state),
@@ -123,7 +124,7 @@ export function getGameNotifications(state: GameState) {
     ...getPrestigeNotifications(state),
     ...getCareerNotifications(state),
     ...getDropJournalNotifications(state),
-  ]
+  ].filter((notification) => notification.kind === 'action' || notification.kind === 'claimable' || !dismissed.has(notification.id))
 }
 
 export function getNotificationsForPath(state: GameState, path: string) {

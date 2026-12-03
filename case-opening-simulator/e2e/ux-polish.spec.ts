@@ -37,7 +37,7 @@ test('opening feedback stays behind the reveal and individual toasts preserve re
   await page.getByRole('link', { name: 'Inventory', exact: true }).click()
   await expect(page.locator('[data-recent-acquisition="true"]').first()).toBeVisible()
   await page.goto('/progress?tab=achievements')
-  const claimAll = page.getByRole('button', { name: /Claim All/ })
+  const claimAll = page.getByRole('button', { name: /Collect Available Rewards/ })
   await expect(claimAll).toBeVisible()
   const beforeClaim = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state, saveKey)
   await claimAll.click()

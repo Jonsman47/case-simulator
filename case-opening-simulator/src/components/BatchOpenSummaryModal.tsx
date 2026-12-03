@@ -7,7 +7,7 @@ import { formatCurrency } from '../utils/format'
 import { getRarityLabel, getSkinRarityLabel, getWearLabel } from '../utils/itemLabels'
 import { AssetImage } from './AssetImage'
 import { PatternBadge } from './PatternInfo'
-import { isSpecialPattern } from '../utils/skinPatterns'
+import { isPremiumRevealDrop } from '../utils/openingAnimation'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 const ItemDetailModal = lazy(() => import('./ItemDetailModal').then((module) => ({ default: module.ItemDetailModal })))
 
@@ -44,12 +44,7 @@ const rarityOrder = [
 ]
 
 function isExcitingDrop(item: SkinInstance) {
-  return (
-    item.rarity === Rarity.Covert ||
-    item.rarity === Rarity.SpecialItem ||
-    item.rarity === Rarity.Contraband
-    || isSpecialPattern(item)
-  )
+  return isPremiumRevealDrop(item)
 }
 
 function groupItemsByRarity(items: SkinInstance[]) {
@@ -189,9 +184,9 @@ export function BatchOpenSummaryModal({
         {saleReport ? <p className="mt-3 border border-cs-green p-3 text-sm" role="status">{saleReport}</p> : null}
 
         {excitingDrops.length > 0 ? (
-          <div className="mt-4 flex items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 text-sm text-cs-muted">
+          <div className="mt-4 flex items-start gap-2 border border-cs-border bg-cs-panel px-3 py-2 text-sm text-cs-muted">
             <Zap size={16} />
-            <span>{excitingDrops.length} premium reveal{excitingDrops.length === 1 ? '' : 's'}</span>
+            <div><p>{excitingDrops.length} Rare Drop Highlight{excitingDrops.length === 1 ? '' : 's'}</p><p className="text-xs">A rare item from this opening received a special reveal animation.</p></div>
           </div>
         ) : null}
 

@@ -31,7 +31,7 @@ import {
 import { calculateCaseStats, type CaseRarityStat } from '../utils/caseStats'
 import { formatCurrency } from '../utils/format'
 import { getRarityLabel, getSkinRarityLabel } from '../utils/itemLabels'
-import { getCareerMultiOpenBatch } from '../career/careerUpgrades'
+import { getCareerMultiOpenBatch, getCareerUpgradeLevel } from '../career/careerUpgrades'
 
 const skinsById = new Map(SKIN_DEFINITIONS.map((skin) => [skin.id, skin]))
 
@@ -416,6 +416,7 @@ function CaseDetailPanel({
   const [pendingLicenseOpen, setPendingLicenseOpen] = useState<
     { options: CaseOpenOptions; quantity: number } | undefined
   >()
+  const [awaitingLicense, setAwaitingLicense] = useState<{ options: CaseOpenOptions; quantity: number }>()
   const caseStats = useMemo(
     () => calculateCaseStats(caseDef, state.marketValues, SKIN_DEFINITIONS),
     [caseDef, state.marketValues],
@@ -423,6 +424,7 @@ function CaseDetailPanel({
   const needsLicense = !canOpen && requiresCaseLicense(caseDef)
   const licenseCost = getCaseLicenseCost(caseDef)
   const canAffordLicense = state.money >= licenseCost
+  const showLicenseSuccess = Boolean(awaitingLicense && canOpen)
 
   function handleOpenFromControls(quantity: number, options: CaseOpenOptions) {
     if (needsLicense) {
@@ -438,6 +440,7 @@ function CaseDetailPanel({
       return
     }
 
+    setAwaitingLicense(pendingLicenseOpen ?? { quantity: 1, options: { skipAnimations: false } })
     onPurchaseLicense(caseDef.id)
     setPendingLicenseOpen(undefined)
   }
@@ -521,7 +524,7 @@ function CaseDetailPanel({
             <button
               className="inline-flex min-h-11 items-center justify-center gap-2 border border-cs-amber px-3 py-2 text-sm font-semibold text-cs-amber transition-colors hover:bg-cs-amber/10 disabled:cursor-not-allowed disabled:border-cs-border disabled:text-cs-muted disabled:opacity-60"
               disabled={!canAffordLicense}
-              onClick={() => onPurchaseLicense(caseDef.id)}
+              onClick={() => setPendingLicenseOpen({ quantity: 1, options: { skipAnimations: false } })}
               title={!canAffordLicense ? `Need ${formatCurrency(licenseCost)}` : undefined}
               type="button"
             >
@@ -537,6 +540,7 @@ function CaseDetailPanel({
           canOpen={canOpen}
           caseDef={caseDef}
           maxQuantity={getCareerMultiOpenBatch(state.careerUpgrades)}
+          quickOpeningLevel={getCareerUpgradeLevel(state.careerUpgrades, 'case-opening.presentation-drive')}
           money={state.money}
           openingCredits={state.dailyRewards.openingCredits}
           onOpen={handleOpenFromControls}
@@ -648,12 +652,14 @@ function CaseDetailPanel({
 
       {pendingLicenseOpen ? (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/70 p-0 sm:p-4">
-          <div className="min-h-dvh w-full max-w-none overflow-y-auto border border-cs-amber bg-cs-panel p-5 shadow-glow sm:min-h-0 sm:max-h-[calc(100dvh-2rem)] sm:max-w-md">
+          <div aria-label={`Unlock ${caseDef.name}`} className="min-h-dvh w-full max-w-none overflow-y-auto border border-cs-amber bg-cs-panel p-5 shadow-glow sm:min-h-0 sm:max-h-[calc(100dvh-2rem)] sm:max-w-md" role="dialog">
             <p className="font-mono text-[10px] uppercase text-cs-amber">License Required</p>
-            <h4 className="mt-2 text-xl font-semibold text-cs-text">Buy {caseDef.name} license?</h4>
+            <h4 className="mt-2 text-xl font-semibold text-cs-text">Unlock {caseDef.name}</h4>
             <p className="mt-3 text-sm text-cs-muted">
-              Opening {pendingLicenseOpen.quantity} requires a one-time license for {formatCurrency(licenseCost)}.
+              Buy this license to unlock {caseDef.name}. You'll still pay for each case opening.
             </p>
+            <dl className="mt-3 space-y-1 text-sm text-cs-text"><div className="flex justify-between gap-3"><dt>License Price:</dt><dd>{formatCurrency(licenseCost)}</dd></div><div className="flex justify-between gap-3"><dt>Cash After Purchase:</dt><dd>{formatCurrency(Math.max(0, state.money - licenseCost))}</dd></div><div className="flex justify-between gap-3"><dt>Opening Cost:</dt><dd>{formatCurrency(caseDef.cost)}</dd></div></dl>
+            <p className="mt-2 text-xs text-cs-muted">Case licenses reset after Prestige.</p>
             {!canAffordLicense ? (
               <p className="mt-3 border border-rarity-covert bg-rarity-covert/10 px-3 py-2 text-sm text-rarity-covert">
                 You need {formatCurrency(licenseCost)} to unlock this case.
@@ -665,7 +671,7 @@ function CaseDetailPanel({
                 onClick={() => setPendingLicenseOpen(undefined)}
                 type="button"
               >
-                Cancel
+                Not Now
               </button>
               <button
                 className="min-h-11 border border-cs-amber bg-cs-amber/10 px-3 py-2 text-sm font-semibold text-cs-amber transition-colors hover:bg-cs-amber/20 disabled:cursor-not-allowed disabled:border-cs-border disabled:bg-transparent disabled:text-cs-muted disabled:opacity-60"
@@ -679,6 +685,14 @@ function CaseDetailPanel({
           </div>
         </div>
       ) : null}
+      {showLicenseSuccess ? <div aria-label="New Case Unlocked" className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-3" role="dialog">
+        <div className="w-full max-w-md border border-rarity-special bg-cs-panel p-5 text-center shadow-glow">
+          <AssetImage alt={caseDef.name} className="mx-auto h-32 w-32 object-contain motion-safe:animate-[pulse_1s_ease-in-out_1]" src={caseDef.image} />
+          <h4 className="mt-3 text-xl font-semibold text-rarity-special">New Case Unlocked!</h4>
+          <p className="mt-2 text-sm text-cs-text">You can now open {caseDef.name}.</p>
+          <div className="mt-5 grid gap-2 sm:grid-cols-2"><button className="min-h-11 border border-rarity-special px-3 text-rarity-special" onClick={() => { setAwaitingLicense(undefined); if (awaitingLicense) onOpen(awaitingLicense.quantity, awaitingLicense.options) }} type="button">Open This Case</button><button className="min-h-11 border border-cs-border px-3 text-cs-text" onClick={() => setAwaitingLicense(undefined)} type="button">Explore Cases</button></div>
+        </div>
+      </div> : null}
     </aside>
   )
 }

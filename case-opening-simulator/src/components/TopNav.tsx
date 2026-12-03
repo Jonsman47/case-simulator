@@ -1,13 +1,13 @@
 import { ChevronDown, LockKeyhole, Menu, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type Dispatch } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   flattenNavigationItems,
   getPrimaryNavigationItems,
   type NavigationItem,
 } from '../data/navigation'
-import { defaultGameState, type GameState } from '../data/gameState'
-import { getGameNotifications, type GameNotification, type NotificationKind } from '../notifications/notificationSelectors'
+import { defaultGameState, type GameAction, type GameState } from '../data/gameState'
+import { getGameNotifications, getPrestigeNotificationKey, type GameNotification, type NotificationKind } from '../notifications/notificationSelectors'
 import { NotificationBadge } from './NotificationBadge'
 import { getFeatureProgress } from '../progression/featureUnlocks'
 
@@ -116,11 +116,21 @@ function DesktopNavGroup({
   )
 }
 
-export function TopNav({ isAdminUser = false, state = defaultGameState }: { isAdminUser?: boolean; state?: GameState }) {
+export function TopNav({ isAdminUser = false, state = defaultGameState, dispatch }: { isAdminUser?: boolean; state?: GameState; dispatch?: Dispatch<GameAction> }) {
   const location = useLocation()
   const primaryItems = useMemo(() => getPrimaryNavigationItems(isAdminUser), [isAdminUser])
   const flatItems = useMemo(() => flattenNavigationItems(primaryItems), [primaryItems])
   const notifications = useMemo(() => getGameNotifications(state), [state])
+  const dismissible = notifications.filter((entry) => entry.kind === 'new' || entry.kind === 'acknowledgement')
+  const dismissAll = () => {
+    if (!dispatch || dismissible.length === 0) return
+    dispatch({ type: 'UPDATE_NOTIFICATION_STATE', notifications: {
+      acknowledgedPrestigeKey: getPrestigeNotificationKey(state) ?? state.ui.notifications.acknowledgedPrestigeKey,
+      acknowledgedUpgradeIds: [...new Set([...state.ui.notifications.acknowledgedUpgradeIds, ...dismissible.filter((entry) => entry.id.startsWith('upgrade:')).map((entry) => entry.id.slice(8))])],
+      readDropJournalEntryIds: [...new Set([...state.ui.notifications.readDropJournalEntryIds, ...dismissible.filter((entry) => entry.id.startsWith('journal:')).map((entry) => entry.id.slice(8))])].slice(-160),
+      dismissedNotificationIds: [...new Set([...(state.ui.notifications.dismissedNotificationIds ?? []), ...dismissible.map((entry) => entry.id)])].slice(-512),
+    } })
+  }
   const [drawerState, setDrawerState] = useState({
     isOpen: false,
     locationKey: '',
@@ -216,6 +226,14 @@ export function TopNav({ isAdminUser = false, state = defaultGameState }: { isAd
           <div className="ml-auto flex min-w-0 flex-wrap gap-1.5">{rightDesktopLinks}</div>
         </div>
       </nav>
+
+      {dispatch ? <details className="relative z-40 border-b border-cs-border bg-cs-panel px-3 py-1 text-sm text-cs-text">
+        <summary className="w-fit cursor-pointer font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special">Notifications ({notifications.length})</summary>
+        <div className="absolute left-2 right-2 top-full z-50 max-h-[60dvh] overflow-y-auto border border-cs-border bg-cs-surface p-3 shadow-xl sm:left-auto sm:w-[min(26rem,calc(100vw-1rem))]">
+          <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Notifications</h2><button className="min-h-10 border border-cs-border px-3 disabled:opacity-50" disabled={dismissible.length === 0} onClick={dismissAll} type="button">Dismiss All</button></div>
+          {notifications.length === 0 ? <div className="mt-3"><p className="font-semibold">You're All Caught Up</p><p className="text-cs-muted">No new notifications right now.</p></div> : <ul className="mt-2 space-y-1">{notifications.slice(0, 30).map((notification) => <li key={notification.id}><NavLink className="block border border-cs-border p-2 hover:border-rarity-special focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special" to={notification.path}>{notification.label}<span className="ml-2 text-xs text-rarity-special">View Details</span>{notification.kind === 'action' || notification.kind === 'claimable' ? <span className="block text-xs text-cs-muted">This notification stays until its action is complete.</span> : null}</NavLink></li>)}</ul>}
+        </div>
+      </details> : null}
 
       <div className="border-b border-cs-border bg-cs-panel p-2 lg:hidden">
         <button

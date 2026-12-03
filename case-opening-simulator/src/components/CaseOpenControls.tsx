@@ -1,5 +1,5 @@
 import { Lock, PackageOpen, Ticket } from 'lucide-react'
-import { memo, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import type { CaseDefinition } from '../data/models'
 import { useSessionStorageState } from '../hooks/useSessionStorageState'
 import { formatCurrency } from '../utils/format'
@@ -20,6 +20,7 @@ export interface CaseOpenControlsProps {
   openingCredits?: number
   onOpen: (quantity: number, options: CaseOpenOptions) => void
   requiresLicense?: boolean
+  quickOpeningLevel?: number
 }
 
 export const CaseOpenControls = memo(function CaseOpenControls({
@@ -30,8 +31,22 @@ export const CaseOpenControls = memo(function CaseOpenControls({
   openingCredits = 0,
   onOpen,
   requiresLicense = false,
+  quickOpeningLevel = 0,
 }: CaseOpenControlsProps) {
-  const [skipAnimations, setSkipAnimations] = useState(false)
+  const [skipAnimations, setSkipAnimations] = useState(() => {
+    try {
+      if (quickOpeningLevel >= 2) return window.localStorage.getItem('cases:quick-opening-skip') === 'true'
+      if (quickOpeningLevel >= 1) return window.sessionStorage.getItem('cases:quick-opening-skip') === 'true'
+    } catch { /* Preference storage is optional. */ }
+    return false
+  })
+  useEffect(() => {
+    if (quickOpeningLevel < 1) return
+    try {
+      window.sessionStorage.setItem('cases:quick-opening-skip', String(skipAnimations))
+      if (quickOpeningLevel >= 2) window.localStorage.setItem('cases:quick-opening-skip', String(skipAnimations))
+    } catch { /* Preference storage is optional. */ }
+  }, [quickOpeningLevel, skipAnimations])
   const [lastQuantity, setLastQuantity] = useSessionStorageState('cases:last-quantity', 1)
   let affordableCount = Math.min(1_000_000, Math.floor((money + openingCredits) / caseDef.cost))
   while (
@@ -70,7 +85,7 @@ export const CaseOpenControls = memo(function CaseOpenControls({
               className={`inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-2 whitespace-nowrap border px-3 py-2 text-sm font-semibold transition hover:-translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special active:translate-y-0 disabled:cursor-not-allowed disabled:border-cs-border disabled:bg-transparent disabled:text-cs-muted disabled:opacity-60 disabled:hover:translate-y-0 ${effectiveLastQuantity === quantity ? 'border-rarity-special bg-rarity-special/25 text-rarity-special shadow-glow' : 'border-rarity-special bg-rarity-special/10 text-rarity-special hover:bg-rarity-special/20'}`}
               disabled={disabled}
               key={quantity}
-              onClick={() => { setLastQuantity(quantity); onOpen(quantity, { skipAnimations: quantity >= 10 && skipAnimations }) }}
+              onClick={() => { setLastQuantity(quantity); onOpen(quantity, { skipAnimations: skipAnimations && (quantity >= 10 || quickOpeningLevel >= 3) }) }}
               title={
                 quote.creditUsed > 0
                   ? `${formatCurrency(quote.cashCost)} cash + ${formatCurrency(quote.creditUsed)} Case Opening Funds`
@@ -97,6 +112,7 @@ export const CaseOpenControls = memo(function CaseOpenControls({
           />
           Skip Animations
         </label>
+        {quickOpeningLevel > 0 ? <p className="text-xs text-cs-muted">Quick Opening: {quickOpeningLevel >= 3 ? 'Skip small-batch reveals too.' : quickOpeningLevel >= 2 ? 'Reveal preference saved for future visits.' : 'Reveal preference remembered this session.'}</p> : null}
         <p className="font-mono text-[10px] uppercase text-rarity-special">Repeat preference: Open {effectiveLastQuantity}</p>
         {requiresLicense ? (
           <p className="border border-cs-border bg-cs-surface px-3 py-2 text-sm text-cs-muted">

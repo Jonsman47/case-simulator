@@ -52,6 +52,7 @@ const miningImages: Record<MiningResource, string> = {
 
 const warehouseLanes = ['red', 'blue', 'green', 'yellow'] as const
 type WarehouseLane = (typeof warehouseLanes)[number]
+const warehouseSymbols: Record<WarehouseLane, string> = { red: '●', blue: '■', green: '▲', yellow: '◆' }
 
 const crateImages: Record<WarehouseLane, string> = {
   blue: workAsset('crate-blue.png'),
@@ -103,6 +104,7 @@ export function DiamondMinerJob() {
   const [performance, setPerformance] = useState(0)
   const completedRef = useRef(false)
   const reward = useRewardPreview('diamondMiner', performance)
+  const currentEarnings = useRewardPreview('diamondMiner', calculateMiningPerformance(resources, deepestRow))
 
   const complete = useCallback((score: number) => {
     if (completedRef.current) return
@@ -150,7 +152,7 @@ export function DiamondMinerJob() {
   return (
     <section data-testid="diamondMiner-game">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="font-mono text-[10px] uppercase text-rarity-special">Depth strategy · 20 minute cooldown</p><h3 className="mt-1 text-xl font-semibold text-cs-text">Diamond Miner</h3><p className="mt-1 max-w-2xl text-sm text-cs-muted">Click a reachable block to mine it, then dig through it to reach deeper blocks. Hard rocks need more hits. Find valuable ores and diamonds in 18 swings; cash out after your first find, or use every swing. More valuable finds and greater depth improve your reward.</p></div>
+        <div><p className="font-mono text-[10px] uppercase text-rarity-special">Depth strategy · 20 minute cooldown</p><h3 className="mt-1 text-xl font-semibold text-cs-text">Diamond Miner</h3><p className="mt-1 max-w-2xl text-sm text-cs-muted">Dig through the mine and collect valuable materials before your swings run out. Break nearby blocks to explore the mine. You can dig downward or sideways to reach new areas. Plan your route — every swing counts.</p></div>
         <img alt="Pixel pickaxe" className="h-12 w-12 object-contain [image-rendering:pixelated]" src={workAsset('pickaxe.png')} />
       </div>
       {status === 'idle' ? <StartJob icon={<Play size={16} />} onStart={start}>Start mining</StartJob> : null}
@@ -159,23 +161,23 @@ export function DiamondMinerJob() {
           <div className="grid grid-cols-6 gap-1 border border-cs-border bg-[#090d14] p-2" aria-label="Mining grid">
             {blocks.map((block) => {
               const mined = minedIds.has(block.id)
-              const accessible = canMineBlock(block, minedIds)
+                const accessible = !mined && canMineBlock(block, minedIds)
               const damage = hits[block.id] ?? 0
-              return <button aria-label={`${block.resource} block at depth ${block.row + 1}`} className={`relative aspect-square min-w-0 border p-1 transition ${mined ? 'border-cs-green/30 bg-cs-green/5 opacity-20' : accessible ? 'border-cs-border bg-cs-panel hover:-translate-y-0.5 hover:border-rarity-special' : 'cursor-not-allowed border-cs-border/40 bg-black/25 opacity-35'}`} disabled={status !== 'running' || mined || !accessible} key={block.id} onClick={() => mine(block.id)} type="button">
+              return <button aria-label={`${block.resource} block at depth ${block.row + 1}${accessible ? ', reachable' : ', out of reach'}`} className={`relative aspect-square min-w-0 border p-1 transition ${mined ? 'border-cs-green/30 bg-cs-green/5 opacity-20' : accessible ? 'border-rarity-special bg-cs-panel ring-1 ring-rarity-special/40 hover:-translate-y-0.5' : 'cursor-not-allowed border-cs-border/40 bg-black/25 opacity-35'}`} disabled={status !== 'running' || mined || !accessible} key={block.id} onClick={() => mine(block.id)} title={!mined && !accessible ? 'That block is out of reach.' : undefined} type="button">
                 <img alt="" className="h-full w-full object-contain [image-rendering:pixelated]" src={miningImages[block.resource]} />
                 {!mined && damage > 0 ? <span className="absolute inset-x-1 bottom-1 h-1 bg-black/50"><i className="block h-full bg-rarity-special" style={{ width: `${damage / block.hardness * 100}%` }} /></span> : null}
               </button>
             })}
           </div>
           <aside className="grid content-start gap-2">
-            <div className="border border-cs-border bg-cs-panel p-3"><p className="font-mono text-[10px] uppercase text-cs-muted">Swings remaining</p><p className="mt-1 font-mono text-2xl font-bold text-rarity-special">{actions}</p><p className="mt-1 text-xs text-cs-muted">Harder blocks need more hits.</p></div>
+            <div className="border border-cs-border bg-cs-panel p-3"><p className="font-mono text-[10px] uppercase text-cs-muted">Swings Left: {actions}</p><p className="mt-1 font-mono text-sm font-bold text-rarity-special">Current Earnings: {formatCurrency(currentEarnings)}</p></div>
             <div className="grid grid-cols-2 gap-2">{(['coal', 'iron', 'gold', 'diamond'] as const).map((resource) => <div className="flex items-center gap-2 border border-cs-border bg-cs-panel p-2" key={resource}><img alt="" className="h-7 w-7 [image-rendering:pixelated]" src={miningImages[resource]} /><span className="font-mono text-xs uppercase text-cs-text">{resources[resource] ?? 0}</span></div>)}</div>
             <p className="font-mono text-xs uppercase text-cs-muted">Depth {deepestRow + 1}/7</p>
             {status === 'running' && minedIds.size > 0 ? <button className="min-h-10 border border-cs-border px-3 text-sm text-cs-text" onClick={() => complete(calculateMiningPerformance(resources, deepestRow))} type="button">Cash out safely</button> : null}
           </aside>
         </div>
       ) : null}
-      {status === 'finished' ? <ResultBanner performance={performance} reward={reward} /> : null}
+      {status === 'finished' ? <div className="mt-3 border border-cs-green bg-cs-green/10 p-3 text-cs-green" role="status"><p className="font-semibold">Mining Complete</p><p>You earned {formatCurrency(reward)}.</p></div> : null}
     </section>
   )
 }
@@ -304,6 +306,7 @@ export function WarehouseRushJob() {
   const [mistakes, setMistakes] = useState(0)
   const [feedback, setFeedback] = useState('')
   const [performance, setPerformance] = useState(0)
+  const [timeLeft, setTimeLeft] = useState(1.8)
   const [drag, setDrag] = useState<{ pointerId: number; x: number; y: number }>()
   const completedRef = useRef(false)
   const settledIndexRef = useRef(-1)
@@ -311,6 +314,7 @@ export function WarehouseRushJob() {
   const boxRef = useRef<HTMLImageElement>(null)
   const dragImageRef = useRef<HTMLImageElement>(null)
   const reward = useRewardPreview('warehouseRush', performance)
+  const currentEarnings = useRewardPreview('warehouseRush', calculateWarehousePerformance(correct, mistakes, 10))
   const current = items[index]
 
   const complete = useCallback((nextCorrect: number, nextMistakes: number) => {
@@ -335,7 +339,7 @@ export function WarehouseRushJob() {
     const matched = lane === current
     const nextCorrect = correct + (matched ? 1 : 0)
     const nextMistakes = mistakes + (matched ? 0 : 1)
-    setCorrect(nextCorrect); setMistakes(nextMistakes); setFeedback(matched ? 'Correct lane' : lane ? 'Wrong dock' : 'Package missed')
+    setCorrect(nextCorrect); setMistakes(nextMistakes); setFeedback(matched ? 'Correct!' : lane ? 'Wrong Bin — Try the Matching Symbol' : 'Package missed')
     if (index + 1 >= items.length) complete(nextCorrect, nextMistakes)
     else setIndex((value) => value + 1)
   }, [clearDrag, complete, correct, current, index, items.length, mistakes, status])
@@ -345,13 +349,16 @@ export function WarehouseRushJob() {
     let remaining = Math.max(850, 1_750 - index * 75)
     let deadline = 0
     let timeout: number | undefined
+    let ticker: number | undefined
     const arm = () => {
       if (document.hidden) return
       deadline = Date.now() + remaining
       timeout = window.setTimeout(() => settle(undefined), remaining)
+      ticker = window.setInterval(() => setTimeLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 100) / 10)), 100)
     }
     const onVisibilityChange = () => {
       window.clearTimeout(timeout)
+      window.clearInterval(ticker)
       if (document.hidden) {
         remaining = Math.max(0, deadline - Date.now())
         clearDrag()
@@ -359,7 +366,7 @@ export function WarehouseRushJob() {
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
     arm()
-    return () => { window.clearTimeout(timeout); document.removeEventListener('visibilitychange', onVisibilityChange) }
+    return () => { window.clearTimeout(timeout); window.clearInterval(ticker); document.removeEventListener('visibilitychange', onVisibilityChange) }
   }, [clearDrag, current, index, settle, status])
 
   useEffect(() => {
@@ -404,13 +411,13 @@ export function WarehouseRushJob() {
     clearDrag()
     if (cancelled) setFeedback('Drag cancelled. Try again.')
     else if (lane) settle(lane)
-    else setFeedback('Drop a box on a colored bin.')
+    else setFeedback('Drag it into the bin with the same symbol.')
   }
 
   return (
     <section data-testid="warehouseRush-game">
-      <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase text-rarity-special">Timed sorting · 18 minute cooldown</p><h3 className="mt-1 text-xl font-semibold text-cs-text">Warehouse Rush</h3><p className="mt-1 text-sm text-cs-muted">Drag each moving box into the matching color bin, tap a bin, or press its number (1–4). Correct bins score points; wrong bins and boxes that reach the end count as mistakes. The round starts with your first action and ends after ten boxes.</p></div><Warehouse className="text-rarity-special" size={28} /></div>
-      {status !== 'finished' ? <div className="mt-3 border border-cs-border bg-[#0a0f16] p-3"><div className="flex items-center justify-between font-mono text-xs uppercase text-cs-muted"><span>Package {Math.min(index + 1, 10)}/10</span><span>{correct} correct · {mistakes} missed</span></div><div className="relative mt-3 flex h-28 items-center justify-center overflow-hidden border border-cs-border bg-cs-panel work-conveyor"><div className="absolute inset-x-0 bottom-0 h-7 bg-repeat-x [image-rendering:pixelated]" style={{ backgroundImage: `url(${workAsset('conveyor-horizontal.png')})`, backgroundSize: '32px 32px' }} />{current ? <img alt={`${current} package`} className={`relative z-10 h-20 w-20 cursor-grab touch-none select-none object-contain [image-rendering:pixelated] ${status === 'running' && !drag ? 'work-package-arrival' : ''} ${drag ? 'opacity-35' : ''}`} draggable={false} key={index} onPointerCancel={(event) => pointerEnd(event, true)} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} ref={boxRef} src={crateImages[current]} /> : null}</div><p aria-live="polite" className="mt-2 min-h-5 text-center text-xs font-semibold text-cs-green">{feedback || (status === 'idle' ? 'Pick up the box or choose a bin to begin.' : 'Sort the next box.')}</p><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">{warehouseLanes.map((lane, laneIndex) => <button aria-label={`Sort into ${lane} dock`} className={`flex min-h-20 min-w-0 items-center justify-center gap-2 border bg-cs-panel px-2 text-xs font-semibold uppercase text-cs-text transition ${drag ? 'border-rarity-special bg-rarity-special/10' : 'border-cs-border hover:border-rarity-special'}`} data-warehouse-lane={lane} key={lane} onClick={() => { if (!dragRef.current) settle(lane) }} type="button"><span className="font-mono text-rarity-special">{laneIndex + 1}</span><img alt="" className="h-10 w-10 object-contain [image-rendering:pixelated]" src={dockImages[lane]} /><span className="truncate">{lane}</span></button>)}</div></div> : null}
+      <div className="flex items-start justify-between gap-3"><div><p className="font-mono text-[10px] uppercase text-rarity-special">Timed sorting · 18 minute cooldown</p><h3 className="mt-1 text-xl font-semibold text-cs-text">Warehouse Rush</h3><p className="mt-1 text-sm text-cs-muted">Sort each box into the matching bin before time runs out. Check the symbol on the box. Drag it into the bin with the same symbol. You can also use the keyboard controls shown on screen.</p></div><Warehouse className="text-rarity-special" size={28} /></div>
+      {status !== 'finished' ? <div className="mt-3 border border-cs-border bg-[#0a0f16] p-3"><div className="flex items-center justify-between font-mono text-xs uppercase text-cs-muted"><span>Package {Math.min(index + 1, 10)}/10</span><span>{correct} correct · {mistakes} missed</span></div><div className="mt-1 flex flex-wrap justify-between gap-2 font-mono text-[10px] uppercase text-cs-muted"><span>Time Left: {timeLeft.toFixed(1)}s</span><span>Boxes Sorted: {correct}</span><span>Current Earnings: {formatCurrency(currentEarnings)}</span></div><div className="relative mt-3 flex h-28 items-center justify-center overflow-hidden border border-cs-border bg-cs-panel work-conveyor"><div className="absolute inset-x-0 bottom-0 h-7 bg-repeat-x [image-rendering:pixelated]" style={{ backgroundImage: `url(${workAsset('conveyor-horizontal.png')})`, backgroundSize: '32px 32px' }} />{current ? <span className="relative z-10 inline-grid place-items-center"><span aria-hidden="true" className="pointer-events-none absolute z-20 border border-white bg-black/85 px-2 py-1 text-2xl font-bold text-white">{warehouseSymbols[current]}</span><img alt={`${warehouseSymbols[current]} ${current} package`} className={`relative z-10 h-20 w-20 cursor-grab touch-none select-none object-contain [image-rendering:pixelated] ${status === 'running' && !drag ? 'work-package-arrival' : ''} ${drag ? 'opacity-35' : ''}`} draggable={false} key={index} onPointerCancel={(event) => pointerEnd(event, true)} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} ref={boxRef} src={crateImages[current]} /></span> : null}</div><p aria-live="polite" className="mt-2 min-h-5 text-center text-xs font-semibold text-cs-green">{feedback || (status === 'idle' ? 'Pick up the box or choose a bin to begin.' : 'Sort the next box.')}</p><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">{warehouseLanes.map((lane, laneIndex) => <button aria-label={`Sort into ${warehouseSymbols[lane]} ${lane} dock`} className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-0.5 border bg-cs-panel px-1 py-1 text-xs font-semibold uppercase text-cs-text transition ${drag && current === lane ? 'border-rarity-special bg-rarity-special/10' : 'border-cs-border hover:border-rarity-special'}`} data-warehouse-lane={lane} key={lane} onClick={() => { if (!dragRef.current) settle(lane) }} type="button"><span className="font-mono text-rarity-special">{laneIndex + 1}</span><img alt="" className="h-8 w-8 object-contain [image-rendering:pixelated]" src={dockImages[lane]} /><span aria-hidden="true" className="text-xl font-bold text-cs-text">{warehouseSymbols[lane]}</span><span className="break-words text-center">{lane}</span></button>)}</div></div> : null}
       {drag && current ? <img alt="" aria-hidden="true" className="pointer-events-none fixed z-[100] h-20 w-20 -translate-x-1/2 -translate-y-1/2 object-contain opacity-90 drop-shadow-xl [image-rendering:pixelated]" ref={dragImageRef} src={crateImages[current]} style={{ left: drag.x, top: drag.y }} /> : null}
       {status === 'finished' ? <ResultBanner performance={performance} reward={reward} /> : null}
     </section>

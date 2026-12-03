@@ -1,4 +1,4 @@
-export const memoryRoundLengths = [3, 5, 7] as const
+export const memoryRoundLengths = [3, 4, 5] as const
 export const memoryPadFrequencies = [392, 523.25, 659.25, 783.99] as const
 
 export function createMemorySequence(random: () => number = Math.random): number[] {

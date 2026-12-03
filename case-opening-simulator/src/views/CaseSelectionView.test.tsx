@@ -229,7 +229,7 @@ describe('CaseSelectionView', () => {
     fireEvent.click(screen.getByRole('button', { name: /Licensed Case/i }))
     fireEvent.click(screen.getByRole('button', { name: /^Open 1$/i }))
 
-    expect(screen.getByText(/Buy Licensed Case license/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/Unlock Licensed Case/i).length).toBeGreaterThan(0)
     expect(openCase).not.toHaveBeenCalled()
 
     const buyButtons = screen.getAllByRole('button', { name: /^Buy License$/i })

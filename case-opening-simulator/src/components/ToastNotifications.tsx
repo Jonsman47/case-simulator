@@ -37,7 +37,7 @@ export function ToastNotifications() {
       if (lifetime === undefined || timers.current.has(event.id)) continue
       const timer = window.setTimeout(() => {
         timers.current.delete(event.id)
-        dispatch({ type: 'DISMISS_UI_EVENT', eventId: event.id })
+        dispatch({ type: 'DISMISS_UI_EVENTS', eventIds: event.aggregateEventIds ?? [event.id] })
       }, lifetime)
       timers.current.set(event.id, timer)
     }
@@ -115,7 +115,7 @@ export function ToastNotifications() {
                 </>
               ) : event.type === 'achievement_unlocked' ? (
                 <>
-                  <p className="font-mono text-xs uppercase text-rarity-special">Achievement</p>
+                  <p className="font-mono text-xs uppercase text-rarity-special">Achievement Unlocked</p>
                   <p className="mt-1 text-sm font-semibold text-cs-text">{event.name}</p>
                   {event.reward ? (
                     <p className="mt-1 text-sm text-cs-muted">
@@ -165,7 +165,9 @@ export function ToastNotifications() {
                     Earned <span className="font-semibold text-cs-green">{formatCurrency(event.reward)}</span>
                   </p>
                 </>
-              ) : event.type === 'quest_stage_ready' || event.type === 'quest_reward_claimed' || event.type === 'npc_item_delivered' ? (
+              ) : event.type === 'quest_reward_claimed' ? (
+                <><p className="font-mono text-xs uppercase text-rarity-classified">{event.aggregateCount ? `${event.aggregateCount} Quests Updated` : 'Quest Complete'}</p><p className="mt-1 text-sm font-semibold text-cs-text">{event.aggregateCount ? `${event.aggregateCount} rewards added.` : `You earned ${event.rewardSummary || 'a reward'}.`}</p></>
+              ) : event.type === 'quest_stage_ready' || event.type === 'npc_item_delivered' ? (
                 <>
                   <p className="font-mono text-xs uppercase text-rarity-classified">Quest update</p>
                   <p className="mt-1 text-sm font-semibold text-cs-text">{event.message}</p>
@@ -186,7 +188,7 @@ export function ToastNotifications() {
             <button
               aria-label={`Dismiss ${event.type.replaceAll('_', ' ')} notification`}
               className="grid h-8 w-8 shrink-0 place-items-center border border-cs-border text-cs-muted transition-colors hover:text-cs-text"
-              onClick={() => dispatch({ type: 'DISMISS_UI_EVENT', eventId: event.id })}
+              onClick={() => dispatch({ type: 'DISMISS_UI_EVENTS', eventIds: event.aggregateEventIds ?? [event.id] })}
               title="Dismiss"
               type="button"
             >

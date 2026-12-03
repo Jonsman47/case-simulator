@@ -26,6 +26,9 @@ describe('Work expansion mechanics', () => {
     expect(canMineBlock(first[0], new Set())).toBe(true)
     expect(canMineBlock(first[6], new Set())).toBe(false)
     expect(canMineBlock(first[6], new Set(['mine-0-0']))).toBe(true)
+    expect(canMineBlock(first[7], new Set(['mine-1-0']))).toBe(true)
+    expect(canMineBlock(first[7], new Set(['mine-1-2']))).toBe(true)
+    expect(canMineBlock(first[7], new Set(['mine-0-0']))).toBe(false)
   })
 
   it('scores mining resources and depth without exceeding the reward cap', () => {

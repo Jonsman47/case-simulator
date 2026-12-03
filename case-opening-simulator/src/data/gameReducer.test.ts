@@ -132,6 +132,30 @@ function findUiEvent<TEventType extends GameUiEvent['type']>(
   ))
 }
 
+describe('routine reward collection', () => {
+  it('collects a newly completed fixed challenge once through its claim ledger', () => {
+    const now = Date.now()
+    const challenge = makeDailyChallenge({ id: 'auto-fixed', generatedAt: now, reward: { money: 5 } })
+    const state = makeState({ money: 10, dailyRewards: { ...createDefaultDailyRewardsState(now), challenges: [challenge] } })
+    const action = { type: 'OPEN_CASE' as const, payload: { caseId: 'starter_case', now, openingEventId: 'auto-fixed-open' } }
+    const opened = gameReducer(state, action)
+    expect(opened.dailyRewards.challenges[0].isClaimed).toBe(true)
+    expect(opened.money).toBe(14.8)
+    expect(findUiEvent(opened, 'daily_challenge_claimed')).toBeDefined()
+    expect(gameReducer(opened, action)).toEqual(opened)
+  })
+
+  it('collects legacy unclaimed achievement rewards without replaying them', () => {
+    const opened = gameReducer(makeState({ money: 10 }), { type: 'OPEN_CASE', payload: { caseId: 'starter_case', openingEventId: 'legacy-reward-open', now: Date.now() } })
+    const oldClaimableCount = opened.achievements.filter((entry) => !entry.isClaimed).length
+    expect(oldClaimableCount).toBeGreaterThan(0)
+    const collected = gameReducer(opened, { type: 'COLLECT_AVAILABLE_REWARDS', now: Date.now() })
+    expect(collected.achievements.filter((entry) => !entry.isClaimed)).toHaveLength(0)
+    expect(collected.money).toBeGreaterThan(opened.money)
+    expect(gameReducer(collected, { type: 'COLLECT_AVAILABLE_REWARDS', now: Date.now() })).toEqual(collected)
+  })
+})
+
 describe('gameReducer OPEN_CASE', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -193,6 +217,7 @@ describe('gameReducer OPEN_CASE', () => {
     expect(nextState.recentDrops).toHaveLength(1)
     expect(nextState.lastOpenedItems).toHaveLength(1)
     expect(nonAchievementEventTypes(nextState)).toEqual([
+      'quest_reward_claimed',
       'case_opening_started',
       'drop_revealed',
     ])
@@ -481,6 +506,7 @@ describe('gameReducer OPEN_CASE', () => {
     expect(nextState.statistics.moneyEarned).toBe(0.03)
     expect(nextState.statistics.itemsSold).toBe(1)
     expect(nonAchievementEventTypes(nextState)).toEqual([
+      'quest_reward_claimed',
       'case_opening_started',
       'drop_revealed',
       'items_auto_sold',
@@ -551,6 +577,7 @@ describe('gameReducer OPEN_CASE', () => {
     expect(nextState.inventory).toHaveLength(1)
     expect(nextState.statistics.itemsSold).toBe(0)
     expect(nonAchievementEventTypes(nextState)).toEqual([
+      'quest_reward_claimed',
       'case_opening_started',
       'drop_revealed',
     ])
@@ -1900,7 +1927,7 @@ describe('gameReducer OPEN_CASE', () => {
 
     expect(openedState.inventory).toHaveLength(1)
     expect(openedState.money).toBe(0.13)
-    expect(openedState.dailyRewards.openingCredits).toBe(0.8)
+    expect(openedState.dailyRewards.openingCredits).toBe(2.3)
     expect(openedState.statistics.moneySpent).toBe(0)
     expect(openedState.economyLedger.recentTransactions.at(-1)).toMatchObject({ moneyDelta: 0 })
   })
@@ -1916,7 +1943,7 @@ describe('gameReducer OPEN_CASE', () => {
 
     expect(opened.inventory).toHaveLength(2)
     expect(opened.money).toBe(0.15)
-    expect(opened.dailyRewards.openingCredits).toBe(0)
+    expect(opened.dailyRewards.openingCredits).toBe(1.5)
     expect(opened.statistics.moneySpent).toBe(0.15)
     expect(gameReducer(opened, action)).toEqual(opened)
   })

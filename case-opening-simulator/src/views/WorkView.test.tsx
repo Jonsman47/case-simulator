@@ -361,7 +361,7 @@ describe('WorkView', () => {
 
     openJob('Warehouse Rush')
     expect(screen.getByText('Pick up the box or choose a bin to begin.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Sort into red dock/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Sort into ● red dock/i })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Close Warehouse Rush' }))
 
     openJob('Circuit Repair')
@@ -390,16 +390,16 @@ describe('WorkView', () => {
     }
 
     await watchSequence(3)
-    expect(screen.getByText('YOUR TURN')).toBeInTheDocument()
+    expect(screen.getByText('Your turn! Repeat the same order.')).toBeInTheDocument()
     for (let index = 0; index < 3; index += 1) fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
+
+    await act(async () => { vi.advanceTimersByTime(700) })
+    await watchSequence(4)
+    for (let index = 0; index < 4; index += 1) fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
 
     await act(async () => { vi.advanceTimersByTime(700) })
     await watchSequence(5)
     for (let index = 0; index < 5; index += 1) fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
-
-    await act(async () => { vi.advanceTimersByTime(700) })
-    await watchSequence(7)
-    for (let index = 0; index < 7; index += 1) fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
     fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
 
     expect(dispatch).toHaveBeenCalledTimes(1)

@@ -1,11 +1,12 @@
 import { ArrowUpDown, BriefcaseBusiness, Check, Crosshair, Gift, Library, Lock, Medal, PackageCheck, TrendingUp, type LucideIcon } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAchievements } from '../hooks/useAchievements'
 import { useGame } from '../hooks/useGame'
 import type { Achievement, AchievementDisplayCategory } from '../data/models'
 import { formatCurrency } from '../utils/format'
 import { getAchievementCareerXp } from '../career/careerProgress'
+import { QUEST_DEFINITIONS, getQuestProgressState, getQuestStageStatus, isQuestUnlocked } from '../quests/questSystem'
 import { GlossaryText } from '../components/GlossaryText'
 import {
   getAchievementBlockedReason,
@@ -56,17 +57,40 @@ function formatDate(timestamp: number) {
 export function Achievements() {
   const [searchParams] = useSearchParams()
   const highlightedId = searchParams.get('achievement')
-  const { state } = useGame()
+  const { dispatch, state } = useGame()
   const {
     achievements,
     categories,
     claimAchievementReward,
-    claimAllAchievementRewards,
     claimableCount,
     getProgress,
     groupedAchievements,
   } = useAchievements()
-  const [claimSummary, setClaimSummary] = useState<string>()
+  const [collectionBaseline, setCollectionBaseline] = useState<{ count: number; money: number; openingCredits: number; careerXp: number }>()
+  const [celebratingIds, setCelebratingIds] = useState<Set<string>>(() => new Set())
+  const celebrationTimers = useRef<number[]>([])
+  useEffect(() => () => celebrationTimers.current.forEach((timer) => window.clearTimeout(timer)), [])
+  const celebrate = (ids: string[]) => {
+    setCelebratingIds((current) => new Set([...current, ...ids]))
+    celebrationTimers.current.push(window.setTimeout(() => setCelebratingIds((current) => {
+      const next = new Set(current)
+      ids.forEach((id) => next.delete(id))
+      return next
+    }), 380))
+  }
+  const questClaimableCount = QUEST_DEFINITIONS.filter((quest) => {
+    if (!isQuestUnlocked(state, quest)) return false
+    const progress = getQuestProgressState(state, quest)
+    const stage = quest.stages[progress.stageIndex]
+    return Boolean(stage && !progress.claimedStageIds.includes(stage.id) && getQuestStageStatus(state, quest).complete)
+  }).length
+  const dailyClaimableCount = state.dailyRewards.challenges.filter((challenge) => !challenge.isClaimed && challenge.progress >= challenge.target && !challenge.reward.caseDiscountPercent).length
+  const availableRewardCount = claimableCount + questClaimableCount + dailyClaimableCount
+  const collectedCount = state.achievements.filter((entry) => entry.isClaimed).length
+    + Object.values(state.quests.progress).reduce((sum, entry) => sum + entry.claimedStageIds.length, 0)
+    + state.dailyRewards.challenges.filter((entry) => entry.isClaimed).length
+  const collectionCount = collectionBaseline ? Math.max(0, collectedCount - collectionBaseline.count) : 0
+  const claimSummary = collectionCount > 0 ? `Collected ${collectionCount} rewards. ${[state.money > collectionBaseline!.money ? `${formatCurrency(state.money - collectionBaseline!.money)} cash` : '', state.dailyRewards.openingCredits > collectionBaseline!.openingCredits ? `${formatCurrency(state.dailyRewards.openingCredits - collectionBaseline!.openingCredits)} Case Opening Funds` : '', state.career.currentRunXp > collectionBaseline!.careerXp ? `${state.career.currentRunXp - collectionBaseline!.careerXp} Career XP` : ''].filter(Boolean).join(', ')}` : undefined
   const [filter, setFilter] = useState<'all' | 'available' | 'inProgress' | 'completed' | 'claimable' | 'lifetime' | 'currentRun'>('all')
   useEffect(() => {
     if (!highlightedId) return
@@ -81,26 +105,15 @@ export function Achievements() {
     if (filter === 'available') return !progress && !achievement.isHidden && !achievement.isRetired
     if (filter === 'inProgress') return !progress && value > 0 && value < target
     if (filter === 'completed') return Boolean(progress)
-    if (filter === 'claimable') return Boolean(progress && !progress.isClaimed && achievement.reward)
+    if (filter === 'claimable') return Boolean(progress && (!progress.isClaimed || celebratingIds.has(achievement.id)) && achievement.reward)
     if (filter === 'lifetime') return getAchievementScope(achievement) === 'lifetime'
     if (filter === 'currentRun') return getAchievementScope(achievement) === 'currentRun'
     return true
-  }), [achievements, filter, getProgress, state])
+  }), [achievements, celebratingIds, filter, getProgress, state])
   const visibleByCategory = useMemo(() => Object.fromEntries(categories.map((category) => [
     category,
     groupedAchievements[category].filter((achievement) => visibleAchievements.includes(achievement)),
   ])) as typeof groupedAchievements, [categories, groupedAchievements, visibleAchievements])
-  const claimableSummary = useMemo(() => achievements.reduce((summary, achievement) => {
-    const progress = getProgress(achievement.id)
-    if (!progress || progress.isClaimed || !achievement.reward) return summary
-    summary.money += achievement.reward.money ?? 0
-    summary.money += (achievement.reward.skillPoints ?? 0) * 50 + (achievement.reward.upgradePoints ?? 0) * 100
-    summary.badges += achievement.reward.badge ? 1 : 0
-    if (!state.career.legacyAchievementIds.includes(achievement.id)) {
-      summary.careerXp += getAchievementCareerXp(achievement.id)
-    }
-    return summary
-  }, { badges: 0, careerXp: 0, money: 0 }), [achievements, getProgress, state.career.legacyAchievementIds])
   const activeAchievementCount = achievements.filter((achievement) => !achievement.isRetired).length
   const activeUnlockedCount = achievements.filter((achievement) => !achievement.isRetired && getProgress(achievement.id)).length
   const completion = activeAchievementCount > 0 ? Math.round((activeUnlockedCount / activeAchievementCount) * 100) : 0
@@ -125,24 +138,21 @@ export function Achievements() {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-cs-border bg-cs-panel p-3">
         <div>
           <p className="font-mono text-[10px] uppercase text-cs-muted">Ready rewards</p>
-          <p aria-live="polite" className="mt-1 text-sm text-cs-text">{claimSummary ?? (claimableCount > 0 ? `${claimableCount} achievement rewards can be claimed together.` : 'Everything currently unlocked has been claimed.')}</p>
+          <p aria-live="polite" className="mt-1 text-sm text-cs-text">{claimSummary ?? (availableRewardCount > 0 ? `${availableRewardCount} rewards can be collected together.` : 'Everything currently unlocked has been collected.')}</p>
+          {claimSummary ? <button className="mt-2 text-xs font-semibold text-rarity-special underline" onClick={() => setFilter('completed')} type="button">View Completed Achievements</button> : null}
         </div>
         <button
           className="inline-flex min-h-11 items-center justify-center gap-2 border border-rarity-special bg-rarity-special/10 px-4 text-sm font-semibold text-rarity-special transition-colors hover:bg-rarity-special/20 disabled:cursor-not-allowed disabled:border-cs-border disabled:bg-transparent disabled:text-cs-muted"
-          disabled={claimableCount === 0}
+          disabled={availableRewardCount === 0}
           onClick={() => {
-            const parts = [
-              claimableSummary.money ? formatCurrency(claimableSummary.money) : '',
-              claimableSummary.badges ? `${claimableSummary.badges} badges` : '',
-              claimableSummary.careerXp ? `${claimableSummary.careerXp} Career XP` : '',
-            ].filter(Boolean)
-            claimAllAchievementRewards()
-            setClaimSummary(`Claimed ${claimableCount} rewards: ${parts.join(', ')}.`)
+            celebrate(achievements.filter((achievement) => { const progress = getProgress(achievement.id); return Boolean(progress && !progress.isClaimed && achievement.reward) }).map((achievement) => achievement.id))
+            setCollectionBaseline({ count: collectedCount, money: state.money, openingCredits: state.dailyRewards.openingCredits, careerXp: state.career.currentRunXp })
+            dispatch({ type: 'COLLECT_AVAILABLE_REWARDS', now: Date.now() })
           }}
           type="button"
         >
           <PackageCheck size={17} />
-          Claim All ({claimableCount})
+          Collect Available Rewards ({availableRewardCount})
         </button>
       </div>
 
@@ -227,6 +237,8 @@ export function Achievements() {
                       id={`achievement-${achievement.id}`}
                       className={[
                         'border bg-cs-panel p-3',
+                        'transition-[opacity,transform,background-color] duration-[380ms] motion-reduce:transition-none',
+                        celebratingIds.has(achievement.id) ? 'scale-[0.98] bg-rarity-special/15' : '',
                         isUnlocked ? categoryAccentClasses[category] : 'border-cs-border text-cs-muted',
                         highlightedId === achievement.id ? 'border-cyan-400 ring-2 ring-white' : '',
                       ].join(' ')}
@@ -247,6 +259,7 @@ export function Achievements() {
                       </div>
 
                       <p className="mt-2 min-h-10 text-sm text-cs-muted">{displayDescription}</p>
+                      {celebratingIds.has(achievement.id) ? <p aria-live="polite" className="mt-2 text-sm font-semibold text-cs-green">Achievement Complete · Reward Added</p> : null}
                       {!achievement.isHidden || isUnlocked ? (
                         <div className="mt-3">
                           <div className="flex justify-between gap-3 font-mono text-[10px] uppercase text-cs-muted">
@@ -276,17 +289,17 @@ export function Achievements() {
                         {progress?.isClaimed ? (
                           <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-cs-green">
                             <Medal size={13} />
-                            Claimed
+                            {celebratingIds.has(achievement.id) ? 'Reward Added' : 'Claimed'}
                           </span>
                         ) : achievement.reward ? (
                           <button
                             className="inline-flex items-center gap-2 border border-rarity-special bg-rarity-special/10 px-3 py-2 text-xs font-semibold text-rarity-special transition-colors hover:bg-rarity-special/20 disabled:cursor-not-allowed disabled:border-cs-border disabled:bg-transparent disabled:text-cs-muted"
                             disabled={!isClaimable}
-                            onClick={() => claimAchievementReward(achievement.id)}
+                            onClick={() => { celebrate([achievement.id]); claimAchievementReward(achievement.id) }}
                             type="button"
                           >
                             <Gift size={14} />
-                            Claim
+                            Collect Reward
                           </button>
                         ) : null}
                       </div>

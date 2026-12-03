@@ -29,10 +29,6 @@ test('first session connects opening, inventory, quest, Work, sale and returning
 
   await page.goto('/quests')
   const firstQuest = page.getByTestId('quest-story-first-crack')
-  await expect(firstQuest).toContainText('Open one case')
-  const claim = firstQuest.getByRole('button', { name: 'Claim stage' })
-  await expect(claim).toBeEnabled()
-  await claim.click()
   await expect(firstQuest).toContainText('Start a shelf')
 
   await page.goto('/work')
@@ -45,7 +41,6 @@ test('first session connects opening, inventory, quest, Work, sale and returning
   await expect(page.getByText(/All four boxes sorted/)).toBeVisible()
   await expect(page.getByTestId('toast-stack')).toBeHidden()
   await page.getByRole('button', { name: 'Close Sort Boxes' }).click()
-  await expect(page.getByText(/Earned \$\d+\.\d{2}/).first()).toBeVisible()
 
   await page.goto('/inventory')
   const beforeSale = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state, saveKey)
