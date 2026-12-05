@@ -79,6 +79,7 @@ test('desktop menus close and the mobile tutorial follows the drawer', async ({ 
   await page.keyboard.press('Escape')
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
 
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('case-opening-simulator:game-state') ?? '{}').state?.ui?.onboarding?.isDismissed)).toBe(true)
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem('case-opening-simulator:game-state') ?? '{}'))
   save.state.ui.onboarding = { ...save.state.ui.onboarding, activeStepId: 'inventory_nav', isDismissed: false, isReviewing: true, isPaused: false }
   await page.addInitScript((value) => localStorage.setItem('case-opening-simulator:game-state', value), JSON.stringify(save))
@@ -94,6 +95,8 @@ test('desktop menus close and the mobile tutorial follows the drawer', async ({ 
   await mobileInventory.click()
   await expect(page).toHaveURL(/\/inventory/)
   await expect(guide).toContainText('Inspect Your Skin')
+  await expect(page.getByTestId('onboarding-spotlight')).toBeHidden()
+  await page.setViewportSize({ width: 1366, height: 768 })
   await expect(page.getByTestId('onboarding-spotlight')).toBeHidden()
 })
 

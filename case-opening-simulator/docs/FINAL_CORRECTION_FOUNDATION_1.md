@@ -28,7 +28,7 @@ A separate Chrome journey clicked Cancel at the tutorial sale confirmation and v
 - Focused component and reducer tests: 106 passed, including committed opening cost, result access and desktop menu closure.
 - Focused Chrome first-session journey: passed.
 - Focused Chrome viewport test: passed at all three requested desktop sizes.
-- Focused Chrome desktop dropdown and mobile drawer journey: passed.
+- Focused Chrome desktop dropdown and mobile drawer journey: passed, including a resize after navigation with no stale spotlight.
 - Focused Chrome Package Delivery, Circuit Repair and Memory Circuit viewport check: passed at 1366×768.
 - Focused Chrome tutorial sale cancellation: passed.
 - Final release gate: ESLint, 596 unit tests, TypeScript production build, asset verification and PWA verification passed after the last Work layout edit.
