@@ -111,6 +111,14 @@ function getPanelStyle(rect: DOMRect | undefined, guide: { width: number; height
   return { left: 8, bottom: 8, width }
 }
 
+function isOpeningDialogVisible() {
+  return [...document.querySelectorAll('[aria-label="Case opening animation"]')].some((element) => {
+    const rect = element.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0' && element.getAttribute('aria-hidden') !== 'true'
+  })
+}
+
 export function OnboardingTutorial() {
   const { dispatch, state, updateOnboardingState } = useGame()
   const location = useLocation()
@@ -135,7 +143,14 @@ export function OnboardingTutorial() {
     observer.observe(node)
     return () => observer.disconnect()
   }, [open, step.id, inspectionStage, saleStage])
-  const openingDialogOpen = Boolean(document.querySelector('[aria-label="Case opening animation"]'))
+  const [openingDialogOpen, setOpeningDialogOpen] = useState(isOpeningDialogVisible)
+  useEffect(() => {
+    const check = () => setOpeningDialogOpen(isOpeningDialogVisible())
+    const observer = new MutationObserver(check)
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'] })
+    check()
+    return () => observer.disconnect()
+  }, [])
   const itemDialogOpen = Boolean(document.querySelector('[data-onboarding-target="item-details"]'))
   const beginnerQuestAvailable = Boolean(document.querySelector('[data-onboarding-target="quest-beginner"]'))
   const beginnerQuestTracked = state.quests.trackedQuestIds.includes('story-first-crack')

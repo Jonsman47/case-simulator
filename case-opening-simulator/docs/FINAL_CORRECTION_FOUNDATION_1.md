@@ -6,7 +6,7 @@
 - Item inspection stacked the preview, statistics, float guide, chart, pattern details and actions. Its overview now places the preview beside value, float and pattern, with selling actions in one bottom row. Price history and detailed pattern valuation open on demand. The history is labeled **Reference Price History** because `appendMarketPriceHistory` records `marketValues[skin.id]`, not an item instance valuation.
 - Ten-case results used separate rarity sections plus duplicate Top Value and Auto-Sold cards. One five-column grid now shows each committed drop once, and the footer retains the sale, listing, repeat and Auto-Sell actions.
 - The opening event stored only wallet cash cost. New committed events store `fullCost`, `openingFundsUsed` and `cashCost`; result summaries use these persisted fields. Historical events without the new fields still show their available cash cost rather than recomputing a past case price.
-- The tutorial previously accepted an unrelated mobile fallback, could reuse stale geometry, and could postpone measurement indefinitely under frequent DOM mutations. Targets now require real visibility and viewport intersection, measurements are keyed by step and route, and one pending animation frame is measured instead of repeatedly canceled. The sale lesson highlights the confirmation footer and leaves Confirm Sale clickable.
+- The tutorial previously accepted an unrelated mobile fallback, could reuse stale geometry, and could postpone measurement indefinitely under frequent DOM mutations. Targets now require real visibility and viewport intersection, measurements are keyed by step and route, and one pending animation frame is measured instead of repeatedly canceled. Opening-dialog visibility is observed as it changes so the Inventory spotlight resumes when the animation closes. The sale lesson highlights the confirmation footer and leaves Confirm Sale clickable.
 - Desktop dropdowns now have explicit open state, close on selection, outside click, Escape and route change, and render above the Notifications bar.
 - Diamond Miner sizes its six by seven board against available height. Warehouse Rush uses strong red, blue, green and yellow category colors and preserves its symbol on the floating dragged crate. Memory Circuit shows **Job Complete!** after its final round.
 
@@ -31,7 +31,7 @@ A separate Chrome journey clicked Cancel at the tutorial sale confirmation and v
 - Focused Chrome desktop dropdown and mobile drawer journey: passed, including a resize after navigation with no stale spotlight.
 - Focused Chrome Package Delivery, Circuit Repair and Memory Circuit viewport check: passed at 1366×768.
 - Focused Chrome tutorial sale cancellation: passed.
-- GitHub CI exposed outdated E2E selectors after the result footer and desktop menu changes. All eight affected browser cases passed together after updating the selectors and the tutorial wait; the quest exact-once check also passed separately.
+- GitHub CI exposed outdated E2E selectors after the result footer and desktop menu changes. All eight affected browser cases passed together after updating the selectors. The quest exact-once check passed separately. The first-session journey and mobile drawer journey also passed after making dialog visibility reactive.
 - Final release gate: ESLint, 596 unit tests, TypeScript production build, asset verification and PWA verification passed after the last Work layout edit.
 
 ## Remaining limits
