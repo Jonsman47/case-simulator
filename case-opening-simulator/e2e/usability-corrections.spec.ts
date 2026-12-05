@@ -36,7 +36,7 @@ test('Opening Funds pay before wallet cash across real openings', async ({ page 
     })
     await expect(opening).toBeHidden({ timeout: 15_000 })
     const results = page.getByRole('dialog', { name: 'Case opening batch summary' })
-    await results.getByRole('button', { name: 'Close' }).click()
+    await results.getByRole('button', { name: 'Close', exact: true }).click()
     await page.waitForFunction(({ key, casesOpened }) => {
       const state = JSON.parse(localStorage.getItem(key) ?? '{}').state
       return state?.statistics?.casesOpened === casesOpened + 1

@@ -13,7 +13,7 @@ test('ten-case results list exact instances together and retain escrow after rel
   let results = page.getByRole('dialog', { name: 'Case opening batch summary' })
   await expect(results.getByRole('heading', { name: 'Your Case Results' })).toBeVisible()
   await expect.poll(async () => (await savedState(page))?.statistics?.casesOpened).toBe(10)
-  await results.getByRole('button', { name: 'Close' }).click()
+  await results.getByRole('button', { name: 'Close', exact: true }).click()
   // Isolate the listing flow after its normal feature gate; all ten tested drops
   // still come from the second real case opening.
   const unlockedSave = await page.evaluate((key) => {

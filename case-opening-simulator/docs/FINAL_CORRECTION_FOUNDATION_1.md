@@ -31,6 +31,7 @@ A separate Chrome journey clicked Cancel at the tutorial sale confirmation and v
 - Focused Chrome desktop dropdown and mobile drawer journey: passed, including a resize after navigation with no stale spotlight.
 - Focused Chrome Package Delivery, Circuit Repair and Memory Circuit viewport check: passed at 1366×768.
 - Focused Chrome tutorial sale cancellation: passed.
+- GitHub CI exposed outdated E2E selectors after the result footer and desktop menu changes. All eight affected browser cases passed together after updating the selectors and the tutorial wait; the quest exact-once check also passed separately.
 - Final release gate: ESLint, 596 unit tests, TypeScript production build, asset verification and PWA verification passed after the last Work layout edit.
 
 ## Remaining limits

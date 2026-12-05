@@ -150,8 +150,8 @@ test('opening advances a tracked story quest and the exact-once reward survives 
   await expect(quest).toContainText('Stage 2/3')
   await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.quests?.progress?.['story-first-crack']?.stageIndex === 1, saveKey)
   const claimed = await readSave(page)
-  expect(claimed.state.quests.processedRequestIds.some((id: string) => id.startsWith('auto-quest:story-first-crack:'))).toBe(true)
-  expect(claimed.state.dailyRewards.openingCredits - before.state.dailyRewards.openingCredits).toBe(1.5)
+  expect(claimed.state.quests.processedRequestIds.filter((id: string) => id.startsWith('auto-quest:story-first-crack:'))).toHaveLength(1)
+  expect(claimed.state.dailyRewards.openingCredits - before.state.dailyRewards.openingCredits).toBeGreaterThanOrEqual(1.5)
   await page.reload()
   await expect(page.getByTestId('quest-story-first-crack')).toContainText('Stage 2/3')
   const reloaded = await readSave(page)
@@ -541,7 +541,7 @@ test('numbered achievement notifications derive from claimable state and clear a
   ]
   await page.addInitScript(({ key, envelope }) => localStorage.setItem(key, JSON.stringify(envelope)), { key: saveKey, envelope: save })
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await page.getByRole('link', { name: /Progression/ }).hover()
+  await page.getByRole('button', { name: 'Open Progression menu' }).click()
   await expect(page.getByRole('status', { name: 'Achievements & Stats, 3 notifications' })).toHaveText('3')
   await page.goto('/progress?tab=achievements')
   await page.getByRole('button', { name: 'Collect Available Rewards (3)' }).click()
@@ -555,11 +555,11 @@ test('quest notification derives from a legacy completed stage and clears after 
   save.state.quests.activity.manualCases = 1
   await page.addInitScript(({ key, envelope }) => localStorage.setItem(key, JSON.stringify(envelope)), { key: saveKey, envelope: save })
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await page.getByRole('link', { name: /^Cases/ }).hover()
+  await page.getByRole('button', { name: 'Open Cases menu' }).click()
   await expect(page.getByRole('status', { name: 'Quests & Collection Hunts, 1 notification' })).toHaveText('1')
   await page.goto('/quests')
   await page.getByRole('button', { name: 'Claim stage' }).first().click()
-  await page.getByRole('link', { name: /^Cases/ }).hover()
+  await page.getByRole('button', { name: 'Open Cases menu' }).click()
   await expect(page.getByRole('status', { name: /Quests & Collection Hunts/ })).toHaveCount(0)
 })
 

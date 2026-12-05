@@ -12,7 +12,7 @@ test('new fixed rewards collect at completion and legacy achievements collect on
   const before = await savedState(page)
   await page.getByRole('button', { name: 'Open 1', exact: true }).click()
   await page.getByRole('dialog', { name: 'Case opening animation' }).getByRole('button', { name: 'Skip opening animation' }).click()
-  await page.getByRole('dialog', { name: 'Case opening batch summary' }).getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('dialog', { name: 'Case opening batch summary' }).getByRole('button', { name: 'Close', exact: true }).click()
   await expect.poll(async () => (await savedState(page)).statistics.casesOpened).toBe(before.statistics.casesOpened + 1)
   const after = await savedState(page)
   const autoClaims = after.quests.processedRequestIds.filter((id: string) => id.startsWith('auto-quest:'))
