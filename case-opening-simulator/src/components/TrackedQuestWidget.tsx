@@ -11,23 +11,21 @@ export function TrackedQuestWidget() {
     .slice(0, 3)
 
   return (
-    <aside className="mt-4 border border-cs-border bg-cs-panel/80 p-3" aria-label="Tracked quests" data-testid="tracked-quest-widget">
-      <div className="flex items-center justify-between gap-3">
+    <aside className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border border-cs-border bg-cs-panel/80 px-2 py-1" aria-label="Tracked quests" data-testid="tracked-quest-widget">
+      <div className="flex items-center gap-3">
         <p className="flex items-center gap-2 font-mono text-xs uppercase text-rarity-classified"><ListChecks aria-hidden="true" size={15} /> Tracked quests</p>
         <Link className="text-xs font-semibold text-cs-muted hover:text-cs-text" to="/quests">View all</Link>
       </div>
-      {tracked.length ? <div className="mt-2 grid gap-2 lg:grid-cols-3">{tracked.map((quest) => {
+      {tracked.length ? <div className="flex min-w-0 flex-1 flex-wrap gap-2">{tracked.map((quest) => {
         const progress = getQuestProgressState(state, quest!)
         const stage = quest!.stages[progress.stageIndex]
         const status = getQuestStageStatus(state, quest!)
         const total = status.requirements.reduce((sum, requirement) => sum + requirement.target, 0)
         const current = status.requirements.reduce((sum, requirement) => sum + Math.min(requirement.current, requirement.target), 0)
-        return <Link className="min-w-0 border border-cs-border bg-cs-surface px-3 py-2 hover:border-rarity-classified/70" key={quest!.id} to={`/quests?quest=${quest!.id}`}>
-          <p className="truncate text-sm font-semibold text-cs-text">{quest!.name}</p>
-          <div className="mt-1 flex items-center justify-between gap-2 text-xs text-cs-muted"><span className="truncate">{stage?.title}</span><span>{current}/{total}</span></div>
-          <div className="mt-2 h-1.5 overflow-hidden bg-cs-border"><div className="h-full bg-rarity-classified" style={{ width: `${total ? current / total * 100 : 100}%` }} /></div>
+        return <Link className="flex min-w-0 items-center gap-2 text-xs hover:text-rarity-classified" key={quest!.id} to={`/quests?quest=${quest!.id}`} title={stage?.title}>
+          <strong className="truncate text-cs-text">{quest!.name}</strong><span className="font-mono text-cs-muted">{current}/{total}</span>
         </Link>
-      })}</div> : <p className="mt-2 flex items-center gap-2 text-sm text-cs-muted"><CheckCircle2 aria-hidden="true" size={15} /> Track quests to see opening goals here.</p>}
+      })}</div> : <p className="flex items-center gap-2 text-xs text-cs-muted"><CheckCircle2 aria-hidden="true" size={14} /> Track a quest to see progress here.</p>}
     </aside>
   )
 }

@@ -199,7 +199,7 @@ export function AppLayout() {
   return (
     <div
       className={[
-        'min-h-screen min-w-0 bg-cs-bg text-cs-text',
+        'min-h-screen min-w-0 bg-cs-bg text-cs-text lg:h-dvh lg:overflow-hidden',
         state.settings.largeText ? 'text-lg' : 'text-base',
         state.settings.simplifiedAnimations ? 'simplified-motion' : '',
         ].join(' ')}
@@ -208,12 +208,12 @@ export function AppLayout() {
       data-ui-density="compact"
         style={themeStyle}
       >
-      <div className="mx-auto flex min-h-screen min-w-0 w-full max-w-[124rem] flex-col px-2 py-1.5 sm:px-2.5 sm:py-1.5 lg:px-2.5">
+      <div className="mx-auto flex min-h-screen min-w-0 w-full max-w-[124rem] flex-col px-2 py-1.5 sm:px-2.5 sm:py-1.5 lg:h-full lg:min-h-0 lg:px-2.5">
         <StatusHeader />
         <TopNav dispatch={dispatch} isAdminUser={isAdminUser} state={state} />
         {location.pathname === '/' ? null : <MarketEventBanner />}
         <main
-          className="app-content flex min-w-0 w-full flex-1 py-1.5 sm:py-2"
+          className="app-content flex min-h-0 min-w-0 w-full flex-1 overflow-y-auto py-1.5 sm:py-2"
           tabIndex={-1}
           onTouchEnd={handleMainTouchEnd}
           onTouchStart={handleMainTouchStart}

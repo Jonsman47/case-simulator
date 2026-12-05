@@ -402,6 +402,8 @@ describe('WorkView', () => {
     for (let index = 0; index < 5; index += 1) fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
     fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
 
+    expect(screen.getByText('Job Complete!')).toBeInTheDocument()
+    expect(screen.queryByText('Correct! One more input has been added.')).not.toBeInTheDocument()
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(dispatch).toHaveBeenCalledWith({
       type: 'COMPLETE_WORK_MINIGAME',

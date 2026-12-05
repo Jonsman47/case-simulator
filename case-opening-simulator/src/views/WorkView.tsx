@@ -413,13 +413,13 @@ function MemoryCircuitJob() {
     }, isFlashOn ? 480 : 260)
     return () => window.clearTimeout(timeout)
   }, [displayIndex, isFlashOn, phase, playPad, sequence])
-  const finishGame = useCallback((finalSteps: number) => { if (completedRef.current) return; const performance = finalSteps / totalSteps; completedRef.current = true; setPhase('finished'); if (finalSteps === totalSteps) setFeedback('All 3 rounds complete!'); dispatch({ type: 'COMPLETE_WORK_MINIGAME', gameId: 'memoryCircuit', now: getCurrentTimestamp(), performance }) }, [dispatch, totalSteps])
+  const finishGame = useCallback((finalSteps: number) => { if (completedRef.current) return; const performance = finalSteps / totalSteps; completedRef.current = true; setPhase('finished'); setFeedback('Job Complete!'); dispatch({ type: 'COMPLETE_WORK_MINIGAME', gameId: 'memoryCircuit', now: getCurrentTimestamp(), performance }) }, [dispatch, totalSteps])
   const choosePad = useCallback((pad: number) => {
     if (phase !== 'input' || completedRef.current) return
     playPad(pad); setLitPad(pad); window.clearTimeout(flashTimerRef.current); flashTimerRef.current = window.setTimeout(() => setLitPad(undefined), 140)
     if (pad !== sequence[inputIndex]) { setFeedback(`Not quite. The sequence was ${sequence.map((value) => memoryPadLabels[value]).join(' — ')}.`); setPhase('transition'); if (round + 1 >= memoryRoundLengths.length) finishGame(earnedSteps); else transitionTimerRef.current = window.setTimeout(() => beginRound(round + 1), 1200); return }
     const nextSteps = earnedSteps + 1; setEarnedSteps(nextSteps)
-    if (inputIndex + 1 >= sequence.length) { setFeedback('Correct! One more step has been added.'); setPhase('transition'); if (round + 1 >= memoryRoundLengths.length) finishGame(nextSteps); else transitionTimerRef.current = window.setTimeout(() => beginRound(round + 1), 700) } else { setFeedback(`Correct · ${inputIndex + 1}/${sequence.length}`); setInputIndex((value) => value + 1) }
+    if (inputIndex + 1 >= sequence.length) { if (round + 1 >= memoryRoundLengths.length) finishGame(nextSteps); else { setFeedback('Correct! One more input has been added.'); setPhase('transition'); transitionTimerRef.current = window.setTimeout(() => beginRound(round + 1), 700) } } else { setFeedback(`Correct · ${inputIndex + 1}/${sequence.length}`); setInputIndex((value) => value + 1) }
   }, [beginRound, earnedSteps, finishGame, inputIndex, phase, playPad, round, sequence])
   useEffect(() => { if (phase !== 'input') return; const onKeyDown = (event: KeyboardEvent) => { const pad = Number(event.key) - 1; if (pad >= 0 && pad < 4) choosePad(pad) }; window.addEventListener('keydown', onKeyDown); return () => window.removeEventListener('keydown', onKeyDown) }, [choosePad, phase])
   const performanceScore = earnedSteps / totalSteps

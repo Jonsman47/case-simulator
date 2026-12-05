@@ -1345,7 +1345,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
           onClose={dismissOpeningSummary}
           onOpenAgain={repeatOpening}
           openedCount={activeOpeningSummary.startedEvent.quantity}
-          openingCost={activeOpeningSummary.startedEvent.cashCost}
+          openingCost={activeOpeningSummary.startedEvent.fullCost ?? activeOpeningSummary.startedEvent.cashCost}
+          openingFundsUsed={activeOpeningSummary.startedEvent.openingFundsUsed}
+          cashSpent={activeOpeningSummary.startedEvent.cashCost}
           saleValue={activeOpeningSummary.autoSoldEvent?.salePrice ?? 0}
           skipAnimations={openingSession.skipAnimations}
           canListOnMarket={isFeatureUnlocked(state, 'cswear')}

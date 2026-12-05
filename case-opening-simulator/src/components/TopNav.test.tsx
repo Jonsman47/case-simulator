@@ -13,6 +13,20 @@ afterEach(() => {
 })
 
 describe('TopNav', () => {
+  it('closes a desktop dropdown on selection, outside click, and Escape', () => {
+    render(<MemoryRouter initialEntries={['/cases']}><TopNav /></MemoryRouter>)
+    const toggle = screen.getByRole('button', { name: 'Open Inventory menu' })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Inventory' }))
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    fireEvent.pointerDown(document.body)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
   function RouteControl() {
     const navigate = useNavigate()
     return <button onClick={() => navigate('/quests?tab=hunts')} type="button">Change quest tab</button>

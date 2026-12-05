@@ -14,6 +14,16 @@ const makeItem = (instanceId: string): SkinInstance => ({
 
 describe('case result selling', () => {
   afterEach(cleanup)
+  it('shows committed total cost with the Opening Funds breakdown', () => {
+    const item = makeItem('cost-example')
+    render(<BatchOpenSummaryModal autoSoldItems={[]} caseName="Starter" items={[item]} inventory={[item]} transactions={[]} getSelectedItemsValue={() => 25} onSellSelected={vi.fn()} onToggleFavorite={vi.fn()} onToggleLock={vi.fn()} onClose={vi.fn()} openedCount={1} openingCost={26.5} openingFundsUsed={10.5} cashSpent={16} saleValue={0} skipAnimations />)
+    expect(screen.getByText('Total Opening Cost')).toBeInTheDocument()
+    expect(screen.getByText('Opening Funds Used')).toBeInTheDocument()
+    expect(screen.getByText('Cash Spent')).toBeInTheDocument()
+    expect(screen.getByText('$26.50')).toBeInTheDocument()
+    expect(screen.getByText('$10.50')).toBeInTheDocument()
+    expect(screen.getByText('$16.00')).toBeInTheDocument()
+  })
   it('selects and sells one of two visually identical committed instances', () => {
     const first = makeItem('first-instance')
     const second = makeItem('second-instance')

@@ -989,6 +989,8 @@ function openCase(
       caseId,
       quantity: actualQuantity,
       cashCost: totalCost,
+      fullCost: openingCreditQuote.fullCost,
+      openingFundsUsed: openingCreditQuote.creditUsed,
       createdAt: discoveredAt,
     },
     ...openedItems.map((item) => ({

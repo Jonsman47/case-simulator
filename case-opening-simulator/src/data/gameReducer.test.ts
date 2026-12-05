@@ -1946,6 +1946,8 @@ describe('gameReducer OPEN_CASE', () => {
     expect(opened.money).toBe(0.15)
     expect(opened.dailyRewards.openingCredits).toBe(1.5)
     expect(opened.statistics.moneySpent).toBe(0.15)
+    const opening = opened.uiEvents.find((event) => event.type === 'case_opening_started')
+    expect(opening).toMatchObject({ cashCost: 0.15, openingFundsUsed: 0.25, fullCost: 0.4 })
     expect(gameReducer(opened, action)).toEqual(opened)
   })
 

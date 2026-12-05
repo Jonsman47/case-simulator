@@ -249,6 +249,8 @@ export type GameUiEvent =
       caseId: string
       quantity: number
       cashCost?: number
+      fullCost?: number
+      openingFundsUsed?: number
       createdAt: number
     }
   | {

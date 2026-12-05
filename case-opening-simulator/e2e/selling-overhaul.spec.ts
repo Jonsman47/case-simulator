@@ -90,7 +90,7 @@ test('Inventory Select All Visible sells only matching filtered instances', asyn
   await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
   await page.getByRole('button', { name: /^Open 10$/i }).click()
   await page.getByRole('dialog', { name: 'Case opening animation' }).getByRole('button', { name: 'Skip opening animation' }).click()
-  await page.getByRole('dialog', { name: 'Case opening batch summary' }).getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('dialog', { name: 'Case opening batch summary' }).getByRole('button', { name: 'Close' }).click()
   await expect.poll(async () => (await savedState(page))?.inventory?.length).toBe(10)
   const before = await savedState(page)
   const groups = new Map<string, number>()

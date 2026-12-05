@@ -20,29 +20,30 @@ interface Step {
 const steps: Step[] = [
   { id: 'welcome', title: 'Welcome to the Case Simulator', body: "Open cases, collect skins, sell them and build your way toward becoming a successful trader. I'll show you the basics so you can start playing.", mode: 'dialog', recovery: 'Continue or skip.' },
   { id: 'cash', title: 'Your Money', body: 'This is your cash balance. You can use it to open cases, buy skins and unlock new features. Opening Funds are extra money reserved for opening cases.', mode: 'spotlight', target: 'wallet-balance', recovery: 'Continue when you have found your balance.' },
-  { id: 'cases_nav', title: 'Open Your First Case', body: 'Cases contain random skins. Each opening gives you one of the skins shown in that case.', mode: 'spotlight', target: 'nav-cases', destination: '/cases', needsEvent: true, recovery: 'Use Go to Cases if navigation is hidden.' },
+  { id: 'cases_nav', title: 'Open Your First Case', body: 'Cases contain random skins. Each opening gives you one of the skins shown in that case.', mode: 'spotlight', target: 'desktop-nav-cases', destination: '/cases', needsEvent: true, recovery: 'Use Go to Cases if navigation is hidden.' },
   { id: 'select_starter_case', title: 'Check the Price', body: 'Choose an affordable case. Make sure you have enough money before opening it.', mode: 'spotlight', target: 'starter-case', requiredRoute: '/cases', needsEvent: true, recovery: 'If no case is affordable, visit Work, then resume here.' },
   { id: 'open_case', title: 'Ready to Open?', body: 'Click Open Case to receive a random skin. You can watch the animation or skip it to see your result.', mode: 'spotlight', target: 'open-case-controls', requiredRoute: '/cases', needsEvent: true, recovery: 'If cash is low, pause and earn more in Work.' },
   { id: 'await_opening_result', title: 'Watch the result', body: 'The opening has been recorded. Wait for the skin reveal before moving on.', mode: 'wait', needsEvent: true, recovery: 'After a reload, you can continue from your saved opening.' },
   { id: 'understand_drop', title: 'Your First Skin', body: "Your new skin is now in your inventory, where you can keep it, inspect it or sell it.", mode: 'spotlight', target: 'opening-result', recovery: 'The result may have closed; continue to Inventory.' },
-  { id: 'inventory_nav', title: 'Your Inventory', body: 'This is where all your owned skins are stored. Click a skin to see more information about it.', mode: 'spotlight', target: 'nav-inventory', destination: '/inventory', needsEvent: true, recovery: 'Use Go to Inventory if navigation is hidden.' },
-  { id: 'inspect_item', title: 'Understanding Your Skin', body: 'Skins have different rarities, conditions and values. Click the skin you just opened to see its details.', mode: 'spotlight', target: 'acquired-item', requiredRoute: '/inventory', needsEvent: true, recovery: 'If it was auto-sold, review the opening in Recent Activity and skip this step.' },
-  { id: 'selling_vs_cswear', title: 'Turn Skins Into Cash', body: "You can sell skins you don't want to keep. Instant selling gives you cash immediately, while CSWEAR lets you try to find a buyer. Selling is optional.", mode: 'spotlight', target: 'sell-instantly', requiredRoute: '/inventory', recovery: 'Open your skin in Inventory to review the sale.' },
-  { id: 'quests', title: 'Find Something to Work Toward', body: 'Quests reward you for completing objectives while playing. Choose one to see what you need to do.', mode: 'spotlight', target: 'nav-quests', destination: '/quests', needsEvent: true, recovery: 'Use Go to Quests if its navigation is hidden.' },
-  { id: 'work', title: 'Need More Money?', body: "Work lets you earn cash by playing short minigames. It's a useful way to recover when you've spent most of your money opening cases.", mode: 'spotlight', target: 'nav-work', destination: '/work', needsEvent: true, recovery: 'Use Go to Work or Skip step.' },
-  { id: 'finish_home', title: 'You are ready', body: "You're ready to play! Open cases, collect skins, complete quests, and earn money through Work. More features unlock as you progress. Help is here whenever you need it.", mode: 'dialog', requiredRoute: '/', recovery: 'Go Home, then finish.' },
+  { id: 'inventory_nav', title: 'Your Inventory', body: 'Every skin you keep is stored here. Open Inventory to see what you own.', mode: 'spotlight', target: 'desktop-nav-inventory', destination: '/inventory', needsEvent: true, recovery: 'Open Inventory to continue.' },
+  { id: 'inspect_item', title: 'Inspect Your Skin', body: 'Click your new skin to see its condition, value and selling options.', mode: 'spotlight', target: 'acquired-item', requiredRoute: '/inventory', needsEvent: true, recovery: 'Open Inventory to continue.' },
+  { id: 'selling_vs_cswear', title: 'Turn Skins Into Cash', body: 'Instant Sell gives you cash immediately. CSWEAR lets you choose a selling price and wait for a buyer. You can also keep your skin.', mode: 'spotlight', target: 'sell-instantly', requiredRoute: '/inventory', recovery: 'Open your skin in Inventory to review the sale.' },
+  { id: 'quests', title: 'Find Something to Work Toward', body: 'Quests give you goals to work toward while playing. Many rewards are collected automatically when you complete their requirements.', mode: 'spotlight', target: 'desktop-nav-quests', destination: '/quests', needsEvent: true, recovery: 'Use Go to Quests if its navigation is hidden.' },
+  { id: 'work', title: 'Need More Money?', body: "Work lets you earn cash by playing short minigames. It's a useful way to recover when you've spent most of your money opening cases.", mode: 'spotlight', target: 'desktop-nav-work', destination: '/work', needsEvent: true, recovery: 'Use Go to Work or Skip step.' },
+  { id: 'finish_home', title: "You're Ready", body: 'Open cases, collect skins, earn money and complete quests. New features unlock as you progress. You can revisit these guides anytime in Help.', mode: 'dialog', requiredRoute: '/', recovery: 'Go Home, then finish.' },
 ]
 
 const inspectionLessons = [
-  { target: 'inspection-name', title: 'Your skin', body: 'This is the weapon and finish you received.' },
-  { target: 'inspection-rarity', title: 'Rarity', body: 'Rarity shows how uncommon a skin is. Higher rarities are harder to obtain.' },
-  { target: 'inspection-wear', title: 'Wear and Float', body: 'Float determines how worn a skin looks. Usually, lower means cleaner.' },
-  { target: 'inspection-pattern', title: 'Pattern', body: 'A Pattern number can change the design. A few Patterns are especially valuable.' },
-  { target: 'inspection-value', title: 'Estimated value', body: 'This is an approximate market value, not guaranteed money from a sale.' },
+  { target: 'inspection-name', title: 'Your Skin', body: 'This is the weapon and its skin design.' },
+  { target: 'inspection-rarity', title: 'Rarity', body: 'Rarity tells you how uncommon a skin is. Rarer skins are generally harder to obtain.' },
+  { target: 'inspection-float', title: 'Skin Condition', body: "The float number determines the skin's wear condition. This marker shows where your skin falls between Factory New and Battle-Scarred. Lower float usually means a cleaner-looking skin." },
+  { target: 'inspection-pattern', title: 'Pattern', body: "The pattern number identifies a version of the skin's design. For certain skins, unusual patterns can make them much more valuable." },
+  { target: 'inspection-value', title: 'What Is Your Skin Worth?', body: "This is the game's estimate of your skin's value, based on its condition, edition, pattern and current prices. The amount you receive when selling may be different." },
 ] as const
 
-function useSpotlight(target: string | undefined, active: boolean) {
-  const [rect, setRect] = useState<DOMRect | undefined>()
+function useSpotlight(target: string | undefined, active: boolean, identity = '') {
+  const [measurement, setMeasurement] = useState<{ key: string; rect: DOMRect }>()
+  const key = `${identity}:${target}`
   useEffect(() => {
     if (!active || !target) return
     let frame = 0
@@ -51,21 +52,27 @@ function useSpotlight(target: string | undefined, active: boolean) {
     let resizeObserver: ResizeObserver | undefined
     const measure = () => {
       const choices = [...document.querySelectorAll(target.startsWith('[') ? target : `[data-onboarding-target="${target}"]`)]
-      const visible = (candidate: Element) => { const box = candidate.getBoundingClientRect(); return box.width > 0 && box.height > 0 }
-      const mobileMenu = document.querySelector('[data-onboarding-target="mobile-menu"]')
-      const node = choices.find(visible) ?? (target.startsWith('nav-') && mobileMenu && visible(mobileMenu) ? mobileMenu : null)
+      const visible = (candidate: Element) => {
+        const box = candidate.getBoundingClientRect()
+        if (box.width <= 0 || box.height <= 0 || box.right <= 0 || box.bottom <= 0 || box.left >= innerWidth || box.top >= innerHeight) return false
+        for (let node: Element | null = candidate; node; node = node.parentElement) {
+          const style = getComputedStyle(node)
+          if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || node.hasAttribute('inert')) return false
+        }
+        return true
+      }
+      const node = choices.find(visible) ?? null
       if (node !== watched) {
         resizeObserver?.disconnect()
         watched = node
         if (node) {
-          resizeObserver = new ResizeObserver(schedule)
-          resizeObserver.observe(node)
+          if (typeof ResizeObserver !== 'undefined') { resizeObserver = new ResizeObserver(schedule); resizeObserver.observe(node) }
         }
       }
       const next = node?.getBoundingClientRect()
-      setRect((previous) => next && previous && Math.abs(previous.x - next.x) < 0.5 && Math.abs(previous.y - next.y) < 0.5 && Math.abs(previous.width - next.width) < 0.5 && Math.abs(previous.height - next.height) < 0.5 ? previous : next)
+      setMeasurement((previous) => next ? previous?.key === key && Math.abs(previous.rect.x - next.x) < 0.5 && Math.abs(previous.rect.y - next.y) < 0.5 && Math.abs(previous.rect.width - next.width) < 0.5 && Math.abs(previous.rect.height - next.height) < 0.5 ? previous : { key, rect: next } : undefined)
     }
-    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure) }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure() }) }
     const trackMotion = () => {
       measure()
       if (trackingMotion) frame = requestAnimationFrame(trackMotion)
@@ -78,30 +85,29 @@ function useSpotlight(target: string | undefined, active: boolean) {
     }
     const onTransitionEnd = () => { trackingMotion = false; schedule() }
     const mutation = new MutationObserver(schedule)
-    mutation.observe(document.body, { childList: true, subtree: true })
+    mutation.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'inert'] })
     window.addEventListener('resize', schedule)
     window.addEventListener('scroll', schedule, true)
     document.addEventListener('transitionrun', onTransitionStart, true)
     document.addEventListener('transitionend', onTransitionEnd, true)
     schedule()
     return () => { mutation.disconnect(); resizeObserver?.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('resize', schedule); window.removeEventListener('scroll', schedule, true); document.removeEventListener('transitionrun', onTransitionStart, true); document.removeEventListener('transitionend', onTransitionEnd, true) }
-  }, [active, target])
-  return active ? rect : undefined
+  }, [active, target, key])
+  return active && measurement?.key === key ? measurement.rect : undefined
 }
 
-function getPanelStyle(rect: DOMRect | undefined): CSSProperties {
+function getPanelStyle(rect: DOMRect | undefined, guide: { width: number; height: number }): CSSProperties {
   const width = Math.min(360, window.innerWidth - 16)
   if (!rect) return { left: 8, bottom: 8, width }
   const gap = 12
-  // Reserve enough room for the guide's wrapped mobile copy and controls.
-  const height = Math.min(300, window.innerHeight - 16)
+  const height = guide.height || 300
   const below = window.innerHeight - rect.bottom
   const above = rect.top
   const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left))
-  if (below >= height + gap) return { left, top: rect.bottom + gap, width }
-  if (above >= height + gap) return { left, bottom: window.innerHeight - rect.top + gap, width }
   if (rect.right + gap + width < window.innerWidth) return { left: rect.right + gap, top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
   if (rect.left - gap - width > 0) return { left: rect.left - gap - width, top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
+  if (below >= height + gap) return { left, top: rect.bottom + gap, width }
+  if (above >= height + gap) return { left, top: rect.top - height - gap, width }
   return { left: 8, bottom: 8, width }
 }
 
@@ -117,6 +123,18 @@ export function OnboardingTutorial() {
   const [inspectionStage, setInspectionStage] = useState(0)
   const [saleStage, setSaleStage] = useState(0)
   const [questStage, setQuestStage] = useState(0)
+  const guideRef = useRef<HTMLElement>(null)
+  const walkthroughGuideRef = useRef<HTMLElement>(null)
+  const [guideSize, setGuideSize] = useState({ width: 360, height: 300 })
+  const [walkthroughGuideSize, setWalkthroughGuideSize] = useState({ width: 360, height: 240 })
+  useEffect(() => {
+    const node = guideRef.current
+    if (!node || !open) return
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setGuideSize({ width: node.offsetWidth, height: node.offsetHeight }))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [open, step.id, inspectionStage, saleStage])
   const openingDialogOpen = Boolean(document.querySelector('[aria-label="Case opening animation"]'))
   const itemDialogOpen = Boolean(document.querySelector('[data-onboarding-target="item-details"]'))
   const beginnerQuestAvailable = Boolean(document.querySelector('[data-onboarding-target="quest-beginner"]'))
@@ -125,8 +143,9 @@ export function OnboardingTutorial() {
   const questTarget = step.id === 'quests' && location.pathname === '/quests' && beginnerQuestAvailable
     ? questStage === 2 ? 'quest-progress' : questStage === 3 ? 'quest-reward' : questStage === 4 ? 'quest-track' : 'quest-beginner'
     : undefined
-  const target = inspectionLesson?.target ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? 'sale-confirmation' : undefined) ?? questTarget ?? step.target
-  const targetRect = useSpotlight(target, open && step.mode === 'spotlight' && (!openingDialogOpen || step.id === 'understand_drop'))
+  const mobileInventoryMenu = step.id === 'inventory_nav' && window.innerWidth < 1024 && !document.querySelector('[data-onboarding-target="mobile-nav-inventory"]')
+  const target = mobileInventoryMenu ? 'mobile-menu' : step.id === 'inventory_nav' && window.innerWidth < 1024 ? 'mobile-nav-inventory' : inspectionLesson?.target ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? 'sale-confirmation' : undefined) ?? questTarget ?? step.target
+  const targetRect = useSpotlight(target, open && step.mode === 'spotlight' && (!openingDialogOpen || step.id === 'understand_drop'), `${step.id}:${location.pathname}:${onboarding.openedItemId ?? ''}:${inspectionStage}:${saleStage}`)
   const [selectedCaseEvent, setSelectedCaseEvent] = useState(0)
   const selectedCaseBaseline = useRef(0)
   const [activeUnlock, setActiveUnlock] = useState<FeatureId>()
@@ -148,6 +167,14 @@ export function OnboardingTutorial() {
     return () => observer.disconnect()
   }, [walkthroughOpen])
   const walkthroughRect = useSpotlight(walkthroughStep?.target, walkthroughOpen && !walkthroughBlocked)
+  useEffect(() => {
+    const node = walkthroughGuideRef.current
+    if (!node || !walkthroughOpen) return
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setWalkthroughGuideSize({ width: node.offsetWidth, height: node.offsetHeight }))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [walkthroughOpen, walkthroughIndex])
   useEffect(() => {
     if (!walkthroughOpen || walkthroughBlocked || !walkthroughStep) return
     const target = document.querySelector(walkthroughStep.target)
@@ -238,12 +265,13 @@ export function OnboardingTutorial() {
       ? [undefined,
           { title: 'A goal you can follow', body: 'This quest tells you exactly what to do. Your first case has already counted toward it.' },
           { title: 'Watch your progress', body: 'This number shows how close you are to the current goal.' },
-          { title: 'Claim the reward', body: 'When a stage is complete, claim its reward here. Tracking and claiming are separate.' },
+          { title: 'Quest rewards', body: 'Quests give you goals to work toward while playing. Many rewards are collected automatically when you complete their requirements.' },
           { title: 'Track a quest', body: 'Track this quest to keep it on Home. You can change tracked quests later.' },
         ][questStage]
       : undefined
     const title = inspectionLesson?.title ?? questLesson?.title ?? step.title
-    const body = inspectionLesson?.body ?? questLesson?.body ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? "This is the amount of cash you'll receive. Selling removes the skin from your inventory. Choose Keep My Skin to continue without selling." : step.id === 'quests' && location.pathname === '/quests' && !beginnerQuestAvailable ? 'No beginner quest is available right now. Quests show a clear goal, progress, and a reward you can claim when ready.' : step.body)
+    const body = inspectionLesson?.body ?? questLesson?.body ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? "This is the cash you'll receive. Confirm Sale to sell the skin, or Cancel if you want to keep it." : step.id === 'quests' && location.pathname === '/quests' && !beginnerQuestAvailable ? 'No beginner quest is available right now.' : step.body)
+    const displayTitle = step.id === 'selling_vs_cswear' && saleStage === 1 ? 'Review Your Sale' : title
     const closeItem = () => document.querySelector<HTMLButtonElement>('[aria-label="Close item details"]')?.click()
     const keepSkin = () => {
       const cancel = [...document.querySelectorAll<HTMLButtonElement>('[data-testid="instant-sale-dialog"] button')].find((button) => button.textContent?.trim() === 'Cancel')
@@ -279,12 +307,13 @@ export function OnboardingTutorial() {
     }
     const showContinue = (step.mode === 'dialog' && !needsRoute) || step.id === 'cash' || step.id === 'understand_drop' || canContinueSaved || (step.id === 'inspect_item' && inspectionStage > 0) || (step.id === 'quests' && location.pathname === '/quests' && (!beginnerQuestAvailable || questStage < 4 || beginnerQuestTracked))
     return <>
-      {centered ? <div className="fixed inset-0 z-[65] bg-black/75" /> : step.mode === 'wait' || (openingDialogOpen && step.id !== 'understand_drop') ? null : targetRect ? <div aria-hidden="true" className={`pointer-events-none fixed rounded border-[3px] border-white outline outline-2 outline-slate-950 ${itemDialogOpen ? 'shadow-[0_0_18px_5px_#22d3ee]' : 'shadow-[0_0_0_9999px_rgba(0,0,0,.68),0_0_20px_5px_#22d3ee]'} ${step.id === 'understand_drop' ? 'z-[100]' : 'z-[65]'}`} data-testid="onboarding-spotlight" style={{ left: Math.max(2, targetRect.left - 6), top: Math.max(2, targetRect.top - 6), width: targetRect.width + 12, height: targetRect.height + 12 }} /> : !itemDialogOpen ? <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[65] bg-black/50" /> : null}
-      <aside aria-label="Interactive beginner tutorial" className={`fixed ${openingDialogOpen ? 'z-[110]' : 'z-[70]'} max-h-[calc(100dvh-1rem)] overflow-y-auto border border-rarity-special bg-cs-surface p-3 shadow-glow ${centered ? 'left-1/2 top-1/2 w-[min(28rem,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2' : ''}`} data-testid="onboarding-tutorial" style={centered ? undefined : getPanelStyle(targetRect)}>
-        <div className="flex items-start gap-3"><img alt="" className="h-12 w-12 shrink-0 rounded-full border border-rarity-special bg-cs-panel" src={`${import.meta.env.BASE_URL}assets/guide-portrait.svg`} /><div className="min-w-0 flex-1"><p className="font-mono text-[10px] uppercase text-rarity-special">Guide · {index + 1}/{steps.length}</p><h2 className="mt-1 font-semibold text-cs-text">{title}</h2></div><button aria-label="Skip beginner tutorial" className="grid h-9 w-9 shrink-0 place-items-center border border-cs-border text-cs-muted" onClick={() => updateOnboardingState({ isDismissed: true, isPaused: false, isReviewing: false })} type="button"><X size={16} /></button></div>
+      {centered ? <div className="fixed inset-0 z-[65] bg-black/75" /> : step.mode === 'wait' || (openingDialogOpen && step.id !== 'understand_drop') ? null : targetRect ? <div aria-hidden="true" className={`pointer-events-none fixed rounded border-[3px] border-white outline outline-2 outline-slate-950 ${itemDialogOpen ? 'shadow-[0_0_18px_5px_#22d3ee]' : 'shadow-[0_0_0_9999px_rgba(0,0,0,.68),0_0_20px_5px_#22d3ee]'} ${step.id === 'understand_drop' ? 'z-[100]' : 'z-[65]'}`} data-testid="onboarding-spotlight" style={{ left: Math.max(2, targetRect.left - 6), top: Math.max(2, targetRect.top - 6), width: Math.min(innerWidth - targetRect.left + 4, targetRect.width + 12), height: Math.min(innerHeight - targetRect.top + 4, targetRect.height + 12) }} /> : null}
+      <aside aria-label="Interactive beginner tutorial" className={`fixed ${openingDialogOpen ? 'z-[110]' : 'z-[70]'} max-h-[calc(100dvh-1rem)] overflow-y-auto border border-rarity-special bg-cs-surface p-3 shadow-glow ${centered ? 'left-1/2 top-1/2 w-[min(28rem,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2' : ''}`} data-testid="onboarding-tutorial" ref={guideRef} style={centered ? undefined : getPanelStyle(targetRect, guideSize)}>
+        <div className="flex items-start gap-3"><img alt="" className="h-12 w-12 shrink-0 rounded-full border border-rarity-special bg-cs-panel" src={`${import.meta.env.BASE_URL}assets/guide-portrait.svg`} /><div className="min-w-0 flex-1"><p className="font-mono text-[10px] uppercase text-rarity-special">Guide · {index + 1}/{steps.length}</p><h2 className="mt-1 font-semibold text-cs-text">{displayTitle}</h2></div><button aria-label="Skip beginner tutorial" className="grid h-9 w-9 shrink-0 place-items-center border border-cs-border text-cs-muted" onClick={() => updateOnboardingState({ isDismissed: true, isPaused: false, isReviewing: false })} type="button"><X size={16} /></button></div>
         <p className="mt-3 text-sm leading-5 text-cs-text">{body}</p>
+        {mobileInventoryMenu ? <p className="mt-2 text-xs text-cs-amber">Open the navigation menu first.</p> : null}
         {openingDialogOpen && step.id === 'inventory_nav' ? <p className="mt-2 text-xs text-cs-amber">Close the result panel, then choose Inventory.</p> : null}
-        {targetMissing ? <div className="mt-2 text-xs text-cs-amber"><strong>Can't find this button?</strong><p>The screen may have changed. Try opening the highlighted section again, or skip this step.</p></div> : needsRoute ? <p className="mt-2 text-xs text-cs-amber">{step.recovery}</p> : null}
+        {targetMissing ? <p className="mt-2 text-xs text-cs-amber">{step.id === 'inventory_nav' ? 'Open Inventory to continue.' : step.recovery}</p> : needsRoute ? <p className="mt-2 text-xs text-cs-amber">{step.recovery}</p> : null}
         {step.id === 'finish_home' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to="/help">Open Help</Link> : null}
         {step.id === 'selling_vs_cswear' ? <div className="mt-3 flex flex-wrap gap-2"><button className="min-h-10 border border-cs-border px-3 text-sm text-cs-text" onClick={keepSkin} type="button">Keep My Skin</button>{saleStage === 0 && !itemDialogOpen ? <button className="min-h-10 border border-rarity-special px-3 text-sm text-rarity-special" onClick={() => document.querySelector<HTMLButtonElement>(`[data-onboarding-target="acquired-item"]`)?.click()} type="button">View My Skin</button> : null}</div> : null}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><div className="flex gap-1"><button aria-label="Previous tutorial step" className="inline-flex min-h-9 items-center gap-1 border border-cs-border px-2 text-xs text-cs-muted disabled:opacity-30" disabled={index === 0} onClick={back} type="button"><ArrowLeft size={13} /> Back</button><button className="inline-flex min-h-9 items-center gap-1 border border-cs-border px-2 text-xs text-cs-muted" onClick={() => updateOnboardingState({ isPaused: true, isReviewing: false })} type="button"><Pause size={13} /> Pause</button></div><div className="flex flex-wrap gap-1">{targetMissing ? <><button className="min-h-9 border border-cs-border px-2 text-xs text-cs-text" onClick={() => { document.querySelector(`[data-onboarding-target="${target}"]`)?.scrollIntoView({ block: 'center' }); setDomRevision((value) => value + 1) }} type="button">Try Again</button><button className="min-h-9 border border-cs-border px-2 text-xs text-cs-text" onClick={() => advance(index + 1)} type="button">Skip Step</button></> : null}{!targetMissing && (step.id === 'work' || step.id === 'inspect_item' || (step.id === 'quests' && questStage > 0)) ? <button className="min-h-9 border border-cs-border px-2 text-xs text-cs-muted" onClick={() => { if (step.id === 'inspect_item') closeItem(); advance(index + 1) }} type="button">{step.id === 'inspect_item' ? 'Skip inspection' : step.id === 'quests' ? 'Skip quest lesson' : 'Skip step'}</button> : null}{needsRoute || (targetMissing && step.destination) ? <button className="min-h-9 border border-rarity-special px-2 text-xs text-rarity-special" onClick={() => navigate(step.requiredRoute ?? step.destination!)} type="button">Go to {step.requiredRoute === '/' ? 'Home' : step.requiredRoute === '/cases' ? 'Cases' : step.requiredRoute === '/inventory' ? 'Inventory' : step.destination?.slice(1)}</button> : null}{showContinue ? <button className="inline-flex min-h-9 items-center gap-1 border border-rarity-special bg-rarity-special/10 px-3 text-xs font-semibold text-rarity-special" onClick={next} type="button">{step.id === 'finish_home' ? 'Finish' : step.id === 'inspect_item' && inspectionStage > 0 ? 'Next' : 'Continue'} <ArrowRight size={13} /></button> : null}</div></div>
@@ -296,7 +325,7 @@ export function OnboardingTutorial() {
     if (walkthroughBlocked) return null
     return <>
       {walkthroughRect ? <div aria-hidden="true" className="pointer-events-none fixed z-[105] rounded border-[3px] border-white outline outline-2 outline-slate-950 shadow-[0_0_0_9999px_rgba(0,0,0,.56),0_0_20px_5px_#22d3ee]" data-testid="walkthrough-spotlight" style={{ left: Math.max(2, walkthroughRect.left - 6), top: Math.max(2, walkthroughRect.top - 6), width: walkthroughRect.width + 12, height: walkthroughRect.height + 12 }} /> : null}
-      <aside aria-label={`${walkthrough.label} walkthrough`} className="fixed z-[110] max-h-[calc(100dvh-1rem)] overflow-y-auto border border-rarity-special bg-cs-surface p-3 shadow-glow" data-testid="feature-walkthrough" style={getPanelStyle(walkthroughRect)}>
+      <aside aria-label={`${walkthrough.label} walkthrough`} className="fixed z-[110] max-h-[calc(100dvh-1rem)] overflow-y-auto border border-rarity-special bg-cs-surface p-3 shadow-glow" data-testid="feature-walkthrough" ref={walkthroughGuideRef} style={getPanelStyle(walkthroughRect, walkthroughGuideSize)}>
         <p className="font-mono text-[10px] uppercase text-rarity-special">{walkthrough.label} · {walkthroughIndex + 1}/{walkthrough.steps.length}</p>
         <h2 className="mt-1 font-semibold text-cs-text">{walkthroughStep.title}</h2>
         <p className="mt-2 text-sm leading-5 text-cs-text">{walkthroughStep.body}</p>

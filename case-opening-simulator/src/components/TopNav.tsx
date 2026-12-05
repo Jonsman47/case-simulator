@@ -1,5 +1,5 @@
 import { ChevronDown, LockKeyhole, Menu, X } from 'lucide-react'
-import { useEffect, useMemo, useState, type Dispatch } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   flattenNavigationItems,
@@ -64,13 +64,26 @@ function DesktopNavGroup({
   item,
   notifications,
   pathname,
+  routeKey,
   state,
 }: {
   item: NavigationItem
   notifications: GameNotification[]
   pathname: string
+  routeKey: string
   state: GameState
 }) {
+  const [openPath, setOpenPath] = useState<string>()
+  const isOpen = openPath === routeKey
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!isOpen) return
+    const pointer = (event: PointerEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpenPath(undefined) }
+    const keyboard = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpenPath(undefined); rootRef.current?.querySelector<HTMLElement>('button')?.focus() } }
+    document.addEventListener('pointerdown', pointer)
+    document.addEventListener('keydown', keyboard)
+    return () => { document.removeEventListener('pointerdown', pointer); document.removeEventListener('keydown', keyboard) }
+  }, [isOpen])
   const isGroupActive = itemMatchesPath(item, pathname)
   const subItems = item.items ?? []
   const Icon = item.icon
@@ -79,30 +92,33 @@ function DesktopNavGroup({
   const locked = lockedFeature(state, item.path)
 
   return (
-    <div className="group relative">
+    <div className="relative flex" ref={rootRef}>
       <NavLink
         className={({ isActive }) => getLinkClass(isActive || isGroupActive, 'desktop', item.tone)}
         end={item.end}
+        onClick={() => setOpenPath(undefined)}
         to={item.path}
-        data-onboarding-target={`nav-${item.path === '/' ? 'home' : item.path.slice(1)}`}
+        data-onboarding-target={`desktop-nav-${item.path === '/' ? 'home' : item.path.slice(1)}`}
         title={locked?.description}
       >
         {Icon ? <Icon aria-hidden="true" className="shrink-0" size={15} strokeWidth={1.8} /> : null}
         <span>{item.label}</span>
         {locked ? <LockKeyhole aria-label="Locked" size={12} /> : null}
         <NotificationBadge count={count} kind={badgeKind(itemNotifications)} label={item.label} />
-        {subItems.length > 0 ? <ChevronDown aria-hidden="true" className="ml-1" size={13} /> : null}
       </NavLink>
+      {subItems.length > 0 ? <button aria-label={`Open ${item.label} menu`} aria-expanded={isOpen} aria-haspopup="menu" className="min-h-8 border border-transparent px-1 text-cs-muted hover:border-cs-border" onClick={() => setOpenPath((current) => current === routeKey ? undefined : routeKey)} type="button"><ChevronDown aria-hidden="true" size={13} /></button> : null}
 
       {subItems.length > 0 ? (
-        <div className="absolute left-0 top-[calc(100%+1px)] z-40 hidden max-h-[min(32rem,calc(100dvh-7rem))] min-w-48 overflow-y-auto border border-cs-border bg-cs-surface p-1 shadow-glow group-hover:grid group-focus-within:grid">
+        <div className={`${isOpen ? 'grid' : 'hidden'} absolute left-0 top-[calc(100%+1px)] z-40 max-h-[min(32rem,calc(100dvh-7rem))] min-w-48 overflow-y-auto border border-cs-border bg-cs-surface p-1 shadow-glow`} role="menu">
           {subItems.map((subItem) => (
             <NavLink
               className={({ isActive }) => getLinkClass(isActive, 'desktop')}
               end={subItem.end}
               key={subItem.path}
+              onClick={() => setOpenPath(undefined)}
+              role="menuitem"
               to={subItem.path}
-              data-onboarding-target={`nav-${subItem.path.slice(1)}`}
+              data-onboarding-target={`desktop-nav-${subItem.path.slice(1)}`}
               title={lockedFeature(state, subItem.path)?.description}
             >
               <span className="min-w-0 flex-1">{subItem.label}</span>
@@ -175,10 +191,10 @@ export function TopNav({ isAdminUser = false, state = defaultGameState, dispatch
   }, [])
 
   const leftDesktopLinks = primaryItems.filter((item) => item.align !== 'right').map((item) => (
-    <DesktopNavGroup item={item} key={item.path} notifications={notifications} pathname={location.pathname} state={state} />
+    <DesktopNavGroup item={item} key={item.path} notifications={notifications} pathname={location.pathname} routeKey={location.key} state={state} />
   ))
   const rightDesktopLinks = primaryItems.filter((item) => item.align === 'right').map((item) => (
-    <DesktopNavGroup item={item} key={item.path} notifications={notifications} pathname={location.pathname} state={state} />
+    <DesktopNavGroup item={item} key={item.path} notifications={notifications} pathname={location.pathname} routeKey={location.key} state={state} />
   ))
 
   const mobileLinks = primaryItems.map((item) => (
@@ -188,7 +204,7 @@ export function TopNav({ isAdminUser = false, state = defaultGameState, dispatch
         end={item.end}
         onClick={closeDrawerAndFocus}
         to={item.path}
-        data-onboarding-target={`nav-${item.path === '/' ? 'home' : item.path.slice(1)}`}
+        data-onboarding-target={`mobile-nav-${item.path === '/' ? 'home' : item.path.slice(1)}`}
         title={lockedFeature(state, item.path)?.description}
       >
         {item.icon ? <item.icon aria-hidden="true" className="shrink-0" size={17} strokeWidth={1.8} /> : null}
@@ -220,7 +236,7 @@ export function TopNav({ isAdminUser = false, state = defaultGameState, dispatch
 
   return (
     <>
-      <nav aria-label="Primary navigation" className="hidden border-b border-cs-border bg-cs-panel px-1.5 py-1 lg:block">
+      <nav aria-label="Primary navigation" className="relative z-50 hidden border-b border-cs-border bg-cs-panel px-1.5 py-1 lg:block">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {leftDesktopLinks}
           <div className="ml-auto flex min-w-0 flex-wrap gap-1.5">{rightDesktopLinks}</div>

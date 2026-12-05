@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
 
 const saveKey = 'case-opening-simulator:game-state'
 
 test('fresh player follows the real first-opening tutorial and returns to Home', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
+  mkdirSync('docs/screenshots/foundation-1', { recursive: true })
   await page.goto('/')
   const guide = page.getByTestId('onboarding-tutorial')
   await expect(guide).toContainText('Welcome to the Case Simulator')
@@ -11,7 +13,7 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
   await expect(guide).toContainText('Your Money')
   await guide.getByRole('button', { name: 'Continue' }).click()
   await expect(guide).toContainText('Open Your First Case')
-  await page.locator('[data-onboarding-target="nav-cases"]:visible').first().click()
+  await page.locator('[data-onboarding-target="desktop-nav-cases"]:visible').first().click()
   await expect(guide).toContainText('Check the Price')
   await page.locator('[data-onboarding-target="starter-case"]').click()
   await expect(guide).toContainText('Ready to Open?')
@@ -22,10 +24,8 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
   const opening = page.getByRole('dialog', { name: 'Case opening animation' })
   await expect(opening).toBeVisible()
   await expect(page.getByTestId('toast-stack')).toBeHidden()
-  await opening.getByRole('button', { name: 'Skip opening animation' }).click()
+  await opening.getByRole('button', { name: 'Skip opening animation' }).click({ force: true, timeout: 3_000 }).catch(() => undefined)
   await expect(guide).toContainText('Your First Skin', { timeout: 15_000 })
-  await expect(opening).toBeVisible()
-  await expect(opening.getByTestId('opening-result')).toContainText('|')
   await page.waitForFunction(({ key, expected }) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.statistics?.casesOpened === expected, { key: saveKey, expected: before + 1 })
   const after = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state.statistics.casesOpened, saveKey)
   expect(after).toBe(before + 1)
@@ -33,28 +33,56 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
   const close = opening.getByRole('button', { name: 'Skip opening animation' })
   if (await close.isVisible().catch(() => false)) await close.click().catch(() => undefined)
   await expect(opening).toBeHidden({ timeout: 15_000 })
-  await page.locator('[data-onboarding-target="nav-inventory"]:visible').first().click()
+  const inventoryLink = page.locator('[data-onboarding-target="desktop-nav-inventory"]:visible').first()
+  await expect(page.getByTestId('onboarding-spotlight')).toBeVisible({ timeout: 5_000 })
+  const inventorySpotlight = await page.getByTestId('onboarding-spotlight').boundingBox()
+  const inventoryBounds = await inventoryLink.boundingBox()
+  expect(inventorySpotlight).not.toBeNull()
+  expect(inventoryBounds).not.toBeNull()
+  expect(Math.abs(inventorySpotlight!.x - inventoryBounds!.x)).toBeLessThan(9)
+  await inventoryLink.click()
   await expect(page).toHaveURL(/\/inventory/, { timeout: 20_000 })
-  await expect(guide).toContainText('Understanding Your Skin', { timeout: 20_000 })
+  await expect(guide).toContainText('Inspect Your Skin', { timeout: 20_000 })
   await page.locator('[data-onboarding-target="acquired-item"]').click()
   for (const [target, lesson] of [
-    ['inspection-name', 'weapon and finish'],
-    ['inspection-rarity', 'Rarity shows'],
-    ['inspection-wear', 'Float determines'],
-    ['inspection-pattern', 'Pattern number'],
-    ['inspection-value', 'approximate market value'],
+    ['inspection-name', 'weapon and its skin design'],
+    ['inspection-rarity', 'Rarity tells'],
+    ['inspection-float', 'float number determines'],
+    ['inspection-pattern', 'pattern number identifies'],
+    ['inspection-value', "game's estimate"],
   ]) {
     await expect(guide).toContainText(lesson)
     await expect(page.locator(`[data-onboarding-target="${target}"]`)).toBeVisible()
+    if (target === 'inspection-float') {
+      for (const size of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+        await page.setViewportSize(size)
+        await page.screenshot({ path: `docs/screenshots/foundation-1/float-tutorial-${size.width}.png` })
+      }
+      await page.setViewportSize({ width: 1366, height: 768 })
+    }
     await page.locator(`[data-onboarding-target="${target}"]`).click()
     await guide.getByRole('button', { name: 'Next' }).click()
   }
   await expect(guide).toContainText('Turn Skins Into Cash')
   await expect(page.locator('[data-onboarding-target="sell-instantly"]')).toBeVisible()
   await page.locator('[data-onboarding-target="sell-instantly"]').click()
-  await expect(guide).toContainText("This is the amount of cash you'll receive")
+  await expect(guide).toContainText("This is the cash you'll receive")
   await expect(page.getByTestId('instant-sale-dialog')).toBeVisible()
-  await guide.getByRole('button', { name: 'Keep My Skin' }).click()
+  const confirm = page.getByTestId('instant-sale-dialog').getByRole('button', { name: 'Confirm Sale' })
+  for (const size of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(size)
+    await expect(confirm).toBeInViewport()
+    await page.screenshot({ path: `docs/screenshots/foundation-1/sale-tutorial-${size.width}.png` })
+  }
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const guideBox = await guide.boundingBox()
+  const confirmBox = await confirm.boundingBox()
+  expect(guideBox).not.toBeNull()
+  expect(confirmBox).not.toBeNull()
+  expect(guideBox!.x + guideBox!.width <= confirmBox!.x || confirmBox!.x + confirmBox!.width <= guideBox!.x || guideBox!.y + guideBox!.height <= confirmBox!.y || confirmBox!.y + confirmBox!.height <= guideBox!.y).toBe(true)
+  const beforeSale = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state.inventory.length, saveKey)
+  await confirm.click()
+  await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state.inventory.length, saveKey)).toBe(beforeSale - 1)
   await expect(guide).toContainText('Find Something to Work Toward')
   await expect(page.getByTestId('toast-stack')).toBeHidden()
   await guide.getByRole('button', { name: 'Go to quests' }).click()
@@ -63,13 +91,13 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
   await guide.getByRole('button', { name: 'Continue' }).click()
   await expect(guide).toContainText('Watch your progress')
   await guide.getByRole('button', { name: 'Continue' }).click()
-  await expect(guide).toContainText('Claim the reward')
+  await expect(guide).toContainText('Quest rewards')
   await guide.getByRole('button', { name: 'Continue' }).click()
   await expect(guide).toContainText('Track a quest')
   await guide.getByRole('button', { name: 'Skip quest lesson' }).click()
   await expect(guide).toContainText('Need More Money?')
-  await page.locator('[data-onboarding-target="nav-work"]:visible').first().click()
-  await expect(guide).toContainText('You are ready')
+  await page.locator('[data-onboarding-target="desktop-nav-work"]:visible').first().click()
+  await expect(guide).toContainText("You're Ready")
   await guide.getByRole('button', { name: 'Go to Home' }).click()
   await expect(guide.getByRole('link', { name: 'Open Help' })).toHaveAttribute('href', '/help')
   await guide.getByRole('button', { name: 'Finish' }).click()

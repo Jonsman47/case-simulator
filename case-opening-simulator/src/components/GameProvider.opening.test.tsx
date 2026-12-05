@@ -147,7 +147,7 @@ describe('GameProvider opening session', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip opening animation' }))
     expect(screen.queryByRole('dialog', { name: 'Case opening animation' })).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Case opening batch summary' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Disable animations' }))
     fireEvent.click(openButton)

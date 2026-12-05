@@ -886,7 +886,7 @@ test('multi-opening reaches its summary automatically and recovers after reload'
   const summary = page.getByRole('dialog', { name: 'Case opening batch summary' })
   await expect(summary).toBeVisible({ timeout: 20_000 })
   await expect(opening).toBeHidden()
-  await expect(summary.getByText('Opening cost')).toBeVisible()
+  await expect(summary.getByText('Total Opening Cost')).toBeVisible()
   await page.waitForFunction((key) => {
     const pending = JSON.parse(sessionStorage.getItem('case-opening:pending-batch') ?? 'null')
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null')

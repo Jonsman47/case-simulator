@@ -9,7 +9,6 @@ import {
   useState,
 } from 'react'
 import { Rarity, type SkinInstance } from '../data/models'
-import { getSkinPriceConfidence } from '../data/skinPrices'
 import { getSkinRarityColor } from '../data/rarities'
 import type { MarketPriceHistory } from '../market/marketSimulation'
 import { formatCurrency } from '../utils/format'
@@ -21,7 +20,6 @@ import { PriceChart } from './PriceChart'
 import { PatternBadge, PatternDetails } from './PatternInfo'
 import { isExceptionalPattern } from '../utils/skinPatterns'
 import { ItemEditionBadge } from './ItemEditionBadge'
-import { GlossaryTerm } from './GlossaryTerm'
 
 export interface ItemDetailModalProps {
   item: SkinInstance | undefined
@@ -185,13 +183,13 @@ export function ItemDetailModal({
   const isConfirmingSale = Boolean(item && confirmingSaleForItemId === item.instanceId)
   const [imageZoom, setImageZoom] = useState<{ itemId: string; scale: number } | undefined>()
   const [isTrophySelectorOpen, setIsTrophySelectorOpen] = useState(false)
+  const [detailTab, setDetailTab] = useState<'overview' | 'history' | 'pattern'>('overview')
   const [selectedTrophySlot, setSelectedTrophySlot] = useState<string>(
     TROPHY_SLOT_DEFINITIONS[0].id,
   )
 
   const currentSaleValue = item ? saleValue ?? item.marketValue : 0
   const estimatedValue = item?.marketValue ?? 0
-  const priceConfidence = item ? getSkinPriceConfidence(item, item.wear, Boolean(item.statTrak), Boolean(item.souvenir)) : 'estimated'
   const imageScale = imageZoom && imageZoom.itemId === item?.instanceId ? imageZoom.scale : 1
   const styles = item ? rarityStyles[item.rarity] : rarityStyles[Rarity.Consumer]
   const rarityColor = item ? getSkinRarityColor(item) : styles.chart
@@ -405,7 +403,7 @@ export function ItemDetailModal({
         aria-modal="true"
         aria-labelledby={titleId}
         className={[
-          'relative h-dvh max-h-dvh w-full max-w-none overflow-y-auto border bg-cs-surface p-4 text-cs-text outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-4xl sm:p-6',
+          'relative flex h-dvh max-h-dvh w-full max-w-none flex-col overflow-hidden border bg-cs-surface p-3 text-cs-text outline-none sm:h-[calc(100dvh-2rem)] sm:max-w-5xl sm:p-4',
           styles.border,
         ].join(' ')}
         onKeyDown={handleModalKeyDown}
@@ -429,14 +427,11 @@ export function ItemDetailModal({
                 {getSkinRarityLabel(item)}
               </span>
               <ItemEditionBadge item={item} showRegular />
-              <span data-onboarding-target="inspection-pattern"><PatternBadge item={item} /></span>
             </div>
             <h2 className="mt-3 truncate text-2xl font-semibold text-cs-text sm:text-3xl" data-onboarding-target="inspection-name" id={titleId}>
               {item.weapon} | {item.finish}
             </h2>
-            <p className="mt-1 font-mono text-xs uppercase text-cs-muted" id={descriptionId}>
-              Instance {item.instanceId}
-            </p>
+            <p className="sr-only" id={descriptionId}>Skin inspection and selling options</p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -486,10 +481,11 @@ export function ItemDetailModal({
           </div>
         </div>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div>
+        <div className="mt-2 flex shrink-0 gap-2 border-b border-cs-border pb-2 text-sm">{(['overview', 'history', 'pattern'] as const).map((nextTab) => <button aria-pressed={detailTab === nextTab} className={`min-h-9 border px-3 ${detailTab === nextTab ? 'border-rarity-special text-rarity-special' : 'border-cs-border text-cs-muted'}`} key={nextTab} onClick={() => setDetailTab(nextTab)} type="button">{nextTab === 'overview' ? 'Overview' : nextTab === 'history' ? 'Price History' : 'Pattern Details'}</button>)}</div>
+        <div className="mt-2 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.8fr)]">
+          <div className="min-w-0">
             <div
-              className={`grid aspect-[16/10] touch-none place-items-center overflow-hidden border bg-cs-surface ${styles.border}`}
+              className={`grid h-[min(34dvh,16rem)] touch-none place-items-center overflow-hidden border bg-cs-surface ${styles.border}`}
               style={{ borderColor: rarityColor }}
               data-swipe-ignore="true"
               onTouchCancel={handleImageTouchEnd}
@@ -499,43 +495,43 @@ export function ItemDetailModal({
             >
               <AssetImage
                 alt={`${item.weapon} ${item.finish}`}
-                className="h-48 w-48 object-contain opacity-95 transition-transform sm:h-64 sm:w-64"
+                className="h-full max-h-[min(34dvh,16rem)] w-full object-contain opacity-95 transition-transform"
                 draggable={false}
                 src={item.image}
                 style={{ transform: `scale(${imageScale})` }}
               />
             </div>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-3" data-onboarding-target="inspection-wear"><DetailStat label="Wear Condition" value={getWearLabel(item.wear)} /><DetailStat label="Float Value" value={item.floatValue.toFixed(4)} /></div>
+          </div>
+          <div className="min-w-0 space-y-2">
+            <div className="grid gap-2 grid-cols-2">
               <DetailStat
                 onboardingTarget="inspection-value"
-                label={`Estimated Value · ${priceConfidence === 'market' ? 'Market source' : priceConfidence === 'fallback' ? 'Condition fallback' : 'Catalog estimate'}`}
+                label="Estimated Value"
                 tone="green"
                 value={formatCurrency(estimatedValue)}
               />
               <DetailStat label="Instant Sale" tone="green" value={formatCurrency(currentSaleValue)} />
             </div>
+            <div className="flex gap-3 text-xs text-cs-muted"><span title="An estimate of what this skin is worth, based on its condition, edition, pattern and the game's current prices. This is not a guaranteed sale price.">ⓘ Estimated Value</span><span title="The cash you'll receive if you sell this skin immediately. It is usually slightly lower than the estimated value.">ⓘ Instant Sale</span></div>
             <FloatScale value={item.floatValue} wear={item.wear} />
-            <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-cs-muted"><GlossaryTerm term="wear" /><GlossaryTerm term="float" /><GlossaryTerm term="pattern" /><GlossaryTerm term="marketValue" /><GlossaryTerm term="stattrak" /></p>
+            <div className="flex flex-wrap items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 text-sm" data-onboarding-target="inspection-pattern"><span>Pattern: <strong>#{item.paintSeed ?? '—'}</strong></span><PatternBadge item={item} /></div>
           </div>
 
-          <aside className="flex flex-col gap-4">
-            <PriceChart
+          <aside className="flex min-h-0 flex-col gap-2 lg:col-span-2">
+            {detailTab === 'history' ? <><p className="text-xs text-cs-muted" title="Shows the skin's underlying market price over time. Your exact skin may be worth more or less because of its condition, edition or pattern.">Shows the skin's underlying reference price. Your exact skin may differ.</p><PriceChart
               accentColor={rarityColor}
               history={marketHistory}
               skinId={item.id}
-              title="Price History"
-            />
+              title="Reference Price History"
+            /></> : null}
 
-            <PatternDetails estimatedValue={estimatedValue} item={item} />
+            {detailTab === 'pattern' ? <><PatternDetails estimatedValue={estimatedValue} item={item} /><p className="text-xs text-cs-muted">Instance {item.instanceId}</p></> : null}
 
-            <div className="border border-cs-border bg-cs-panel p-4">
-              <h3 className="text-lg font-semibold text-cs-text">Actions</h3>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="border border-cs-border bg-cs-panel p-2">
+              <div className="grid gap-2 grid-cols-2 lg:grid-cols-5" data-onboarding-target="sale-controls">
                 <button
                   aria-label={item.isLocked ? 'Unlock item' : 'Lock item'}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 border border-cs-border px-3 py-2 text-sm font-medium text-cs-muted transition-colors hover:text-cs-text disabled:cursor-not-allowed disabled:opacity-50"
+                  className="order-4 inline-flex min-h-11 items-center justify-center gap-2 border border-cs-border px-3 py-2 text-sm font-medium text-cs-muted transition-colors hover:text-cs-text disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={!canUseItemActions}
                   onClick={() => onToggleLock(item.instanceId)}
                   type="button"
@@ -546,7 +542,7 @@ export function ItemDetailModal({
                 <button
                   aria-label={item.isFavorited ? 'Unfavorite item' : 'Favorite item'}
                   className={[
-                    'inline-flex min-h-11 items-center justify-center gap-2 border border-cs-border px-3 py-2 text-sm font-medium transition-colors hover:text-rarity-special disabled:cursor-not-allowed disabled:opacity-50',
+                    'order-3 inline-flex min-h-11 items-center justify-center gap-2 border border-cs-border px-3 py-2 text-sm font-medium transition-colors hover:text-rarity-special disabled:cursor-not-allowed disabled:opacity-50',
                     item.isFavorited ? 'text-rarity-special' : 'text-cs-muted',
                   ].join(' ')}
                   disabled={!canUseItemActions}
@@ -557,7 +553,7 @@ export function ItemDetailModal({
                   {item.isFavorited ? 'Unfavorite' : 'Favorite'}
                 </button>
                 <button
-                  className="inline-flex min-h-11 items-center justify-center gap-2 border border-rarity-special px-3 py-2 text-sm font-medium text-rarity-special transition-colors hover:bg-rarity-special/10 disabled:cursor-not-allowed disabled:border-cs-border disabled:text-cs-muted disabled:opacity-50"
+                  className="order-5 col-span-2 lg:col-span-1 inline-flex min-h-11 items-center justify-center gap-2 border border-rarity-special px-3 py-2 text-sm font-medium text-rarity-special transition-colors hover:bg-rarity-special/10 disabled:cursor-not-allowed disabled:border-cs-border disabled:text-cs-muted disabled:opacity-50"
                   disabled={!canUseItemActions}
                   onClick={() => setIsTrophySelectorOpen((isOpen) => !isOpen)}
                   type="button"
@@ -565,7 +561,7 @@ export function ItemDetailModal({
                   <Trophy size={16} />
                   Add to Trophy Room
                 </button>
-                <span className="group relative">
+                <span className="group relative order-1">
                   <button
                     data-onboarding-target="sell-instantly"
                     aria-describedby={item.isLocked || !isOwned ? 'locked-sale-tooltip' : undefined}
@@ -589,10 +585,10 @@ export function ItemDetailModal({
                 </span>
                 {onListOnCSWear ? (
                   <button
-                    className="inline-flex min-h-11 items-center justify-center gap-2 border border-rarity-special bg-rarity-special/10 px-3 py-2 text-sm font-semibold text-rarity-special transition-colors hover:bg-rarity-special/20 disabled:cursor-not-allowed disabled:border-cs-border disabled:bg-transparent disabled:text-cs-muted disabled:opacity-60"
+                    className="order-2 inline-flex min-h-11 items-center justify-center gap-2 border border-rarity-special bg-rarity-special/10 px-3 py-2 text-sm font-semibold text-rarity-special transition-colors hover:bg-rarity-special/20 disabled:cursor-not-allowed disabled:border-cs-border disabled:bg-transparent disabled:text-cs-muted disabled:opacity-60"
                     disabled={item.isLocked || !canUseItemActions}
                     onClick={() => onListOnCSWear(item.instanceId)}
-                    title={item.isLocked ? 'Unlock this item before listing it.' : 'Create a seven-day CSWEAR listing for this exact item.'}
+                    title="List your skin at a price you choose and wait for a simulated buyer. You receive cash only when it sells."
                     type="button"
                   >
                     <ListPlus size={16} />
@@ -640,12 +636,12 @@ export function ItemDetailModal({
                 <AssetImage alt={`${selectedItem.weapon} ${selectedItem.finish}`} className="h-20 w-20 shrink-0 object-contain" src={selectedItem.image} />
                 <div className="min-w-0"><p className="break-words font-semibold">{selectedItem.weapon} | {selectedItem.finish}</p><p className="mt-1 text-xs text-cs-muted">{getWearLabel(selectedItem.wear)} · {selectedItem.statTrak ? 'StatTrak™' : selectedItem.souvenir ? 'Souvenir' : 'Regular'}</p></div>
               </div>
-              <p className="mt-3 text-sm" data-onboarding-target="sale-confirmation">Cash You'll Receive: <strong className="text-cs-green">{formatCurrency(currentSaleValue)}</strong></p>
+              <p className="mt-3 text-sm">Cash You'll Receive: <strong className="text-cs-green">{formatCurrency(currentSaleValue)}</strong></p>
               <p className="mt-1 text-xs text-cs-muted">The instant-sale adjustment is included in this quote. It pays 85–95% of current fair market value; the sale is permanent.</p>
               {(selectedItem.instantSaleAvailableAt ?? 0) > saleDialogOpenedAt ? <p className="mt-2 text-sm text-rarity-covert">This item is still in its 24-hour instant-resale hold. The sale will be rejected.</p> : null}
               {isExceptionalPattern(selectedItem) ? <p className="mt-2 border border-rarity-special bg-rarity-special/10 p-2 text-sm text-rarity-special">Exceptional paint pattern: this manual sale is permanent.</p> : null}
             </div>
-            <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-cs-border bg-cs-surface p-3 sm:p-4">
+            <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-cs-border bg-cs-surface p-3 sm:p-4" data-onboarding-target="sale-confirmation">
               <button className="min-h-11 border border-cs-border px-3 text-sm font-medium" onClick={cancelSale} type="button">Cancel</button>
               <button className="min-h-11 border border-rarity-covert bg-rarity-covert/10 px-3 text-sm font-semibold text-rarity-covert" onClick={confirmSale} type="button">Confirm Sale</button>
             </div>

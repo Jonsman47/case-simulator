@@ -52,7 +52,8 @@ describe('Work expansion input', () => {
     const afterStart = commits
     for (let index = 0; index < 80; index += 1) fireEvent.pointerMove(box, { pointerId: 7, pointerType: 'mouse', clientX: index + 20, clientY: 40 })
     expect(commits).toBe(afterStart)
-    expect(document.querySelector('img.pointer-events-none.fixed')).toHaveStyle({ left: '99px', top: '40px' })
+    expect(document.querySelector('span.pointer-events-none.fixed')).toHaveStyle({ left: '99px', top: '40px' })
+    expect(document.querySelector('span.pointer-events-none.fixed')).toHaveTextContent('●')
   })
 
   it('pauses the conveyor deadline while the browser tab is hidden and removes its timer on unmount', () => {
@@ -74,7 +75,7 @@ describe('Work expansion input', () => {
 
   it('keeps Diamond Miner mechanics intact with concise, accurate instructions', () => {
     render(<DiamondMinerJob />)
-    expect(screen.getByText(/You can dig downward or sideways to reach new areas/)).toBeInTheDocument()
+    expect(screen.getByText(/You can dig downward or sideways/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Start mining' }))
     fireEvent.click(screen.getAllByRole('button', { name: /block at depth 1/ })[0])
     expect(screen.getByText('Swings Left: 17')).toBeInTheDocument()
