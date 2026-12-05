@@ -29,6 +29,7 @@ import { getInventoryCapacity, getInventoryFreeSlots } from '../utils/inventoryC
 import { getInstantSaleQuote } from '../marketplace/marketplace'
 import { AutoSellControl } from '../components/AutoSellControl'
 import { AutoSellRulesPanel } from '../components/AutoSellRulesPanel'
+import { isFeatureUnlocked } from '../progression/featureUnlocks'
 
 const ItemDetailModal = lazy(() => (
   import('../components/ItemDetailModal').then((module) => ({ default: module.ItemDetailModal }))
@@ -359,8 +360,8 @@ export function InventoryView() {
   }
 
   function listSelectedItem() {
-    if (selectedItems.length !== 1 || selectedItems[0].isLocked || (selectedItems[0].instantSaleAvailableAt ?? 0) > Date.now()) return
-    navigate(`/cswear?tab=sell&item=${encodeURIComponent(selectedItems[0].instanceId)}`)
+    if (!selectedItems.length) return
+    navigate(`/cswear?tab=sell&items=${encodeURIComponent(selectedItems.map((item) => item.instanceId).join(','))}`)
   }
 
   return (
@@ -452,6 +453,7 @@ export function InventoryView() {
       {selectedCount > 0 ? (
         <div className="sticky top-2 z-20 mt-3 shadow-2xl">
           <BulkActionsToolbar
+            canListOnMarket={isFeatureUnlocked(state, 'cswear')}
             lockedSelectedCount={lockedSelectedCount}
             heldSelectedCount={heldSelectedCount}
             invalidSelectedCount={invalidSelectedCount}

@@ -4,6 +4,7 @@ import { defaultGameState, type GameState } from '../data/gameState'
 import { Rarity, WearCondition, type NpcMarketListing, type SkinInstance } from '../data/models'
 import { createDefaultMarketplaceState, createMarketplaceNpc } from '../marketplace/marketplace'
 import { ECONOMY_LEDGER_HISTORY_LIMIT, getLedgerFinancialSnapshot } from './economyLedger'
+import { createDefaultDailyRewardsState } from '../rewards/dailyRewards'
 
 function makeItem(overrides: Partial<SkinInstance> = {}): SkinInstance {
   return {
@@ -33,6 +34,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     recentDrops: [],
     lastOpenedItems: [],
     uiEvents: [],
+    dailyRewards: { ...createDefaultDailyRewardsState(Date.now()), challenges: [] },
     marketplace: createDefaultMarketplaceState(0),
     ...overrides,
   }
@@ -107,6 +109,7 @@ describe('authoritative economy ledger', () => {
   })
 
   it('separates cash flow, inventory value, and realized trading profit', () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(200)
     const listing = makeListing()
     const purchased = gameReducer(makeState({
       money: 500,
@@ -117,7 +120,6 @@ describe('authoritative economy ledger', () => {
       requestId: 'basis-buy',
       now: 100,
     })
-    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(200)
     const sold = gameReducer(purchased, { type: 'SELL_ITEM', itemId: listing.item.instanceId })
     const snapshot = getLedgerFinancialSnapshot(sold)
 

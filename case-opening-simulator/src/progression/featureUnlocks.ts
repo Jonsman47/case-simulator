@@ -20,7 +20,9 @@ export function getTradeUpEligibleProgress(state: GameState) {
   const groups = new Map<string, typeof state.inventory>()
   for (const item of state.inventory.filter(isTradeUpEligibleItem)) {
     const key = `${item.rarity}:${item.statTrak ? 'st' : 'standard'}`
-    groups.set(key, [...(groups.get(key) ?? []), item])
+    const group = groups.get(key)
+    if (group) group.push(item)
+    else groups.set(key, [item])
   }
   let best = 0
   for (const group of groups.values()) {

@@ -5,6 +5,7 @@ import { formatCurrency } from '../utils/format'
 export function BulkActionsToolbar({
   lockedSelectedCount,
   heldSelectedCount,
+  canListOnMarket = true,
   invalidSelectedCount,
   onClearSelection,
   onListSelected,
@@ -16,6 +17,7 @@ export function BulkActionsToolbar({
 }: {
   lockedSelectedCount: number
   heldSelectedCount: number
+  canListOnMarket?: boolean
   invalidSelectedCount: number
   onClearSelection: () => void
   onListSelected: () => void
@@ -63,8 +65,9 @@ export function BulkActionsToolbar({
           </button>
           <button
             className="min-h-11 border border-cs-border px-3 py-2 text-sm text-cs-text disabled:opacity-40"
-            disabled={selectedCount !== 1 || lockedSelectedCount > 0 || heldSelectedCount > 0}
+            disabled={selectedCount === 0 || !canListOnMarket}
             onClick={onListSelected}
+            title={canListOnMarket ? undefined : 'Reach Career level 3 to unlock CSWEAR'}
             type="button"
           >List Selected</button>
           <button

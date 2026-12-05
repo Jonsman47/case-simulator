@@ -30,6 +30,7 @@ export interface BatchOpenSummaryModalProps {
   openingCost?: number
   saleValue: number
   skipAnimations: boolean
+  canListOnMarket?: boolean
 }
 
 const rarityOrder = [
@@ -81,6 +82,7 @@ export function BatchOpenSummaryModal({
   openingCost,
   saleValue,
   skipAnimations,
+  canListOnMarket = true,
 }: BatchOpenSummaryModalProps) {
   const navigate = (path: string) => { window.history.pushState(null, '', path); window.dispatchEvent(new PopStateEvent('popstate')) }
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -257,7 +259,7 @@ export function BatchOpenSummaryModal({
         <div className="z-10 flex shrink-0 flex-wrap gap-2 border-t border-cs-border bg-cs-surface p-3 text-sm">
           <p className="w-full text-xs text-cs-muted">Selected Skins: {selectedItems.length} · Instant Sale Total: <span className="font-semibold text-cs-green">{formatCurrency(netTotal)}</span></p>
           <button className="min-h-11 border border-cs-green px-3 font-semibold text-cs-green disabled:opacity-40" disabled={selectedItems.length === 0 || netTotal <= 0 || protectedItems.length > 0 || invalidQuoteItems.length > 0 || Boolean(pendingSale && !saleSettled)} onClick={() => setConfirmSell(true)} type="button">Sell Selected</button>
-          <button className="min-h-11 border border-cs-border px-3 disabled:opacity-40" disabled={selectedItems.length !== 1 || protectedItems.length > 0} onClick={() => { onClose(); navigate(`/cswear?tab=sell&item=${encodeURIComponent(selectedItemIds[0])}`) }} type="button">List on CSWEAR</button>
+          <button className="min-h-11 border border-cs-border px-3 disabled:opacity-40" disabled={selectedItems.length === 0 || !canListOnMarket} onClick={() => { onClose(); navigate(`/cswear?tab=sell&items=${encodeURIComponent(selectedItemIds.join(','))}`) }} title={canListOnMarket ? undefined : 'Reach Career level 3 to unlock CSWEAR'} type="button">List on CSWEAR</button>
           <button className="min-h-11 border border-cs-border px-3 disabled:opacity-40" disabled={selectedItems.length === 0} onClick={() => setSelectedIds(new Set())} type="button">Keep Selected</button>
           <button className="min-h-11 border border-cs-border px-3" onClick={onClose} type="button">Continue</button>
           <button className="min-h-11 border border-cs-border px-3" onClick={() => { onClose(); navigate('/inventory#auto-sell') }} type="button">Auto-Sell</button>

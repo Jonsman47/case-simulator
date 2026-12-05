@@ -94,9 +94,9 @@ function UpgradeCard({ definition, expanded, onExpand }: { definition: CareerUpg
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-cs-text">{definition.name}</span><span className="font-mono text-[10px] uppercase text-cs-muted">Lv {status.level}/{definition.maxLevel}</span></span>
           <span className="mt-1 block text-xs leading-5 text-cs-muted">{definition.description}</span>
-          <span className="mt-2 block text-xs text-cs-muted">Current: {getCareerUpgradeCurrentEffect(definition, status.level)}</span>
-          <span className="mt-1 block text-xs font-medium text-rarity-special">After Upgrade: {getCareerUpgradeNextEffect(definition, status.level)}</span>
-          {!status.isMaxLevel ? <span className="mt-1 block text-xs text-cs-muted">Requires: {lockedReasons.length ? lockedReasons.join(' · ') : 'Requirements met'} · Cost: {formatCurrency(status.cashCost)}</span> : null}
+          <span className="mt-2 block text-xs text-cs-muted">Current Effect: {getCareerUpgradeCurrentEffect(definition, status.level)}</span>
+          <span className="mt-1 block text-xs font-medium text-rarity-special">{status.isMaxLevel ? 'Maximum Level' : 'Next Level'}: {getCareerUpgradeNextEffect(definition, status.level)}</span>
+          {!status.isMaxLevel ? <span className="mt-1 block text-xs text-cs-muted">Unlock Requirement: {lockedReasons.length ? lockedReasons.join(' · ') : 'Requirements met'} · Upgrade Cost: {formatCurrency(status.cashCost)}</span> : null}
         </span>
         {expanded ? <ChevronUp className="mt-1 shrink-0 text-cs-muted" size={16} /> : <ChevronDown className="mt-1 shrink-0 text-cs-muted" size={16} />}
       </button>

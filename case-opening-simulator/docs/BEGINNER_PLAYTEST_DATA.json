@@ -1,0 +1,22 @@
+{
+  "status": "canceled",
+  "date": "2026-12-03",
+  "freshSave": false,
+  "actualBrowserInteractionMinutes": 20,
+  "simulatedEngagedGameplayMinutes": 0,
+  "acceleratedWaitingMinutes": 0,
+  "realUiActions": null,
+  "simulatedRepetitiveActions": 0,
+  "checkpoints": [
+    { "actualMinutes": 0, "cash": 91.98, "inventoryCount": 3, "careerLevel": 1, "note": "Preexisting Local Guest save" },
+    { "actualMinutes": 20, "cash": 318.17, "inventoryCount": 10, "estimatedInventoryValue": 1.33, "careerLevel": 2, "careerXp": 1722, "casesOpenedLifetime": 10, "casesOpenedDuringSession": 7, "workSessionsDuringSession": 8, "totalWorkIncome": 131.31 }
+  ],
+  "problems": [
+    { "id": "BEGINNER-001", "title": "Session statistics contradict observed play", "severity": "HIGH", "category": "BUG", "confidence": "LIKELY" },
+    { "id": "BEGINNER-002", "title": "Case result cost omits Opening Funds", "severity": "MEDIUM", "category": "UNDERSTANDING", "confidence": "CONFIRMED" },
+    { "id": "BEGINNER-003", "title": "CSWEAR exposes implementation text", "severity": "MEDIUM", "category": "UI", "confidence": "CONFIRMED" },
+    { "id": "BEGINNER-004", "title": "Memory Circuit completion message is stale", "severity": "LOW", "category": "UI", "confidence": "CONFIRMED" },
+    { "id": "BEGINNER-005", "title": "Tutorial quest target briefly misses", "severity": "LOW", "category": "UI", "confidence": "NEEDS HUMAN VALIDATION" }
+  ],
+  "limitations": ["Six-hour simulation canceled by owner", "Preexisting browser save", "Instant sale confirmation rejected by automatic approval review"]
+}

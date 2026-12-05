@@ -90,6 +90,7 @@ import { GameContext } from './GameContext'
 import { OfflineProgressModal } from './OfflineProgressModal'
 import { CaseOpeningAnimation } from './CaseOpeningAnimation'
 import { BatchOpenSummaryModal } from './BatchOpenSummaryModal'
+import { isFeatureUnlocked } from '../progression/featureUnlocks'
 
 const skinDefinitionsById = new Map(SKIN_DEFINITIONS.map((skin) => [skin.id, skin]))
 const externalSkinMarketValues = getExternalSkinMarketValues(SKIN_DEFINITIONS)
@@ -499,6 +500,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const listItemOnMarket = useCallback((itemId: string, askingPrice: number) => {
     dispatch({ type: 'LIST_ITEM_ON_MARKET', itemId, askingPrice, requestId: nanoid(), now: Date.now() })
+  }, [])
+  const listItemsOnMarket = useCallback((listings: { itemId: string; askingPrice: number }[]) => {
+    dispatch({ type: 'LIST_ITEMS_ON_MARKET', listings, requestId: nanoid(), now: Date.now() })
   }, [])
 
   const cancelPlayerMarketListing = useCallback((listingId: string) => {
@@ -1155,6 +1159,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       buyMarketListing,
       negotiateMarketListing,
       listItemOnMarket,
+      listItemsOnMarket,
       cancelPlayerMarketListing,
       acceptPlayerMarketOffer,
       declinePlayerMarketOffer,
@@ -1275,6 +1280,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       buyMarketListing,
       negotiateMarketListing,
       listItemOnMarket,
+      listItemsOnMarket,
       cancelPlayerMarketListing,
       acceptPlayerMarketOffer,
       declinePlayerMarketOffer,
@@ -1342,6 +1348,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           openingCost={activeOpeningSummary.startedEvent.cashCost}
           saleValue={activeOpeningSummary.autoSoldEvent?.salePrice ?? 0}
           skipAnimations={openingSession.skipAnimations}
+          canListOnMarket={isFeatureUnlocked(state, 'cswear')}
         />
       ) : null}
       {pendingOfflineProgress ? (

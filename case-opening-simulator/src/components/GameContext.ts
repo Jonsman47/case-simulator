@@ -40,6 +40,7 @@ export interface GameContextValue {
   buyMarketListing: (listingId: string, negotiatedPrice?: number, listing?: NpcMarketListing) => void
   negotiateMarketListing: (listingId: string, offer: number, listing?: NpcMarketListing) => void
   listItemOnMarket: (itemId: string, askingPrice: number) => void
+  listItemsOnMarket?: (listings: { itemId: string; askingPrice: number }[]) => void
   cancelPlayerMarketListing: (listingId: string) => void
   acceptPlayerMarketOffer: (listingId: string) => void
   declinePlayerMarketOffer: (listingId: string) => void

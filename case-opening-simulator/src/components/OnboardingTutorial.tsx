@@ -93,7 +93,8 @@ function getPanelStyle(rect: DOMRect | undefined): CSSProperties {
   const width = Math.min(360, window.innerWidth - 16)
   if (!rect) return { left: 8, bottom: 8, width }
   const gap = 12
-  const height = 230
+  // Reserve enough room for the guide's wrapped mobile copy and controls.
+  const height = Math.min(300, window.innerHeight - 16)
   const below = window.innerHeight - rect.bottom
   const above = rect.top
   const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left))

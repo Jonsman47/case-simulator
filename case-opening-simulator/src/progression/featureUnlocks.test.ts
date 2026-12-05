@@ -39,4 +39,13 @@ describe('feature progression', () => {
     const state = { ...defaultGameState, ui: { ...defaultGameState.ui, featureUnlocks: { unlockedIds: ['trade-ups' as const], acknowledgedIds: [], introducedIds: [] } } }
     expect(getFeatureProgress(state).find((entry) => entry.id === 'trade-ups')?.unlocked).toBe(true)
   })
+
+  it('checks a large inventory without changing owned items', () => {
+    const inventory = Object.freeze(Array.from({ length: 1_000 }, (_, index) => Object.freeze(item(index))))
+    const state = { ...defaultGameState, inventory: [...inventory] }
+    const originalIds = state.inventory.map((owned) => owned.instanceId)
+    expect(getTradeUpEligibleProgress(state)).toBe(10)
+    expect(state.inventory.map((owned) => owned.instanceId)).toEqual(originalIds)
+    expect(state.inventory).toHaveLength(1_000)
+  })
 })

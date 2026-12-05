@@ -175,7 +175,7 @@ import {
   rerollDailyChallenge,
   type DailyChallengeProgressEvent,
 } from '../rewards/dailyRewards'
-import { clampNumber, normalizeMoney, roundCurrency } from '../utils/safeNumbers'
+import { clampNumber, MAX_CURRENCY_VALUE, normalizeMoney, roundCurrency } from '../utils/safeNumbers'
 import {
   getPoopCleanupCooldownRemaining,
 } from '../utils/poopCleanupMinigame'
@@ -2828,27 +2828,44 @@ function listItemOnMarket(
   requestId: string,
   now = Date.now(),
 ): GameState {
+  return listItemsOnMarket(state, [{ itemId, askingPrice }], requestId, now)
+}
+
+export const MAX_PLAYER_MARKET_LISTINGS = 100
+
+function listItemsOnMarket(
+  state: GameState,
+  listings: { itemId: string; askingPrice: number }[],
+  requestId: string,
+  now = Date.now(),
+): GameState {
   if (hasProcessedMarketplaceRequest(state.marketplace, requestId)) return state
-  const item = state.inventory.find((candidate) => candidate.instanceId === itemId)
-  if (!item) return { ...state, lastError: 'That item is no longer in your inventory.' }
-  if (item.isLocked) return { ...state, lastError: 'Unlock this item before listing it.' }
-  if (!Number.isFinite(askingPrice) || askingPrice <= 0) return { ...state, lastError: 'Enter a valid asking price.' }
-  const fairMarketValue = roundCurrency(getCurrentItemMarketValue(item, state.marketValues))
+  if (!listings.length || new Set(listings.map((entry) => entry.itemId)).size !== listings.length) return { ...state, lastError: 'Select each skin only once.' }
+  const available = Math.max(0, MAX_PLAYER_MARKET_LISTINGS - state.marketplace.playerListings.length)
+  if (listings.length > available) return { ...state, lastError: `You have room for ${available} more listings. Remove some skins or free up space before continuing.` }
+  const inventoryById = new Map(state.inventory.map((item) => [item.instanceId, item]))
+  const selected = listings.map(({ itemId, askingPrice }) => ({ item: inventoryById.get(itemId), askingPrice }))
+  if (selected.some(({ item }) => !item)) return { ...state, lastError: 'One or more skins are no longer in your inventory. Review your selection.' }
+  if (selected.some(({ item }) => item?.isLocked || item?.isFavorited)) return { ...state, lastError: 'Remove protection from every selected skin before listing.' }
+  if (selected.some(({ item }) => (item?.instantSaleAvailableAt ?? 0) > now)) return { ...state, lastError: 'One or more skins are still on a resale hold.' }
+  if (selected.some(({ askingPrice }) => !Number.isFinite(askingPrice) || askingPrice < 0.01 || askingPrice > MAX_CURRENCY_VALUE || roundCurrency(askingPrice) <= 0)) return { ...state, lastError: 'Enter a valid asking price for every skin.' }
+  const selectedIds = new Set(listings.map((entry) => entry.itemId))
+  if (state.marketplace.playerListings.some((listing) => selectedIds.has(listing.item.instanceId))) return { ...state, lastError: 'One or more skins are already listed.' }
   const marketplace = rememberMarketplaceRequest({
     ...state.marketplace,
-    playerListings: [{
+    playerListings: [...selected.map(({ item, askingPrice }) => ({
       id: `player-listing-${nanoid()}`,
-      item,
+      item: item!,
       askingPrice: roundCurrency(askingPrice),
-      fairMarketValue,
+      fairMarketValue: roundCurrency(getCurrentItemMarketValue(item!, state.marketValues)),
       createdAt: now,
       expiresAt: now + MARKETPLACE_LISTING_DURATION_MS,
-      status: 'active',
-    }, ...state.marketplace.playerListings],
+      status: 'active' as const,
+    })), ...state.marketplace.playerListings],
   }, requestId)
   return withInventoryValuation({
     ...state,
-    inventory: state.inventory.filter((candidate) => candidate.instanceId !== itemId),
+    inventory: state.inventory.filter((candidate) => !selectedIds.has(candidate.instanceId)),
     marketplace,
     lastError: undefined,
   }, now)
@@ -3517,6 +3534,8 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
       return negotiateMarketListing(state, action.listingId, action.offer, action.listing, action.now)
     case 'LIST_ITEM_ON_MARKET':
       return listItemOnMarket(state, action.itemId, action.askingPrice, action.requestId, action.now)
+    case 'LIST_ITEMS_ON_MARKET':
+      return listItemsOnMarket(state, action.listings, action.requestId, action.now)
     case 'CANCEL_PLAYER_MARKET_LISTING':
       return cancelPlayerMarketListing(state, action.listingId, action.requestId, action.now)
     case 'ACCEPT_PLAYER_MARKET_OFFER': {

@@ -32,6 +32,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     lastOpenedItems: [],
     hasUsedFirstCaseHook: true,
     uiEvents: [],
+    dailyRewards: { ...createDefaultDailyRewardsState(Date.now()), challenges: [] },
     casesUnlocked: ['starter_case', 'fracture_style_case'],
     specialEventCaseIds: [],
     statistics: {

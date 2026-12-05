@@ -510,6 +510,7 @@ export type GameAction =
   | { type: 'FILL_BUY_ORDER'; orderId: string; listingId: string; requestId: string; now?: number }
   | { type: 'NEGOTIATE_MARKET_LISTING'; listingId: string; listing?: NpcMarketListing; offer: number; now?: number }
   | { type: 'LIST_ITEM_ON_MARKET'; itemId: string; askingPrice: number; requestId: string; now?: number }
+  | { type: 'LIST_ITEMS_ON_MARKET'; listings: { itemId: string; askingPrice: number }[]; requestId: string; now?: number }
   | { type: 'CANCEL_PLAYER_MARKET_LISTING'; listingId: string; requestId: string; now?: number }
   | { type: 'ACCEPT_PLAYER_MARKET_OFFER'; listingId: string; requestId: string; now?: number }
   | { type: 'DECLINE_PLAYER_MARKET_OFFER'; listingId: string; now?: number }

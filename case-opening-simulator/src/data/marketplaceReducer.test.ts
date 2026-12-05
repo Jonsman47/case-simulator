@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultMarketplaceState, createMarketplaceNpc } from '../marketplace/marketplace'
-import { gameReducer } from './gameReducer'
+import { gameReducer, MAX_PLAYER_MARKET_LISTINGS } from './gameReducer'
 import { defaultGameState } from './gameState'
 import { Rarity, WearCondition, type NpcMarketListing, type SkinInstance } from './models'
 import { SKIN_DEFINITIONS } from './skins'
@@ -85,5 +85,49 @@ describe('marketplace reducer transactions', () => {
     const expired = gameReducer(listed, { type: 'TICK_MARKETPLACE', now: 8 * 24 * 60 * 60_000, prng: () => 1 })
     expect(expired.inventory.map((candidate) => candidate.instanceId)).toEqual(['exact-instance'])
     expect(expired.marketplace.playerListings).toHaveLength(0)
+  })
+
+  it('lists ten exact instances atomically and ignores duplicate submissions', () => {
+    const inventory = Array.from({ length: 10 }, (_, index) => ({ ...item(), instanceId: `instance-${index}` }))
+    const initial = { ...defaultGameState, inventory, marketplace: createDefaultMarketplaceState() }
+    const action = { type: 'LIST_ITEMS_ON_MARKET' as const, listings: inventory.map((owned, index) => ({ itemId: owned.instanceId, askingPrice: 10 + index })), requestId: 'batch-10', now: 100 }
+    const listed = gameReducer(initial, action)
+    expect(listed.inventory).toHaveLength(0)
+    expect(listed.marketplace.playerListings.map((entry) => entry.item.instanceId)).toEqual(inventory.map((owned) => owned.instanceId))
+    expect(listed.money).toBe(initial.money)
+    expect(gameReducer(listed, action)).toBe(listed)
+    expect(gameReducer(listed, { ...action, requestId: 'another-submit' }).marketplace.playerListings).toHaveLength(10)
+  })
+
+  it('rejects stale, duplicate, protected, held, invalid, and over-capacity batches without partial escrow', () => {
+    const owned = item()
+    const second = { ...item(), instanceId: 'second' }
+    const initial = { ...defaultGameState, inventory: [owned, second], marketplace: createDefaultMarketplaceState() }
+    const base = { type: 'LIST_ITEMS_ON_MARKET' as const, requestId: 'test', now: 100 }
+    const invalidBatches = [
+      [{ itemId: owned.instanceId, askingPrice: 1 }, { itemId: 'stale', askingPrice: 2 }],
+      [{ itemId: owned.instanceId, askingPrice: 1 }, { itemId: owned.instanceId, askingPrice: 2 }],
+      [{ itemId: owned.instanceId, askingPrice: 0 }],
+      [{ itemId: owned.instanceId, askingPrice: Number.NaN }],
+      [{ itemId: owned.instanceId, askingPrice: 1e15 }],
+    ]
+    for (const listings of invalidBatches) {
+      const result = gameReducer(initial, { ...base, listings })
+      expect(result.inventory).toHaveLength(2)
+      expect(result.marketplace.playerListings).toHaveLength(0)
+    }
+    for (const protectedItem of [{ ...owned, isLocked: true }, { ...owned, isFavorited: true }, { ...owned, instantSaleAvailableAt: 101 }]) {
+      const result = gameReducer({ ...initial, inventory: [protectedItem, second] }, { ...base, listings: [{ itemId: owned.instanceId, askingPrice: 1 }] })
+      expect(result.inventory).toHaveLength(2)
+      expect(result.marketplace.playerListings).toHaveLength(0)
+    }
+    const existing = Array.from({ length: MAX_PLAYER_MARKET_LISTINGS }, (_, index) => ({ id: `existing-${index}`, item: { ...owned, instanceId: `already-${index}` }, askingPrice: 1, fairMarketValue: 1, createdAt: 1, expiresAt: 1000, status: 'active' as const }))
+    const full = gameReducer({ ...initial, marketplace: { ...initial.marketplace, playerListings: existing } }, { ...base, listings: [{ itemId: owned.instanceId, askingPrice: 1 }] })
+    expect(full.inventory).toHaveLength(2)
+    expect(full.lastError).toContain('room for 0 more listings')
+    const conflicting = gameReducer({ ...initial, marketplace: { ...initial.marketplace, playerListings: [{ ...existing[0], item: owned }] } }, { ...base, listings: [{ itemId: owned.instanceId, askingPrice: 1 }] })
+    expect(conflicting.inventory).toHaveLength(2)
+    expect(conflicting.marketplace.playerListings).toHaveLength(1)
+    expect(conflicting.lastError).toContain('already listed')
   })
 })

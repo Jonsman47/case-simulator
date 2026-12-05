@@ -44,6 +44,7 @@ import { getCareerSellerFeeDiscount } from '../career/careerUpgrades'
 import { getSkinRarityLabel, getWearLabel } from '../utils/itemLabels'
 import { AssetImage } from './AssetImage'
 import { PatternBadge } from './PatternInfo'
+import { BulkListingEditor } from './BulkListingEditor'
 
 type MarketplaceTab = 'browse' | 'orders' | 'sell' | 'history'
 type CatalogSort = 'most-offers' | 'lowest-starting' | 'highest-maximum' | 'alphabetical'
@@ -95,7 +96,9 @@ export function NpcMarketplace() {
       <div className="grid grid-cols-2 gap-1 border border-cs-border bg-cs-surface p-1 sm:grid-cols-4" data-guide-target="cswear-tabs"><TabButton active={tab === 'browse'} icon={<ShoppingCart size={15} />} label="Buy Now" onClick={() => setTab('browse')} /><TabButton active={tab === 'orders'} icon={<HandCoins size={15} />} label="Buy Orders" onClick={() => setTab('orders')} /><TabButton active={tab === 'sell'} icon={<ListPlus size={15} />} label={`My Listings (${state.marketplace.playerListings.length})`} onClick={() => setTab('sell')} /><TabButton active={tab === 'history'} icon={<History size={15} />} label="History" onClick={() => setTab('history')} /></div>
     </div>
     {tab === 'browse' ? selectedSkinId ? <SkinListingMarket onBack={returnToCatalog} skinId={selectedSkinId} /> : <SkinMarketCatalog onSelectSkin={selectSkin} /> : null}
-    {tab === 'sell' ? <PlayerSellingPanel askingPrice={askingPrice} selectedItemId={selectedItemId} setAskingPrice={setAskingPrice} setSelectedItemId={setSelectedItemId} /> : null}
+    {tab === 'sell' ? searchParams.has('items')
+      ? <BulkListingEditor initialItemIds={(searchParams.get('items') ?? '').split(',').filter(Boolean)} />
+      : <PlayerSellingPanel askingPrice={askingPrice} selectedItemId={selectedItemId} setAskingPrice={setAskingPrice} setSelectedItemId={setSelectedItemId} /> : null}
     {tab === 'orders' ? <BuyOrdersPanel initialSkinId={selectedSkinId} /> : null}
     {tab === 'history' ? <TransactionHistory /> : null}
   </section>
