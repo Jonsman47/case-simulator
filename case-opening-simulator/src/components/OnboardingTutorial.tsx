@@ -97,15 +97,16 @@ function useSpotlight(target: string | undefined, active: boolean, identity = ''
 }
 
 function getPanelStyle(rect: DOMRect | undefined, guide: { width: number; height: number }): CSSProperties {
-  const width = Math.min(360, window.innerWidth - 16)
+  const viewportWidth = document.documentElement.clientWidth
+  const width = Math.min(360, viewportWidth - 16)
   if (!rect) return { right: 8, bottom: 8, width }
   const gap = 12
   const height = guide.height || 300
   const below = window.innerHeight - rect.bottom
   const above = rect.top
-  const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left))
-  if (rect.right + gap + width < window.innerWidth) return { left: Math.max(8, rect.right + gap), top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
-  if (rect.left - gap - width > 0) return { left: Math.min(window.innerWidth - width - 8, rect.left - gap - width), top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
+  const left = Math.max(8, Math.min(viewportWidth - width - 8, rect.left))
+  if (rect.right + gap + width < viewportWidth) return { left: Math.max(8, rect.right + gap), top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
+  if (rect.left - gap - width > 0) return { left: Math.min(viewportWidth - width - 8, rect.left - gap - width), top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
   if (below >= height + gap) return { left, top: rect.bottom + gap, width }
   if (above >= height + gap) return { left, top: rect.top - height - gap, width }
   return { left: 8, bottom: 8, width }
