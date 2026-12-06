@@ -104,8 +104,8 @@ function getPanelStyle(rect: DOMRect | undefined, guide: { width: number; height
   const below = window.innerHeight - rect.bottom
   const above = rect.top
   const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left))
-  if (rect.right + gap + width < window.innerWidth) return { left: rect.right + gap, top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
-  if (rect.left - gap - width > 0) return { left: rect.left - gap - width, top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
+  if (rect.right + gap + width < window.innerWidth) return { left: Math.max(8, rect.right + gap), top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
+  if (rect.left - gap - width > 0) return { left: Math.min(window.innerWidth - width - 8, rect.left - gap - width), top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
   if (below >= height + gap) return { left, top: rect.bottom + gap, width }
   if (above >= height + gap) return { left, top: rect.top - height - gap, width }
   return { left: 8, bottom: 8, width }

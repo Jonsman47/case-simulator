@@ -44,15 +44,16 @@ test('Dismiss All persists informational dismissal without clearing an actionabl
     sessionStorage.setItem('notifications-seeded', '1')
   }, { key: saveKey, value: JSON.stringify(envelope) })
   await page.reload()
-  await page.locator('summary').filter({ hasText: 'Notifications (' }).click()
-  await expect(page.getByRole('link', { name: /New journal record/ })).toBeVisible()
+  await page.getByRole('button', { name: /Notifications, .* unread/ }).click()
+  const notifications = page.getByRole('dialog', { name: 'Notifications' })
+  await expect(notifications.getByText(/New journal record/)).toBeVisible()
   await page.getByRole('button', { name: 'Dismiss All' }).click()
-  await expect(page.getByRole('link', { name: /New journal record/ })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /Trade-up approval required/ })).toBeVisible()
+  await expect(notifications.getByText(/New journal record/)).toHaveCount(0)
+  await expect(notifications.getByText(/Trade-up approval required/)).toBeVisible()
   await page.reload()
-  await page.locator('summary').filter({ hasText: 'Notifications (' }).click()
-  await expect(page.getByRole('link', { name: /New journal record/ })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /Trade-up approval required/ })).toBeVisible()
+  await page.getByRole('button', { name: /Notifications, .* unread/ }).click()
+  await expect(notifications.getByText(/New journal record/)).toHaveCount(0)
+  await expect(notifications.getByText(/Trade-up approval required/)).toBeVisible()
 })
 
 test('Work symbols and reward controls fit required viewports', async ({ page }, testInfo) => {
@@ -101,12 +102,13 @@ test('case license debits once, celebrates the committed unlock, and survives re
   expect(recovered.casesUnlocked.filter((id: string) => id === 'crate-4846')).toHaveLength(1)
 })
 
-test('owned Quick Opening levels retain a useful reveal preference without a balance migration', async ({ page }) => {
+test('retired Quick Opening levels become Career credit while the free reveal preference persists', async ({ page }) => {
   await page.goto('/cases')
   await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
   await expect.poll(async () => Boolean(await savedState(page))).toBe(true)
   const envelope = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), saveKey)
   envelope.state.careerUpgrades.levels['case-opening.presentation-drive'] = 3
+  envelope.state.careerUpgrades.schemaVersion = 1
   const startingCash = envelope.state.money
   await page.addInitScript(({ key, value }) => {
     if (sessionStorage.getItem('quick-opening-seeded')) return
@@ -115,9 +117,9 @@ test('owned Quick Opening levels retain a useful reveal preference without a bal
     sessionStorage.setItem('quick-opening-seeded', '1')
   }, { key: saveKey, value: JSON.stringify(envelope) })
   await page.reload()
-  await expect(page.getByText(/Quick Opening: Skip small-batch reveals too/)).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'Skip Animations' })).toBeChecked()
   const recovered = await savedState(page)
   expect(recovered.careerUpgrades.levels['case-opening.presentation-drive']).toBe(3)
+  await expect.poll(async () => (await savedState(page)).careerUpgrades.migration.transitionCredit).toBeGreaterThan(0)
   expect(recovered.money).toBe(startingCash)
 })

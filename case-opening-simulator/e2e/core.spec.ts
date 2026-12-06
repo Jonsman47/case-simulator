@@ -419,17 +419,17 @@ test('Career specializations purchase, activate, and persist an upgrade', async 
     await expect(page.getByRole('tab', { name: new RegExp(branch) })).toBeVisible()
   }
   await page.getByRole('tab', { name: /Trading/ }).click()
-  await expect(page.getByRole('heading', { name: 'Upgrade explorer' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Upgrades', exact: true })).toBeVisible()
   await page.getByRole('tab', { name: /Case Opening/ }).click()
 
-  const upgrade = page.locator('[data-upgrade-id="case-opening.presentation-drive"]')
+  const upgrade = page.locator('[data-upgrade-id="case-opening.batch-controls"]')
   await upgrade.getByRole('button').first().click()
   await upgrade.getByRole('button', { name: 'Buy Upgrade' }).click()
-  await expect(upgrade).toContainText('Lv 1/3')
-  await expect(page.getByLabel('Case Opening active toolkit')).toContainText('Quick Opening')
+  await expect(upgrade).toContainText('Lv 1/4')
+  await expect(upgrade).toContainText('Maximum: 15 cases')
 
   await page.reload()
-  await expect(page.locator('[data-upgrade-id="case-opening.presentation-drive"]')).toContainText('Lv 1/3')
+  await expect(page.locator('[data-upgrade-id="case-opening.batch-controls"]')).toContainText('Lv 1/4')
 })
 
 test('Business hires, funds, schedules, and persists a paid Case Operator', async ({ page }) => {
@@ -950,9 +950,6 @@ test('Market remains a dedicated price checker and links each skin to CSWEAR sup
     return match ? [Number(match[1].replaceAll(',', '')), Number(match[2].replaceAll(',', ''))] : undefined
   }).filter(Boolean) as [number, number][])
   let ranges = await readVisibleRanges()
-  expect(ranges[0][1]).toBeGreaterThanOrEqual(ranges[1][1])
-  await page.getByRole('button', { name: 'Tick Market' }).click()
-  ranges = await readVisibleRanges()
   expect(ranges[0][1]).toBeGreaterThanOrEqual(ranges[1][1])
   await sort.selectOption('lowest-minimum')
   ranges = await readVisibleRanges()

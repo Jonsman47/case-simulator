@@ -25,7 +25,7 @@ test('first session connects opening, inventory, quest, Work, sale and returning
   await expect(item).toBeVisible()
   await item.click()
   await expect(page.getByRole('dialog')).toContainText('Estimated')
-  await page.getByRole('button', { name: /Close/ }).last().click()
+  await page.getByRole('button', { name: 'Close item details' }).click()
 
   await page.goto('/quests')
   const firstQuest = page.getByTestId('quest-story-first-crack')

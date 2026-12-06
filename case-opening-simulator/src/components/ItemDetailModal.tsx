@@ -393,7 +393,7 @@ export function ItemDetailModal({
   return (
     <div
       aria-label="Item details overlay"
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/75 p-0 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[65] grid place-items-center overflow-y-auto bg-black/75 p-0 backdrop-blur-sm sm:p-4"
       data-testid="item-detail-backdrop"
       onMouseDown={handleBackdropMouseDown}
     >
@@ -628,7 +628,7 @@ export function ItemDetailModal({
         </div>
       </section>
       {isConfirmingSale ? (
-        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelSale() }}>
+        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/80 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelSale() }}>
           <section aria-label="Confirm sale" aria-modal="true" className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col border border-rarity-covert bg-cs-surface text-cs-text shadow-glow sm:max-h-[calc(100dvh-3rem)]" data-testid="instant-sale-dialog" ref={saleDialogRef} role="dialog" tabIndex={-1}>
             <div className="min-h-0 overflow-y-auto p-4 sm:p-5">
               <h3 className="text-lg font-semibold">Sell this exact skin?</h3>

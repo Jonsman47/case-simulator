@@ -42,13 +42,11 @@ test('selective ten-case sale keeps seven committed instances and survives reloa
 test('Auto-Sell can be found from Inventory and Cases', async ({ page }) => {
   await page.goto('/cases')
   await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
-  await expect(page.getByRole('region', { name: 'Auto-Sell' })).toContainText('Auto-Sell Off')
+  await expect(page.getByRole('region', { name: 'Auto-Sell' }).getByText('Off', { exact: true })).toBeVisible()
   await page.goto('/inventory')
-  const control = page.getByRole('region', { name: 'Auto-Sell' })
-  await control.getByRole('button', { name: 'Set Up Auto-Sell' }).click()
-  await expect(page.getByRole('dialog', { name: 'Spend Less Time Selling' })).toBeVisible()
-  await page.getByRole('button', { name: 'Choose My Rules' }).click()
-  await expect(page.getByRole('heading', { name: 'Auto-Sell Rules' })).toBeVisible()
+  await page.getByRole('button', { name: 'Auto-Sell', exact: true }).click()
+  await expect(page).toHaveURL(/\/auto-sell$/)
+  await expect(page.getByRole('heading', { name: 'Auto-Sell', exact: true, level: 1 })).toBeVisible()
 })
 
 test('Auto-Sell acts on committed drops once and retains history after reload', async ({ page }) => {
@@ -64,7 +62,7 @@ test('Auto-Sell acts on committed drops once and retains history after reload', 
     sessionStorage.setItem('auto-sell-seeded', '1')
   }, { key: saveKey, value: JSON.stringify(envelope) })
   await page.reload()
-  await expect(page.getByRole('region', { name: 'Auto-Sell' })).toContainText('Auto-Sell On')
+  await expect(page.getByRole('region', { name: 'Auto-Sell' }).getByText('On', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /^Open 10$/i }).click()
   await page.getByRole('dialog', { name: 'Case opening animation' }).getByRole('button', { name: 'Skip opening animation' }).click()
   const results = page.getByRole('dialog', { name: 'Case opening batch summary' })
