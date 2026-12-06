@@ -340,7 +340,7 @@ export function OnboardingTutorial() {
     if (walkthroughBlocked) return null
     return <>
       {walkthroughRect ? <div aria-hidden="true" className="pointer-events-none fixed z-[105] rounded border-[3px] border-white outline outline-2 outline-slate-950 shadow-[0_0_0_9999px_rgba(0,0,0,.56),0_0_20px_5px_#22d3ee]" data-testid="walkthrough-spotlight" style={{ left: Math.max(2, walkthroughRect.left - 6), top: Math.max(2, walkthroughRect.top - 6), width: walkthroughRect.width + 12, height: walkthroughRect.height + 12 }} /> : null}
-      <aside aria-label={`${walkthrough.label} walkthrough`} className="fixed z-[110] max-h-[calc(100dvh-1rem)] overflow-y-auto border border-rarity-special bg-cs-surface p-3 shadow-glow" data-testid="feature-walkthrough" ref={walkthroughGuideRef} style={getPanelStyle(walkthroughRect, walkthroughGuideSize)}>
+      <aside aria-label={`${walkthrough.label} walkthrough`} className="fixed z-[110] box-border min-w-0 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-y-auto break-words border border-rarity-special bg-cs-surface p-3 shadow-glow" data-testid="feature-walkthrough" ref={walkthroughGuideRef} style={getPanelStyle(walkthroughRect, walkthroughGuideSize)}>
         <p className="font-mono text-[10px] uppercase text-rarity-special">{walkthrough.label} · {walkthroughIndex + 1}/{walkthrough.steps.length}</p>
         <h2 className="mt-1 font-semibold text-cs-text">{walkthroughStep.title}</h2>
         <p className="mt-2 text-sm leading-5 text-cs-text">{walkthroughStep.body}</p>
