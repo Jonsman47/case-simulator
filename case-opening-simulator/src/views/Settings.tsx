@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { type ChangeEvent, type ComponentType, type FormEvent, type ReactNode, useRef, useState } from 'react'
 import { CLOUD_AVATAR_KEYS, type CloudProfile } from '../cloud/cloudSave'
-import { AutoSellRulesPanel } from '../components/AutoSellRulesPanel'
+import { Link, useInRouterContext } from 'react-router-dom'
 import {
   defaultRarityColors,
   type AnimationSpeed,
@@ -122,17 +122,14 @@ function ProfileSettingsForm({
 }
 
 export function Settings() {
+  const inRouter = useInRouterContext()
   const {
-    addAutoSellRule,
     cloud,
     dispatch,
     markBackupCreated,
-    removeAutoSellRule,
-    reorderAutoSellRules,
     replaceGameState,
     resetGame,
     state,
-    updateAutoSellRule,
     updateOnboardingState,
     updateSettings,
   } = useGame()
@@ -767,14 +764,7 @@ export function Settings() {
         </SettingsPanel>
       </div>
 
-      <AutoSellRulesPanel
-        inventory={state.inventory}
-        onAddRule={addAutoSellRule}
-        onRemoveRule={removeAutoSellRule}
-        onReorderRules={reorderAutoSellRules}
-        onUpdateRule={updateAutoSellRule}
-        rules={state.autoSellRules}
-      />
+      {inRouter ? <Link className="inline-flex min-h-11 items-center border border-cs-border px-4 text-sm text-cs-text" to="/auto-sell">Open Auto-Sell Settings</Link> : <a className="inline-flex min-h-11 items-center border border-cs-border px-4 text-sm text-cs-text" href="/auto-sell">Open Auto-Sell Settings</a>}
     </section>
   )
 }

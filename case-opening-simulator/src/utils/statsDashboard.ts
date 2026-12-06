@@ -10,6 +10,8 @@ export type StatsTimeRange = 'session' | '24h' | '7d' | 'all'
 
 export interface StatsSessionBaseline {
   casesOpened: number
+  itemsSold: number
+  workJobsCompleted: number
   drops: number
   inventoryValue: number
   moneyEarned: number
@@ -18,6 +20,14 @@ export interface StatsSessionBaseline {
   tradeUpsCompleted: number
   ledgerIncome?: number
   ledgerExpenses?: number
+}
+
+let activeSessionBaseline: StatsSessionBaseline | undefined
+
+/** This Session begins when the game provider loads; route changes retain this baseline. */
+export function getStatsSessionBaseline(state: GameState, startedAt = Date.now()) {
+  activeSessionBaseline ??= createStatsSessionBaseline(state, startedAt)
+  return activeSessionBaseline
 }
 
 export interface StatsRarityBucket {
@@ -38,6 +48,8 @@ export interface StatsComparatives {
   averageCasesPerHour: number
   averageNetPerHour: number
   sessionCasesOpened: number
+  sessionItemsSold: number
+  sessionWorkJobsCompleted: number
   sessionCasesPerHour: number
   sessionNet: number
   sessionValueChange: number
@@ -123,6 +135,8 @@ export function createStatsSessionBaseline(state: GameState, startedAt = Date.no
   const financials = getLedgerFinancialSnapshot(state, 'lifetime')
   return {
     casesOpened: state.statistics.casesOpened,
+    itemsSold: state.statistics.itemsSold,
+    workJobsCompleted: state.statistics.workJobsCompleted,
     drops: state.statistics.drops,
     inventoryValue: state.inventoryValue,
     moneyEarned: state.statistics.moneyEarned,
@@ -319,6 +333,8 @@ function getComparatives(
     averageCasesPerHour: roundMetric(state.statistics.casesOpened / lifetimeHours, 1),
     averageNetPerHour: roundMetric(financials.netCashFlow / lifetimeHours),
     sessionCasesOpened,
+    sessionItemsSold: Math.max(0, state.statistics.itemsSold - baseline.itemsSold),
+    sessionWorkJobsCompleted: Math.max(0, state.statistics.workJobsCompleted - baseline.workJobsCompleted),
     sessionCasesPerHour: roundMetric(sessionCasesOpened / sessionHours, 1),
     sessionNet,
     sessionValueChange: roundMetric(state.inventoryValue - baseline.inventoryValue),

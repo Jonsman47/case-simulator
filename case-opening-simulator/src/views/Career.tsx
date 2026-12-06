@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   CAREER_RANKS,
   getCareerSnapshot,
@@ -24,7 +24,6 @@ import {
 import {
   CAREER_UPGRADE_COUNTS,
   CAREER_UPGRADE_DEFINITIONS,
-  getActiveCareerUpgradeCapabilities,
   getCareerUpgradeCurrentEffect,
   getCareerUpgradeNextEffect,
   getCareerUpgradeStatus,
@@ -103,7 +102,7 @@ function UpgradeCard({ definition, expanded, onExpand }: { definition: CareerUpg
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cs-border px-3 py-2 text-xs sm:px-4"><span className="text-cs-muted">{status.isMaxLevel ? 'Fully Upgraded' : `Level ${status.level}/${definition.maxLevel}`}</span><button className="min-h-9 border border-rarity-special px-3 font-semibold text-rarity-special disabled:border-cs-border disabled:text-cs-muted" disabled={!canPurchase} onClick={() => dispatch({ type: 'PURCHASE_CAREER_UPGRADE', upgradeId: definition.id, now: Date.now() })} type="button">{status.isMaxLevel ? 'Fully Upgraded' : canPurchase ? 'Buy Upgrade' : 'Locked'}</button></div>
       {expanded ? (
         <div className="border-t border-cs-border p-3 sm:p-4">
-          <div className="grid gap-2 sm:grid-cols-2"><Metric label="Current effect" value={getCareerUpgradeCurrentEffect(definition, status.level)} /><Metric label="Next effect" value={getCareerUpgradeNextEffect(definition, status.level)} /><Metric label="Gameplay consumer" value={definition.consumer} /><Metric label="Reset policy" value="Resets on Prestige" /></div>
+          <div className="grid gap-2 sm:grid-cols-2"><Metric label="Current effect" value={getCareerUpgradeCurrentEffect(definition, status.level)} /><Metric label="Next effect" value={getCareerUpgradeNextEffect(definition, status.level)} /></div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-cs-border bg-cs-surface p-3">
             <div className="min-w-0 text-xs leading-5 text-cs-muted">
               {lockedReasons.length > 0 ? <p>Requires: {lockedReasons.join(' · ')}</p> : <p>All unlock requirements met.</p>}
@@ -118,14 +117,22 @@ function UpgradeCard({ definition, expanded, onExpand }: { definition: CareerUpg
 
 export function Career() {
   const { dispatch, state } = useGame()
-  const [specialization, setSpecialization] = useSessionStorageState<UpgradeSpecialization>('career:specialization', 'caseOpening')
+  const [params, setParams] = useSearchParams()
+  const requestedUpgrade = params.get('upgrade')
+  const requestedDefinition = CAREER_UPGRADE_DEFINITIONS.find((entry) => entry.id === requestedUpgrade)
+  const [storedSpecialization, setSpecialization] = useSessionStorageState<UpgradeSpecialization>('career:specialization', 'caseOpening')
+  const specialization = requestedDefinition?.specialization ?? storedSpecialization
   const [filter, setFilter] = useSessionStorageState<UpgradeFilter>('career:filter', 'available')
   const [search, setSearch] = useSessionStorageState('career:search', '')
   const [expandedId, setExpandedId] = useState<string>()
+  useEffect(() => {
+    if (!requestedDefinition) return
+    const timer = window.setTimeout(() => document.querySelector(`[data-upgrade-id="${requestedDefinition.id}"]`)?.scrollIntoView({ block: 'center' }), 50)
+    return () => window.clearTimeout(timer)
+  }, [requestedDefinition])
   const snapshot = getCareerSnapshot(state.career)
   const rankRecord = [...state.career.rankHistory].reverse().find((entry) => entry.rankId === snapshot.rank.id)
   const selectedSpecialization = specializationCards.find((entry) => entry.id === specialization) ?? specializationCards[0]
-  const activeCapabilities = getActiveCareerUpgradeCapabilities(state.careerUpgrades, specialization)
   const prestigeEligibility = getPrestigeEligibilityV2(state)
   useEffect(() => {
     const unlocked = getNewlyUnlockedUpgradeIds(state)
@@ -140,8 +147,9 @@ export function Career() {
     const query = search.trim().toLowerCase()
     return CAREER_UPGRADE_DEFINITIONS
       .filter((definition) => definition.specialization === specialization)
-      .filter((definition) => !query || `${definition.name} ${definition.description} ${definition.group}`.toLowerCase().includes(query))
+      .filter((definition) => definition.id === requestedUpgrade || !query || `${definition.name} ${definition.description} ${definition.group}`.toLowerCase().includes(query))
       .filter((definition) => {
+        if (definition.id === requestedUpgrade) return true
         const status = statusById.get(definition.id)!
         if (filter === 'available') return !status.isMaxLevel && status.levelMet && status.activityMet && status.prerequisitesMet
         if (filter === 'affordable') return !status.isMaxLevel && status.levelMet && status.activityMet && status.prerequisitesMet && status.canAfford
@@ -157,7 +165,7 @@ export function Career() {
         const rightAvailable = !rightStatus.isMaxLevel && rightStatus.levelMet && rightStatus.activityMet && rightStatus.prerequisitesMet && rightStatus.canAfford ? 0 : 1
         return leftAvailable - rightAvailable || left.requiredLevel - right.requiredLevel || left.name.localeCompare(right.name)
       })
-  }, [filter, search, specialization, statusById])
+  }, [filter, requestedUpgrade, search, specialization, statusById])
 
   const grouped = useMemo(() => {
     const groups = new Map<string, CareerUpgradeDefinition[]>()
@@ -179,18 +187,15 @@ export function Career() {
       <section className="border border-cs-border bg-cs-surface p-3 sm:p-4" aria-labelledby="specializations-title">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="font-mono text-xs uppercase text-rarity-special">Choose a path</p><h2 className="mt-1 text-xl font-semibold text-cs-text" id="specializations-title">Specializations</h2></div><p className="text-xs text-cs-muted">{CAREER_UPGRADE_COUNTS.total} nodes · flexible cross-training</p></div>
         <div className="content-card-grid mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5" role="tablist" aria-label="Career specializations">
-          {specializationCards.map((entry) => { const Icon = entry.icon; const progress = getSpecializationUpgradeProgress(state.careerUpgrades, entry.id); const active = entry.id === specialization; return <button aria-selected={active} className={['min-w-0 border p-3 text-left', active ? 'border-rarity-special bg-rarity-special/10' : 'border-cs-border bg-cs-panel hover:border-cs-muted'].join(' ')} key={entry.id} onClick={() => { setSpecialization(entry.id); setExpandedId(undefined) }} role="tab" type="button"><span className="flex items-center gap-2"><Icon className={active ? 'text-rarity-special' : 'text-cs-muted'} size={18} /><span className="font-semibold text-cs-text">{entry.label}</span></span><span className="mt-2 block text-xs leading-5 text-cs-muted">{entry.description}</span><span className="mt-2 block font-mono text-[10px] uppercase text-cs-muted">{progress.purchased}/{progress.nodes} nodes · {progress.completedLevels}/{progress.maximumLevels} levels</span></button> })}
+          {specializationCards.map((entry) => { const Icon = entry.icon; const progress = getSpecializationUpgradeProgress(state.careerUpgrades, entry.id); const active = entry.id === specialization; return <button aria-selected={active} className={['min-w-0 border p-3 text-left', active ? 'border-rarity-special bg-rarity-special/10' : 'border-cs-border bg-cs-panel hover:border-cs-muted'].join(' ')} key={entry.id} onClick={() => { setSpecialization(entry.id); setExpandedId(undefined); if (requestedUpgrade) setParams({}) }} role="tab" type="button"><span className="flex items-center gap-2"><Icon className={active ? 'text-rarity-special' : 'text-cs-muted'} size={18} /><span className="font-semibold text-cs-text">{entry.label}</span></span><span className="mt-2 block text-xs leading-5 text-cs-muted">{entry.description}</span><span className="mt-2 font-mono text-[10px] uppercase text-cs-muted">{progress.purchased}/{progress.nodes} nodes · {progress.completedLevels}/{progress.maximumLevels} levels</span></button> })}
         </div>
       </section>
 
       <section className="border border-cs-border bg-cs-surface p-3 sm:p-4" aria-labelledby="upgrade-explorer-title">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"><div><p className="font-mono text-xs uppercase text-rarity-special">{selectedSpecialization.label}</p><h2 className="mt-1 text-2xl font-semibold text-cs-text" id="upgrade-explorer-title">Upgrade explorer</h2><p className="mt-1 max-w-2xl text-sm text-cs-muted">Open one upgrade to see its exact consumer, next effect, cost, prerequisites and Prestige policy.</p></div><label className="min-w-0 lg:w-72"><span className="mb-1 block text-xs font-semibold text-cs-text">Search Upgrades</span><span className="flex min-h-10 items-center gap-2 border border-cs-border bg-cs-panel px-3"><Search className="shrink-0 text-cs-muted" size={16} /><input className="min-w-0 flex-1 bg-transparent text-sm text-cs-text outline-none" onChange={(event) => setSearch(event.target.value)} placeholder="Search this branch" value={search} /></span></label></div>
+        {requestedUpgrade && !CAREER_UPGRADE_DEFINITIONS.some((entry) => entry.id === requestedUpgrade) ? <p className="mb-3 border border-cs-border p-3 text-sm text-cs-muted">This update is no longer available.</p> : null}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"><div><p className="font-mono text-xs uppercase text-rarity-special">{selectedSpecialization.label}</p><h2 className="mt-1 text-2xl font-semibold text-cs-text" id="upgrade-explorer-title">Upgrades</h2><p className="mt-1 max-w-2xl text-sm text-cs-muted">Choose an upgrade to see its benefit, cost and requirements.</p></div><label className="min-w-0 lg:w-72"><span className="mb-1 block text-xs font-semibold text-cs-text">Search Upgrades</span><span className="flex min-h-10 items-center gap-2 border border-cs-border bg-cs-panel px-3"><Search className="shrink-0 text-cs-muted" size={16} /><input className="min-w-0 flex-1 bg-transparent text-sm text-cs-text outline-none" onChange={(event) => setSearch(event.target.value)} placeholder="Search this branch" value={search} /></span></label></div>
         <div className="mt-4 flex flex-wrap gap-2" aria-label="Upgrade filters">{(['available', 'affordable', 'purchased', 'locked', 'all'] as UpgradeFilter[]).map((entry) => <button className={['min-h-9 border px-3 text-xs capitalize', filter === entry ? 'border-rarity-special bg-rarity-special/10 text-rarity-special' : 'border-cs-border text-cs-muted'].join(' ')} key={entry} onClick={() => setFilter(entry)} type="button">{entry === 'purchased' ? 'Owned' : entry}</button>)}</div>
-        <details className="mt-4 border border-cs-border bg-cs-panel p-3" aria-label={`${selectedSpecialization.label} active toolkit`}><summary className="cursor-pointer text-sm font-semibold text-cs-text">Active tools in this path · {activeCapabilities.length}</summary>
-          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-cs-text">Active specialization toolkit</p><span className="font-mono text-[10px] uppercase text-cs-muted">{activeCapabilities.length} active nodes</span></div>
-          {activeCapabilities.length > 0 ? <ul className="mt-3 grid gap-2 md:grid-cols-2">{activeCapabilities.map((capability) => <li className="min-w-0 border border-cs-border bg-cs-surface px-3 py-2" key={capability.id}><p className="text-xs font-semibold text-cs-text">{capability.name} · Lv {capability.level}</p><p className="mt-1 text-xs text-rarity-special">{capability.effect}</p><p className="mt-1 text-[11px] leading-4 text-cs-muted">Active in: {capability.consumer}</p></li>)}</ul> : <p className="mt-2 text-xs leading-5 text-cs-muted">Purchase an upgrade in this branch to activate its research tool or mechanical consumer. Locked tools do not reveal data or apply hidden effects.</p>}
-        </details>
-        {grouped.length > 0 ? <div className="mt-5 space-y-5">{grouped.map(([group, definitions]) => <section key={group}><h3 className="flex items-center gap-2 font-semibold text-cs-text"><ShieldCheck className="text-cs-green" size={17} />{group}</h3><div className="content-card-grid mt-2 grid gap-2 xl:grid-cols-2">{definitions.map((definition) => <UpgradeCard definition={definition} expanded={expandedId === definition.id} key={definition.id} onExpand={() => setExpandedId((current) => current === definition.id ? undefined : definition.id)} />)}</div></section>)}</div> : <div className="mt-5 border border-cs-border bg-cs-panel p-6 text-center text-sm text-cs-muted">No upgrades match this filter.</div>}
+        {grouped.length > 0 ? <div className="mt-5 space-y-5">{grouped.map(([group, definitions]) => <section key={group}><h3 className="flex items-center gap-2 font-semibold text-cs-text"><ShieldCheck className="text-cs-green" size={17} />{group}</h3><div className="content-card-grid mt-2 grid gap-2 xl:grid-cols-2">{definitions.map((definition) => <UpgradeCard definition={definition} expanded={(expandedId ?? requestedUpgrade) === definition.id} key={definition.id} onExpand={() => setExpandedId((current) => current === definition.id ? undefined : definition.id)} />)}</div></section>)}</div> : <div className="mt-5 border border-cs-border bg-cs-panel p-6 text-center text-sm text-cs-muted">No upgrades match this filter.</div>}
       </section>
 
       <details className="border border-cs-border bg-cs-surface p-4"><summary className="cursor-pointer font-semibold text-cs-text">More Career details</summary><div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,.45fr)]">

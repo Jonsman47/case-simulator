@@ -8,6 +8,7 @@ import { createPrestigeRecoveryProof } from '../prestige/prestigeSystem'
 import {
   CAREER_UPGRADE_COUNTS,
   CAREER_UPGRADE_DEFINITIONS,
+  LEGACY_CAREER_UPGRADE_DEFINITIONS,
   createDefaultCareerUpgradeState,
   createLegacyCareerUpgradeState,
   getActiveCareerUpgradeCapabilities,
@@ -41,9 +42,10 @@ function levelState(level: number) {
 }
 
 describe('career specialization upgrades', () => {
-  it('registers exactly 95 stable, meaningful nodes in the requested distribution', () => {
-    expect(CAREER_UPGRADE_COUNTS).toEqual({ caseOpening: 18, trading: 22, collecting: 16, tradeUps: 18, business: 21, total: 95 })
-    expect(new Set(CAREER_UPGRADE_DEFINITIONS.map((definition) => definition.id)).size).toBe(95)
+  it('keeps all 95 legacy IDs while offering only consumer-backed upgrades', () => {
+    expect(LEGACY_CAREER_UPGRADE_DEFINITIONS).toHaveLength(95)
+    expect(CAREER_UPGRADE_COUNTS).toEqual({ caseOpening: 3, trading: 4, collecting: 2, tradeUps: 3, business: 10, total: 22 })
+    expect(new Set(CAREER_UPGRADE_DEFINITIONS.map((definition) => definition.id)).size).toBe(22)
     for (const definition of CAREER_UPGRADE_DEFINITIONS) {
       expect(definition.consumer.length).toBeGreaterThan(5)
       expect(definition.description.length).toBeGreaterThan(20)
@@ -65,7 +67,7 @@ describe('career specialization upgrades', () => {
       'business.warehouse-racks': 1,
       'business.operating-desk': 2,
     }
-    expect(getCareerOpeningAnimationSpeedBonus(upgrades)).toBeCloseTo(.2)
+    expect(getCareerOpeningAnimationSpeedBonus(upgrades)).toBe(0)
     expect(getCareerMultiOpenBatch(upgrades)).toBe(25)
     expect(getCareerInventoryCapacityBonus(upgrades)).toBe(200)
     expect(getCareerOperatingCapacityBonus(upgrades)).toBe(2)
@@ -90,7 +92,7 @@ describe('career specialization upgrades', () => {
     const gates = [1, 15, 35, 55, 75, 100]
     for (const specialization of ['caseOpening', 'trading', 'collecting', 'tradeUps', 'business'] as const) {
       const branch = CAREER_UPGRADE_DEFINITIONS.filter((definition) => definition.specialization === specialization)
-      expect(branch.some((definition) => definition.requiredLevel <= 15)).toBe(true)
+      expect(branch.length).toBeGreaterThan(0)
       for (const definition of branch) {
         for (const prerequisiteId of definition.prerequisites) {
           expect(CAREER_UPGRADE_DEFINITIONS.find((candidate) => candidate.id === prerequisiteId)?.specialization).toBe(specialization)
@@ -109,17 +111,19 @@ describe('career specialization upgrades', () => {
   })
 
   it('enforces level, prerequisite, cash, and reducer-side maximum checks', () => {
-    const lockedDefinition = CAREER_UPGRADE_DEFINITIONS.find((definition) => definition.id === 'case-opening.probability-table')!
+    const lockedDefinition = CAREER_UPGRADE_DEFINITIONS.find((definition) => definition.id === 'case-opening.operator-batching')!
     const locked = getCareerUpgradeStatus(lockedDefinition, { career: levelState(100).career, money: 1_000_000, upgrades: createDefaultCareerUpgradeState() })
     expect(locked.prerequisitesMet).toBe(false)
 
     let state = levelState(100)
-    state = gameReducer(state, { type: 'PURCHASE_CAREER_UPGRADE', upgradeId: 'case-opening.presentation-drive', now: 100 })
-    expect(state.careerUpgrades.levels['case-opening.presentation-drive']).toBe(1)
+    state = gameReducer(state, { type: 'PURCHASE_CAREER_UPGRADE', upgradeId: 'case-opening.batch-controls', now: 100 })
+    expect(state.careerUpgrades.levels['case-opening.batch-controls']).toBe(1)
     expect(state.money).toBeLessThan(10_000_000)
-    state = gameReducer({ ...state, careerUpgrades: { ...state.careerUpgrades, levels: { ...state.careerUpgrades.levels, 'case-opening.presentation-drive': 3 } } }, { type: 'PURCHASE_CAREER_UPGRADE', upgradeId: 'case-opening.presentation-drive', now: 101 })
-    expect(state.careerUpgrades.levels['case-opening.presentation-drive']).toBe(3)
+    state = gameReducer({ ...state, careerUpgrades: { ...state.careerUpgrades, levels: { ...state.careerUpgrades.levels, 'case-opening.batch-controls': 4 } } }, { type: 'PURCHASE_CAREER_UPGRADE', upgradeId: 'case-opening.batch-controls', now: 101 })
+    expect(state.careerUpgrades.levels['case-opening.batch-controls']).toBe(4)
     expect(state.lastError).toBe('Career upgrade is already maxed.')
+    const retired = gameReducer(state, { type: 'PURCHASE_CAREER_UPGRADE', upgradeId: 'case-opening.presentation-drive', now: 102 })
+    expect(retired.careerUpgrades.levels['case-opening.presentation-drive']).toBeUndefined()
   })
 
   it('converts legacy progression once into bounded noncash credit and round-trips v37', () => {
@@ -130,6 +134,24 @@ describe('career specialization upgrades', () => {
     const state = { ...defaultGameState, careerUpgrades: migrated }
     const loaded = parseGameSaveText(JSON.stringify(createSaveEnvelope(state)))
     expect(loaded.careerUpgrades).toEqual(expect.objectContaining({ levels: {}, migration: expect.objectContaining({ applied: true, transitionCredit: migrated.migration.transitionCredit }) }))
+  })
+
+  it('converts retired purchases once without changing wallet cash or active benefits', () => {
+    const old = {
+      ...createDefaultCareerUpgradeState(),
+      schemaVersion: 1,
+      levels: { 'case-opening.presentation-drive': 2, 'case-opening.batch-controls': 1 },
+      purchasedAt: { 'case-opening.presentation-drive': 100, 'case-opening.batch-controls': 101 },
+    }
+    const migrated = normalizeCareerUpgradeState(old, 200)
+    const quick = LEGACY_CAREER_UPGRADE_DEFINITIONS.find((entry) => entry.id === 'case-opening.presentation-drive')!
+    expect(migrated.migration.transitionCredit).toBe(getCareerUpgradeCost(quick, 0) + getCareerUpgradeCost(quick, 1))
+    expect(migrated.levels).toEqual(old.levels)
+    expect(getCareerMultiOpenBatch(migrated)).toBe(15)
+    expect(normalizeCareerUpgradeState(migrated, 300)).toEqual(migrated)
+    const loaded = parseGameSaveText(JSON.stringify(createSaveEnvelope({ ...defaultGameState, money: 1234, careerUpgrades: migrated })))
+    expect(loaded.money).toBe(1234)
+    expect(loaded.careerUpgrades.migration.transitionCredit).toBe(migrated.migration.transitionCredit)
   })
 
   it.each([33, 34, 35, 36, 37])('migrates v%s saves without changing item identity or awarding credit twice', (version) => {

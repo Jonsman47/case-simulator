@@ -56,7 +56,7 @@ describe('EventManager', () => {
     const activeSpecialWeight = getRarityWeight('starter_case', Rarity.SpecialItem, activeTick.activeEvents)
 
     expect(activeTick.activeEvents).toHaveLength(1)
-    expect(activeSpecialWeight).toBeGreaterThan(baselineSpecialWeight)
+    expect(activeSpecialWeight).toBe(baselineSpecialWeight)
     expect(expiredTick.activeEvents).toEqual([])
     expect(expiredTick.eventHistory[0]).toMatchObject({
       id: event.id,

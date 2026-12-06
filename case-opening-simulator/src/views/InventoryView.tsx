@@ -27,8 +27,6 @@ import { selectDuplicates } from '../utils/inventoryBulk'
 import { formatCurrency } from '../utils/format'
 import { getInventoryCapacity, getInventoryFreeSlots } from '../utils/inventoryCapacity'
 import { getInstantSaleQuote } from '../marketplace/marketplace'
-import { AutoSellControl } from '../components/AutoSellControl'
-import { AutoSellRulesPanel } from '../components/AutoSellRulesPanel'
 import { isFeatureUnlocked } from '../progression/featureUnlocks'
 
 const ItemDetailModal = lazy(() => (
@@ -175,10 +173,6 @@ export function InventoryView() {
   const navigate = useNavigate()
   const location = useLocation()
   const {
-    addAutoSellRule,
-    removeAutoSellRule,
-    reorderAutoSellRules,
-    updateAutoSellRule,
     assignTrophyItem,
     getSelectedItemsValue,
     sellItem,
@@ -203,13 +197,9 @@ export function InventoryView() {
     return () => window.clearTimeout(timer)
   }, [recentItemIds])
   const [bulkSelectMode, setBulkSelectMode] = useState(false)
-  const [localShowAutoSellRules, setShowAutoSellRules] = useState(false)
-  const showAutoSellRules = localShowAutoSellRules || location.hash === '#auto-sell'
   useEffect(() => {
-    if (!showAutoSellRules) return
-    const frame = window.requestAnimationFrame(() => document.getElementById('auto-sell')?.scrollIntoView({ block: 'start' }))
-    return () => window.cancelAnimationFrame(frame)
-  }, [showAutoSellRules])
+    if (location.hash === '#auto-sell') navigate('/auto-sell', { replace: true })
+  }, [location.hash, navigate])
   const [now] = useState(() => Date.now())
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [lastSelectedIndex, setLastSelectedIndex] = useState<number | undefined>(undefined)
@@ -232,7 +222,6 @@ export function InventoryView() {
   const inventoryCapacity = getInventoryCapacity(state)
   const freeSlots = getInventoryFreeSlots(state)
   const duplicateSkinIds = useMemo(() => getDuplicateSkinIds(state.inventory), [state.inventory])
-  const recentAutoSales = state.marketplace.transactions.filter((transaction) => transaction.source === 'auto-sell').slice(0, 10)
   const duplicateQuickSelectIds = useMemo(
     () => selectDuplicates(state.inventory, state.marketValues, state.autoSellRules),
     [state.autoSellRules, state.inventory, state.marketValues],
@@ -426,7 +415,7 @@ export function InventoryView() {
           </button>
           <button className="inline-flex min-h-10 items-center justify-center gap-2 border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-restricted hover:text-rarity-restricted" onClick={() => navigate('/trade-ups')} type="button"><Repeat2 size={15} /> Trade-Ups</button>
           <button className="inline-flex min-h-10 items-center justify-center gap-2 border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-special hover:text-rarity-special" onClick={() => navigate('/cswear?tab=sell')} type="button"><Tags size={15} /> List on CSWEAR</button>
-          <button className="inline-flex min-h-10 items-center justify-center border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-special hover:text-rarity-special" onClick={() => setShowAutoSellRules(true)} type="button">Auto-Sell</button>
+          <button className="inline-flex min-h-10 items-center justify-center border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-special hover:text-rarity-special" onClick={() => navigate('/auto-sell')} type="button">Auto-Sell</button>
             </div>
           </div>
           <InventoryValueChart
@@ -495,8 +484,6 @@ export function InventoryView() {
           </div>
         )}
       </div>
-
-      <div className="mt-4" id="auto-sell"><AutoSellControl onRules={() => setShowAutoSellRules(true)} />{showAutoSellRules ? <AutoSellRulesPanel inventory={state.inventory} onAddRule={addAutoSellRule} onRemoveRule={removeAutoSellRule} onReorderRules={reorderAutoSellRules} onUpdateRule={updateAutoSellRule} rules={state.autoSellRules} /> : null}<details className="mt-3 border border-cs-border bg-cs-panel p-3"><summary className="cursor-pointer font-semibold text-cs-text">Recent Auto-Sales</summary><p className="mt-2 text-sm text-cs-muted">See which skins were sold automatically and how much cash you received.</p>{recentAutoSales.length ? <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="p-2">Skin</th><th className="p-2">Sale Price</th><th className="p-2">Date</th></tr></thead><tbody>{recentAutoSales.map((sale) => <tr className="border-t border-cs-border" key={sale.id}><td className="p-2">{sale.item.weapon} | {sale.item.finish}</td><td className="p-2">{formatCurrency(sale.price)}</td><td className="p-2">{new Date(sale.createdAt).toLocaleString()}</td></tr>)}</tbody></table></div> : <p className="mt-2 text-sm text-cs-muted">No automatic sales yet.</p>}</details></div>
 
       <Suspense fallback={null}>
         <ItemDetailModal

@@ -12,6 +12,7 @@ import { isAdminSession } from './utils/admin'
 
 const AchievementsStats = lazy(() => import('./views/AchievementsStats').then((module) => ({ default: module.AchievementsStats })))
 const AdminPanel = lazy(() => import('./views/AdminPanel').then((module) => ({ default: module.AdminPanel })))
+const AutoSellView = lazy(() => import('./views/AutoSellView').then((module) => ({ default: module.AutoSellView })))
 const Business = lazy(() => import('./views/Business').then((module) => ({ default: module.Business })))
 const CaseSelectionView = lazy(() => import('./views/CaseSelectionView').then((module) => ({ default: module.CaseSelectionView })))
 const Career = lazy(() => import('./views/Career').then((module) => ({ default: module.Career })))
@@ -74,6 +75,7 @@ function App() {
               <Route path="poop-cleaning" element={<Navigate to="/work" replace />} />
               <Route path="cases" element={<Suspense fallback={<RouteFallback />}><CaseSelectionView /></Suspense>} />
               <Route path="inventory" element={<Suspense fallback={<RouteFallback />}><InventoryView /></Suspense>} />
+              <Route path="auto-sell" element={<Suspense fallback={<RouteFallback />}><AutoSellView /></Suspense>} />
               <Route path="collection-book" element={<FeatureRoute id="collection-book"><Suspense fallback={<RouteFallback />}><CollectionBookView /></Suspense></FeatureRoute>} />
               <Route path="market" element={<FeatureRoute id="market"><Suspense fallback={<RouteFallback />}><Market /></Suspense></FeatureRoute>} />
               <Route path="cswear" element={<FeatureRoute id="cswear"><Suspense fallback={<RouteFallback />}><CSWear /></Suspense></FeatureRoute>} />

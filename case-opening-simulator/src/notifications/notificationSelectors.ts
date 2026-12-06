@@ -100,17 +100,17 @@ function getCareerNotifications(state: GameState): GameNotification[] {
     id: `upgrade:${id}`,
     kind: 'new' as const,
     label: `${CAREER_UPGRADE_DEFINITIONS.find((definition) => definition.id === id)?.name ?? 'Career upgrade'} unlocked`,
-    path: '/career',
+    path: `/career?upgrade=${encodeURIComponent(id)}`,
   }))
 }
 
 function getDropJournalNotifications(state: GameState): GameNotification[] {
   const read = new Set(state.ui.notifications.readDropJournalEntryIds)
-  return state.dropJournal.entries.filter((entry) => !read.has(entry.id)).map((entry) => ({
+  return state.dropJournal.entries.slice(-160).filter((entry) => !read.has(entry.id)).map((entry) => ({
     id: `journal:${entry.id}`,
     kind: 'new' as const,
     label: `New journal record: ${entry.weapon} | ${entry.finish}`,
-    path: '/quests?tab=completed',
+    path: `/quests?tab=completed&journal=${encodeURIComponent(entry.id)}`,
   }))
 }
 

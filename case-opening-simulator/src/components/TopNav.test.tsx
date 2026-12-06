@@ -46,9 +46,9 @@ describe('TopNav', () => {
       path: '/credits',
       tone: 'danger',
     })
-    expect(getPrimaryNavigationItems().find((item) => item.label === 'Market')?.items).toEqual(
+    expect(getPrimaryNavigationItems().find((item) => item.label === 'Trading')?.items).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ label: 'Market', path: '/market' }),
+        expect.objectContaining({ label: 'Price Checker', path: '/market' }),
         expect.objectContaining({ label: 'CSWEAR', path: '/cswear' }),
       ]),
     )
@@ -110,7 +110,7 @@ describe('TopNav', () => {
     )
 
     fireEvent.click(screen.getByRole('button', {
-      name: 'Open navigation menu, current screen Market',
+      name: 'Open navigation menu, current screen Trading',
     }))
 
     expect(screen.queryByRole('link', { name: 'Admin Panel' })).not.toBeInTheDocument()
@@ -124,7 +124,7 @@ describe('TopNav', () => {
     )
 
     fireEvent.click(screen.getByRole('button', {
-      name: 'Open navigation menu, current screen Market',
+      name: 'Open navigation menu, current screen Trading',
     }))
 
     expect(screen.getAllByRole('link', { name: 'Admin Panel' }).length).toBeGreaterThan(0)

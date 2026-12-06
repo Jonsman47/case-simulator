@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test'
+
+test('notification bell stays in the header and closes without changing layout', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/cases')
+  await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
+  const bell = page.getByRole('button', { name: /Notifications, .* unread/ })
+  const before = await page.locator('main').boundingBox()
+  await bell.click()
+  await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible()
+  const after = await page.locator('main').boundingBox()
+  expect(after?.y).toBe(before?.y)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Notifications' })).toHaveCount(0)
+})
+
+test('Auto-Sell is reachable and previews rules at desktop size', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/cases')
+  await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
+  await page.getByRole('button', { name: 'Set Up Auto-Sell' }).click()
+  await page.getByRole('button', { name: 'Choose My Rules' }).click()
+  await expect(page).toHaveURL(/\/auto-sell$/)
+  await page.getByRole('button', { name: 'Add Rule', exact: true }).first().click()
+  await expect(page.getByText('Would Sell: 0')).toBeVisible()
+  await expect(page.getByText('This is a preview. None of your current skins will be sold.')).toBeVisible()
+  await page.getByRole('button', { name: 'Add Rule', exact: true }).last().click()
+  await expect(page.getByText('1 active / 1 total')).toBeVisible()
+  await expect(page.getByText('Off', { exact: true }).first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1366)
+})

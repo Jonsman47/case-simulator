@@ -29,13 +29,13 @@ import {
   buildRarityPieChartData,
   buildStatsCsv,
   calculateStatsDashboardSummary,
-  createStatsSessionBaseline,
+  getStatsSessionBaseline,
   type StatsDashboardSummary,
   type StatsTimeRange,
 } from '../utils/statsDashboard'
 
 const rangeOptions: { label: string; value: StatsTimeRange }[] = [
-  { label: 'Session', value: 'session' },
+  { label: 'This Session', value: 'session' },
   { label: '24H', value: '24h' },
   { label: '7D', value: '7d' },
   { label: 'All', value: 'all' },
@@ -257,11 +257,13 @@ function Comparatives({ summary }: { summary: StatsDashboardSummary }) {
   return (
     <section className="border border-cs-border bg-cs-panel p-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-cs-text">Session vs Average</h3>
+        <h3 className="text-lg font-semibold text-cs-text">This Session vs Average</h3>
         <Clock3 aria-hidden="true" className="text-rarity-industrial" size={18} />
       </div>
       <div className="content-card-grid mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SmallStat label="Session Cases" value={summary.comparatives.sessionCasesOpened.toLocaleString()} />
+        <SmallStat label="Work Games" value={summary.comparatives.sessionWorkJobsCompleted.toLocaleString()} />
+        <SmallStat label="Items Sold" value={summary.comparatives.sessionItemsSold.toLocaleString()} />
         <SmallStat
           label="Session Pace"
           value={`${summary.comparatives.sessionCasesPerHour}/h`}
@@ -348,7 +350,7 @@ export function StatsView() {
     const startedAt = Date.now()
 
     return {
-      baseline: createStatsSessionBaseline(state, startedAt),
+      baseline: getStatsSessionBaseline(state, startedAt),
       startedAt,
     }
   })

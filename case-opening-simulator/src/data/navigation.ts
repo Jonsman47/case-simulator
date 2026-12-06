@@ -45,16 +45,17 @@ export const primaryNavigationItems: NavigationItem[] = [
     icon: Backpack,
     items: [
       { label: 'Inventory', path: '/inventory' },
+      { label: 'Auto-Sell', path: '/auto-sell' },
       { label: 'Trade Ups', path: '/trade-ups' },
       { label: 'Trophy Room', path: '/trophy-room' },
     ],
   },
   {
-    label: 'Market',
+    label: 'Trading',
     path: '/market',
     icon: ChartNoAxesCombined,
     items: [
-      { label: 'Market', path: '/market' },
+      { label: 'Price Checker', path: '/market' },
       { label: 'CSWEAR', path: '/cswear' },
       { label: 'Events', path: '/events', icon: RadioTower },
       { label: 'Admin Panel', path: '/admin', adminOnly: true },

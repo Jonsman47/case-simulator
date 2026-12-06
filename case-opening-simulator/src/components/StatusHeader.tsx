@@ -3,6 +3,7 @@ import { formatCurrency } from '../utils/format'
 import { Tooltip } from './Tooltip'
 import { useEffect, useRef, useState } from 'react'
 import { getCareerSnapshot } from '../career/careerProgress'
+import { NotificationCenter } from './NotificationCenter'
 
 export function StatusHeader() {
   const { cloud, state } = useGame()
@@ -28,7 +29,7 @@ export function StatusHeader() {
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current) }, [])
 
   return (
-    <header className="border-b border-cs-border bg-cs-surface/90 px-2.5 py-1 shadow-glow">
+    <header className="relative z-[60] border-b border-cs-border bg-cs-surface/90 px-2.5 py-1 shadow-glow">
       <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="font-mono text-[9px] uppercase text-cs-amber">CS2 economy &amp; career</p>
@@ -36,7 +37,7 @@ export function StatusHeader() {
             Case Opening Simulator
           </h1>
         </div>
-        <div className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))_auto] items-center gap-1.5 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
           <div className={`min-w-0 border bg-cs-panel px-2 py-1 transition-colors duration-300 motion-reduce:transition-none ${change.money > 0 ? 'border-cs-green' : change.money < 0 ? 'border-cs-amber' : 'border-cs-border'}`} data-onboarding-target="wallet-balance">
             <p className="flex items-center gap-2 font-mono text-xs uppercase text-cs-muted">
               Balance
@@ -86,6 +87,7 @@ export function StatusHeader() {
               {cloud.session ? <button className="flex min-h-10 items-center gap-2 border border-transparent px-2 text-left text-sm text-rarity-covert hover:border-rarity-covert/50" onClick={() => void cloud.logout()} type="button"><LogOut size={15} /> Secure Logout</button> : null}
             </div>
           </details>
+          <NotificationCenter />
         </div>
       </div>
     </header>

@@ -51,6 +51,7 @@ import { applyCollectionRewardsToCases } from '../utils/collectionRewards'
 import { applyPrestigeEffectsToCases } from '../data/prestige'
 import { applyUpgradeEffectsToCases } from '../data/upgrades'
 import { getCareerOpeningAnimationSpeedBonus } from '../career/careerUpgrades'
+import { getStatsSessionBaseline } from '../utils/statsDashboard'
 import { getExternalSkinMarketValues, HAS_EXTERNAL_SKIN_PRICES } from '../data/skinPrices'
 import { applyDailyRewardsToCases } from '../rewards/dailyRewards'
 import {
@@ -123,6 +124,7 @@ function recoverBatchSession(state: GameState): OpeningUiSession | undefined {
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(gameReducer, undefined, loadGameStateOrDefault)
+  getStatsSessionBaseline(state)
   const [pendingOfflineProgress, setPendingOfflineProgress] = useState<
     OfflineProgressResult | undefined
   >(() => calculateOfflineProgress(state, Date.now()))

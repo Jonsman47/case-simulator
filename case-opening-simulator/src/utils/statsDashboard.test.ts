@@ -113,6 +113,7 @@ describe('stats dashboard utilities', () => {
         moneyEarned: 95,
         moneySpent: 80,
         itemsSold: 12,
+        workJobsCompleted: 4,
         tradeUpsCompleted: 2,
         dropsByRarity: {
           ...defaultDropsByRarity,
@@ -131,6 +132,8 @@ describe('stats dashboard utilities', () => {
         statistics: {
           ...state.statistics,
           casesOpened: 115,
+          itemsSold: 10,
+          workJobsCompleted: 1,
           moneyEarned: 90,
           moneySpent: 78,
         },
@@ -153,6 +156,8 @@ describe('stats dashboard utilities', () => {
     expect(summary.automationModulesPurchased).toBe(2)
     expect(summary.automationModuleLevels).toBe(4)
     expect(summary.comparatives.sessionCasesOpened).toBe(5)
+    expect(summary.comparatives.sessionItemsSold).toBe(2)
+    expect(summary.comparatives.sessionWorkJobsCompleted).toBe(3)
     expect(summary.comparatives.sessionNet).toBe(3)
     expect(summary.comparatives.sessionValueChange).toBe(60)
     expect(summary.milestones.map((milestone) => milestone.id)).toContain('first_rare_drop')

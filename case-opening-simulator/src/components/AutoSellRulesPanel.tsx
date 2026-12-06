@@ -94,16 +94,16 @@ const ruleTypeOptions = [
 ]
 
 const ruleTypeLabels: Record<AutoSellRuleType, string> = {
-  [AutoSellRuleType.MinValue]: 'Min Value',
-  [AutoSellRuleType.MaxRarity]: 'Max Rarity',
-  [AutoSellRuleType.SellDuplicates]: 'Sell Duplicates',
-  [AutoSellRuleType.MaxWear]: 'Max Wear',
-  [AutoSellRuleType.SellBelowValuePerRarity]: 'Sell Below Value Per Rarity',
-  [AutoSellRuleType.SellWearBelow]: 'Sell Wear Below',
+  [AutoSellRuleType.MinValue]: 'Sell Skins Below a Price',
+  [AutoSellRuleType.MaxRarity]: 'Sell a Rarity and Lower',
+  [AutoSellRuleType.SellDuplicates]: 'Sell Extra Copies',
+  [AutoSellRuleType.MaxWear]: 'Sell Skins More Worn Than a Condition',
+  [AutoSellRuleType.SellBelowValuePerRarity]: 'Sell Skins Below a Different Price for Each Rarity',
+  [AutoSellRuleType.SellWearBelow]: 'Sell Skins More Worn Than a Condition',
   [AutoSellRuleType.SellNonFavoritedBelow]: 'Sell Non-Favorited Below',
-  [AutoSellRuleType.SellDuplicatesKeepOne]: 'Sell Duplicates — Keep Best',
+  [AutoSellRuleType.SellDuplicatesKeepOne]: 'Keep the Best Copies',
   [AutoSellRuleType.SellNonKnifeUnderValue]: 'Sell Non-Knife Under Value',
-  [AutoSellRuleType.KeepFactoryNew]: 'Keep Factory New',
+  [AutoSellRuleType.KeepFactoryNew]: 'Keep Factory New Skins',
   [AutoSellRuleType.ExcludedIds]: 'Excluded IDs',
 }
 
@@ -313,8 +313,7 @@ export function AutoSellRulesPanel({
           <div className="flex items-center gap-2">
             <h3 className="text-xl font-semibold text-cs-text">Auto-Sell Rules</h3>
             <Tooltip label="Explain auto-sell rules">
-              Enabled rules run in order after drops. Keep/protection rules can prevent later sell rules from moving locked,
-              favorited, or Factory New items.
+              Rules are checked in order. Protected skins are kept.
             </Tooltip>
           </div>
           <p className="mt-1 font-mono text-xs uppercase text-cs-muted">
@@ -323,11 +322,10 @@ export function AutoSellRulesPanel({
           <p className="mt-2 text-sm text-cs-muted">Choose which skins Auto-Sell is allowed to sell. Anything outside your rules stays in your inventory.</p>
         </div>
         <div className="border border-cs-border bg-cs-surface px-4 py-3">
-          <p className="font-mono text-xs uppercase text-cs-muted">Simulation</p>
-          <p className="mt-1 text-sm text-cs-text">
-            {simulation.items.length} item{simulation.items.length === 1 ? '' : 's'} /{' '}
-            <span className="font-semibold text-cs-green">{formatCurrency(simulation.totalValue)}</span>
-          </p>
+          <p className="font-mono text-xs uppercase text-cs-muted">Preview Rules</p>
+          <p className="mt-1 text-sm text-cs-text">Would Sell: {simulation.items.length} · Would Keep: {inventory.length - simulation.items.length}</p>
+          <p className="text-sm font-semibold text-cs-green">Estimated Cash: {formatCurrency(simulation.totalValue)}</p>
+          <p className="mt-1 text-xs text-cs-muted">This is a preview. None of your current skins will be sold.</p>
         </div>
       </div>
 

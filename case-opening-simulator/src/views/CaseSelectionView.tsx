@@ -546,7 +546,7 @@ function CaseDetailPanel({
           requiresLicense={needsLicense}
         />
       </div>
-      <div className="mt-3"><AutoSellControl onRules={() => navigate('/inventory#auto-sell')} /></div>
+      <div className="mt-3"><AutoSellControl onRules={() => navigate('/auto-sell')} /></div>
 
       <div className="mt-4 grid grid-cols-2 border border-cs-border bg-cs-surface p-1" role="tablist">
         {[

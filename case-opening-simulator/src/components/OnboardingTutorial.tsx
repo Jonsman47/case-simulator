@@ -98,7 +98,7 @@ function useSpotlight(target: string | undefined, active: boolean, identity = ''
 
 function getPanelStyle(rect: DOMRect | undefined, guide: { width: number; height: number }): CSSProperties {
   const width = Math.min(360, window.innerWidth - 16)
-  if (!rect) return { left: 8, bottom: 8, width }
+  if (!rect) return { right: 8, bottom: 8, width }
   const gap = 12
   const height = guide.height || 300
   const below = window.innerHeight - rect.bottom

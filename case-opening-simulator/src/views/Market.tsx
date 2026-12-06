@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, RefreshCw, Search, Sparkles, Users } from 'lucide-react'
+import { ArrowDownWideNarrow, Search, Sparkles, Users } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { List } from 'react-window'
 import { Link, useNavigate } from 'react-router-dom'
@@ -154,7 +154,6 @@ export function Market() {
     lastMarketTick,
     marketTrends,
     prices,
-    tickMarketNow,
   } = useMarket()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedRow, setSelectedRow] = useState<MarketSkinRow>()
@@ -191,29 +190,16 @@ export function Market() {
     <section className="w-full border border-cs-border bg-cs-surface p-3 sm:p-5" data-onboarding-target="market-catalog">
       <div className="flex flex-col gap-4 border-l-4 border-rarity-contraband pl-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Market</h1>
-          <p className="mt-1 text-sm text-cs-muted">Check skin prices and compare what different items are worth.</p>
-          <p className="mt-1 text-sm text-cs-muted">Use the Market to research skins before buying, selling or collecting them.</p>
+          <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Price Checker</h1>
+          <p className="mt-1 text-sm text-cs-muted">Look up what skins are worth.</p>
           <Link className="mt-2 inline-block text-sm text-rarity-industrial underline" to="/help?term=marketValue">How Are Prices Calculated?</Link>
           <p className="mt-2 font-mono text-xs uppercase text-cs-muted">
-            Last tick: {formatTickTime(lastMarketTick)}
+            Prices Updated: {formatTickTime(lastMarketTick)}
           </p>
         </div>
-        <button
-          className="inline-flex items-center justify-center gap-2 border border-rarity-special bg-rarity-special/10 px-3 py-2 text-sm font-semibold text-rarity-special transition-colors hover:bg-rarity-special/20"
-          onClick={tickMarketNow}
-          type="button"
-        >
-          <RefreshCw size={16} />
-          Tick Market
-        </button>
       </div>
 
-      <div className="mt-7 border-l-4 border-rarity-industrial pl-4">
-        <p className="font-mono text-xs uppercase text-rarity-industrial">Reference catalog</p>
-        <h3 className="mt-1 text-2xl font-semibold text-cs-text">Price Checker</h3>
-        <p className="mt-1 text-sm text-cs-muted">Inspect valid wear, edition, and Pattern ranges across the complete skin catalog.</p>
-      </div>
+      <p className="mt-4 text-sm text-cs-muted">Compare estimated values, valid conditions and editions, and available trading listings.</p>
 
       <div className="mt-4 grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <label className="min-w-0 text-sm text-cs-muted"><span className="mb-1 block text-xs font-semibold text-cs-text">Search Skins</span><span className="flex min-h-11 min-w-0 items-center gap-3 border border-cs-border bg-cs-panel px-3 py-1.5">

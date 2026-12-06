@@ -37,7 +37,7 @@ export interface CareerUpgradeMigration {
 }
 
 export interface CareerUpgradeState {
-  schemaVersion: 1
+  schemaVersion: 2
   levels: CareerUpgradeLevels
   purchasedAt: Record<string, number>
   migration: CareerUpgradeMigration
@@ -174,7 +174,7 @@ const BUSINESS_UPGRADES = defineBranch('business', [
   { id: 'business.executive-suite', group: 'Management', name: 'Executive Suite', description: 'Unlocks the unified high-level business report after mastering core infrastructure.', consumer: 'Business research report', effectKey: 'business.executiveReport', effectKind: 'unlock', effectPerLevel: 1, effectUnit: ' executive report', baseCash: 100_000, rankMultiplier: 2.3, requiredLevel: 75, maxLevel: 1, prerequisites: ['business.roi-reporting', 'business.cashflow-projection', 'business.operating-desk'] },
 ])
 
-export const CAREER_UPGRADE_DEFINITIONS: CareerUpgradeDefinition[] = [
+export const LEGACY_CAREER_UPGRADE_DEFINITIONS: CareerUpgradeDefinition[] = [
   ...CASE_OPENING_UPGRADES,
   ...TRADING_UPGRADES,
   ...COLLECTING_UPGRADES,
@@ -182,20 +182,64 @@ export const CAREER_UPGRADE_DEFINITIONS: CareerUpgradeDefinition[] = [
   ...BUSINESS_UPGRADES,
 ]
 
+const ACTIVE_UPGRADE_IDS = new Set([
+  'case-opening.batch-controls', 'case-opening.operator-batching', 'case-opening.capacity-brake',
+  'trading.scout-watchlists', 'trading.scout-coverage', 'trading.listing-capacity', 'trading.fee-desk',
+  'collecting.storage-cases', 'collecting.trophy-expansion',
+  'trade-ups.specialist-throughput', 'trade-ups.candidate-scanning', 'trade-ups.safe-execution',
+  'business.operating-desk', 'business.training-plans', 'business.scheduler', 'business.operation-batching',
+  'business.warehouse-racks', 'business.listing-infrastructure', 'business.overhead-controls',
+  'business.scout-network', 'business.contract-lab', 'business.junior-desk',
+])
+
+const PLAYER_UPGRADE_DESCRIPTIONS: Record<string, string> = {
+  'case-opening.batch-controls': 'Open more cases in a single manual batch.',
+  'case-opening.operator-batching': 'Increase how many cases your Case Operator opens in each automated batch.',
+  'case-opening.capacity-brake': 'Let your Case Operator monitor a larger inventory reserve before pausing.',
+  'trading.scout-watchlists': 'Let your Market Scout search for more skins at the same time.',
+  'trading.scout-coverage': 'Let your Market Scout check more listings during each search.',
+  'trading.listing-capacity': 'Allow your Sales Assistant to manage more active listings.',
+  'trading.fee-desk': 'Pay a smaller seller fee when your skins sell on CSWEAR.',
+  'collecting.storage-cases': 'Store more skins in your inventory.',
+  'collecting.trophy-expansion': 'Display more of your favorite skins in the Trophy Room.',
+  'trade-ups.specialist-throughput': 'Allow your Trade-Up Specialist to complete more eligible contracts per shift.',
+  'trade-ups.candidate-scanning': 'Let your Trade-Up Specialist examine more possible input skins.',
+  'trade-ups.safe-execution': 'Increase the maximum value of eligible contracts your Trade-Up Specialist may execute automatically.',
+  'business.operating-desk': 'Increase the number of business operations your team can handle.',
+  'business.training-plans': 'Reduce the cost of training employees.',
+  'business.scheduler': 'Reduce the time between eligible employee operations.',
+  'business.operation-batching': 'Let your team complete more eligible operations per pass.',
+  'business.warehouse-racks': 'Expand the inventory space available to your business.',
+  'business.listing-infrastructure': 'Allow your Sales Assistant to manage more active listings.',
+  'business.overhead-controls': 'Reduce employee payroll expenses.',
+  'business.scout-network': 'Let your Market Scout check more listings during each search.',
+  'business.contract-lab': 'Let your Trade-Up Specialist examine more possible input skins.',
+  'business.junior-desk': 'Let your Junior Trader examine more ordinary trading opportunities.',
+}
+
+export const CAREER_UPGRADE_DEFINITIONS: CareerUpgradeDefinition[] = LEGACY_CAREER_UPGRADE_DEFINITIONS
+  .filter((definition) => ACTIVE_UPGRADE_IDS.has(definition.id))
+  .map((definition) => ({
+    ...definition,
+    prerequisites: definition.prerequisites.filter((id) => ACTIVE_UPGRADE_IDS.has(id)),
+    description: PLAYER_UPGRADE_DESCRIPTIONS[definition.id] ?? definition.description,
+    ...(definition.id === 'case-opening.batch-controls' ? { name: 'Larger Case Batches' } : {}),
+  }))
+
 export const careerUpgradesById = new Map(CAREER_UPGRADE_DEFINITIONS.map((definition) => [definition.id, definition]))
 
 export const CAREER_UPGRADE_COUNTS = Object.freeze({
-  caseOpening: CASE_OPENING_UPGRADES.length,
-  trading: TRADING_UPGRADES.length,
-  collecting: COLLECTING_UPGRADES.length,
-  tradeUps: TRADE_UP_UPGRADES.length,
-  business: BUSINESS_UPGRADES.length,
+  caseOpening: CAREER_UPGRADE_DEFINITIONS.filter((d) => d.specialization === 'caseOpening').length,
+  trading: CAREER_UPGRADE_DEFINITIONS.filter((d) => d.specialization === 'trading').length,
+  collecting: CAREER_UPGRADE_DEFINITIONS.filter((d) => d.specialization === 'collecting').length,
+  tradeUps: CAREER_UPGRADE_DEFINITIONS.filter((d) => d.specialization === 'tradeUps').length,
+  business: CAREER_UPGRADE_DEFINITIONS.filter((d) => d.specialization === 'business').length,
   total: CAREER_UPGRADE_DEFINITIONS.length,
 })
 
 export function createDefaultCareerUpgradeState(now = 0): CareerUpgradeState {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     levels: {},
     purchasedAt: {},
     migration: {
@@ -225,7 +269,7 @@ export function normalizeCareerUpgradeState(value: unknown, now = Date.now()): C
   const rawLevels = source.levels && typeof source.levels === 'object' && !Array.isArray(source.levels)
     ? source.levels as Record<string, unknown>
     : {}
-  const levels = Object.fromEntries(CAREER_UPGRADE_DEFINITIONS.flatMap((definition) => {
+  const levels = Object.fromEntries(LEGACY_CAREER_UPGRADE_DEFINITIONS.flatMap((definition) => {
     const level = finiteInteger(rawLevels[definition.id], definition.maxLevel)
     return level > 0 ? [[definition.id, level]] : []
   }))
@@ -236,9 +280,15 @@ export function normalizeCareerUpgradeState(value: unknown, now = Date.now()): C
   const rawMigration = source.migration && typeof source.migration === 'object' && !Array.isArray(source.migration)
     ? source.migration as Record<string, unknown>
     : {}
-  const initialTransitionCredit = Math.min(75_000, Math.max(0, Number(rawMigration.initialTransitionCredit) || 0))
+  const initialTransitionCredit = Math.max(0, Number(rawMigration.initialTransitionCredit) || 0)
+  const priorCredit = Math.min(initialTransitionCredit, Math.max(0, Number(rawMigration.transitionCredit) || 0))
+  const retiredInvestment = Number(source.schemaVersion) >= 2 ? 0 : LEGACY_CAREER_UPGRADE_DEFINITIONS
+    .filter((definition) => !ACTIVE_UPGRADE_IDS.has(definition.id))
+    .reduce((sum, definition) => sum + Array.from({ length: levels[definition.id] ?? 0 }, (_, level) => getCareerUpgradeCost(definition, level)).reduce((total, cost) => total + cost, 0), 0)
+  const totalInitialCredit = Number((initialTransitionCredit + retiredInvestment).toFixed(2))
+  const totalCredit = Number((priorCredit + retiredInvestment).toFixed(2))
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     levels,
     purchasedAt,
     migration: {
@@ -248,9 +298,9 @@ export function normalizeCareerUpgradeState(value: unknown, now = Date.now()): C
       legacyUpgradePoints: finiteInteger(rawMigration.legacyUpgradePoints),
       legacyLearnedSkills: finiteInteger(rawMigration.legacyLearnedSkills),
       legacyUpgradeLevels: finiteInteger(rawMigration.legacyUpgradeLevels),
-      initialTransitionCredit,
-      transitionCredit: Math.min(initialTransitionCredit, Math.max(0, Number(rawMigration.transitionCredit) || 0)),
-      note: typeof rawMigration.note === 'string' ? rawMigration.note.slice(0, 500) : '',
+      initialTransitionCredit: totalInitialCredit,
+      transitionCredit: totalCredit,
+      note: retiredInvestment > 0 ? `Retired upgrades converted to ${retiredInvestment.toFixed(2)} noncash Career Upgrade credit using their legacy level prices. Historical levels remain recorded.` : typeof rawMigration.note === 'string' ? rawMigration.note.slice(0, 500) : '',
     },
   }
 }
@@ -352,6 +402,10 @@ function formatMagnitude(definition: CareerUpgradeDefinition, level: number) {
 }
 
 export function getCareerUpgradeCurrentEffect(definition: CareerUpgradeDefinition, level: number) {
+  if (definition.id === 'case-opening.batch-controls') return `Maximum: ${10 + 5 * level} cases`
+  if (definition.id === 'collecting.storage-cases') return `Additional inventory slots: ${50 * level}`
+  if (definition.id === 'collecting.trophy-expansion') return `Trophy Room Slots: ${12 + level}`
+  if (definition.id === 'trading.fee-desk') return `CSWEAR Seller Fee: ${(5 - 0.5 * level).toFixed(1)}%`
   if (definition.id === 'case-opening.presentation-drive' && level > 0) return [
     '',
     'Remember Skip Animations this session; 10% faster presentation',
@@ -362,6 +416,7 @@ export function getCareerUpgradeCurrentEffect(definition: CareerUpgradeDefinitio
 }
 
 export function getCareerUpgradeNextEffect(definition: CareerUpgradeDefinition, level: number) {
+  if (['case-opening.batch-controls', 'collecting.storage-cases', 'collecting.trophy-expansion', 'trading.fee-desk'].includes(definition.id) && level < definition.maxLevel) return getCareerUpgradeCurrentEffect(definition, level + 1)
   if (definition.id === 'case-opening.presentation-drive' && level < definition.maxLevel) return getCareerUpgradeCurrentEffect(definition, level + 1)
   return level >= definition.maxLevel ? 'Maximum level reached' : formatMagnitude(definition, level + 1)
 }

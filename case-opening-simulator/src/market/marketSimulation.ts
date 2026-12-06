@@ -201,11 +201,11 @@ function createTemplateEffect(
 const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
   KnifeWeekend: {
     type: 'KnifeWeekend',
-    name: 'Knife Weekend',
-    description: 'Knife and glove market values rise gradually during this event.',
+    name: 'Knife & Glove Price Boost',
+    description: 'Eligible knife and glove prices rise gradually during this event. This changes skin values, not opening chances.',
     durationMs: 2 * dayMs,
     totalImpact: 0.15,
-    effectSummary: 'Eligible knife and glove market values rise by up to 15% over the event window. This is not a 3× price boost.',
+    effectSummary: 'Eligible knife and glove prices rise by up to 15% over two days.',
     getAffectedSkinIds: (skins) => skins.filter(isKnifeOrGlove).map((skin) => skin.id),
   },
   MarketBoom: {

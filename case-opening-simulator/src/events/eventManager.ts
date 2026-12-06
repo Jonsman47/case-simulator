@@ -136,17 +136,13 @@ function resolveEffects(effects: GameEventTemplate['effects'], now: number): Gam
 const eventTemplates: Record<GameEventType, GameEventTemplate> = {
   KnifeWeekend: {
     type: 'KnifeWeekend',
-    name: 'Knife Weekend',
-    description: 'Knife and glove market values rise by up to 15% over this event. Special-item drop weights are also boosted.',
+    name: 'Knife & Glove Price Boost',
+    description: 'Eligible knife and glove prices rise gradually during this event. Up to 15% over the event. This changes skin values, not the chance of opening a knife or glove.',
     durationMs: 2 * dayMs,
-    effectSummary: 'Knife and glove market values rise gradually by up to 15%; special-item drop weights are 3× their usual weight, not a 3× price.',
+    effectSummary: 'Eligible knife and glove prices rise gradually by up to 15% over two days. Opening chances do not change.',
     priority: 70,
     allowOverlap: true,
     effects: {
-      dropRarityMultipliers: {
-        [Rarity.SpecialItem]: 3,
-        [Rarity.Contraband]: 1.25,
-      },
       marketEventType: 'KnifeWeekend',
     },
   },
