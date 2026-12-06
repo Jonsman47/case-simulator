@@ -135,7 +135,9 @@ test('cancelling the tutorial sale keeps the exact skin', async ({ page }) => {
   save.state.ui.onboarding = { ...save.state.ui.onboarding, activeStepId: 'selling_vs_cswear', openedItemId: itemId, isDismissed: false, isReviewing: true, isPaused: false }
   await page.addInitScript((value) => localStorage.setItem('case-opening-simulator:game-state', value), JSON.stringify(save))
   await page.goto('/inventory')
-  await page.locator('[data-onboarding-target="acquired-item"]').click()
+  await expect(page.locator('[data-onboarding-target="acquired-item"] [data-testid="inventory-item-card"]')).toBeVisible({ timeout: 5_000 })
+  await page.getByTestId('onboarding-tutorial').getByRole('button', { name: 'View My Skin' }).click()
+  await expect(page.getByTestId('item-detail-backdrop')).toBeVisible({ timeout: 5_000 })
   await page.getByRole('button', { name: 'Sell Instantly' }).click()
   await expect(page.getByTestId('onboarding-tutorial')).toContainText('Review Your Sale')
   await page.getByTestId('instant-sale-dialog').getByRole('button', { name: 'Cancel' }).click()
