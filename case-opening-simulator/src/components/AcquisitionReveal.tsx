@@ -4,7 +4,8 @@ import type { AcquisitionReveal as AcquisitionRevealModel } from '../data/models
 import { getSkinRarityColor } from '../data/rarities'
 import { formatCurrency } from '../utils/format'
 import { getSkinRarityLabel, getWearLabel } from '../utils/itemLabels'
-import { AssetImage } from './AssetImage'
+import { AppliedStickerStrip, SkinArtwork } from './SkinArtwork'
+import { craftPremium } from '../stickers/economy'
 import { PatternDetails } from './PatternInfo'
 import { ItemEditionBadge } from './ItemEditionBadge'
 
@@ -15,6 +16,7 @@ export function AcquisitionReveal({ acquisition, onClaim, reducedMotion = false,
   tradeUpResult?: { inputValue: number; outputValue: number; profit: number }
 }) {
   const item = acquisition.item
+  const estimatedValue = item.marketValue + craftPremium(item)
   const accent = getSkinRarityColor(item)
   const isTradeUp = acquisition.source === 'trade-up'
   const [phase, setPhase] = useState<'processing' | 'revealed' | 'sealing'>(isTradeUp && !reducedMotion ? 'sealing' : 'revealed')
@@ -50,13 +52,14 @@ export function AcquisitionReveal({ acquisition, onClaim, reducedMotion = false,
           <div className="mt-2 flex justify-center"><ItemEditionBadge item={item} showRegular /></div>
         </div>
         <div className="mt-5 grid min-h-56 place-items-center border border-cs-border bg-cs-panel p-5">
-          <AssetImage alt={`${item.weapon} ${item.finish}`} className="h-48 w-full object-contain" src={item.image} />
+          <div className="h-48 w-full"><SkinArtwork alt={`${item.weapon} ${item.finish}`} item={item} /></div>
+          <AppliedStickerStrip item={item} />
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
           <Detail label="Wear" value={getWearLabel(item.wear)} />
           <Detail label="Float" value={item.floatValue.toFixed(6)} />
           <Detail label="Pattern" value={item.paintSeed === undefined ? 'N/A' : `#${item.paintSeed}`} />
-          <Detail label="Estimated Value" value={formatCurrency(item.marketValue)} />
+          <Detail label="Estimated Value" value={formatCurrency(estimatedValue)} />
           <Detail label="Purchase Price" value={acquisition.price === undefined ? 'Trade-up output' : formatCurrency(acquisition.price)} />
           <Detail label="Edition" value={item.statTrak ? 'StatTrak' : item.souvenir ? 'Souvenir' : 'Regular'} />
         </div>

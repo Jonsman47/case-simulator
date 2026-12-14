@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Rarity, WearCondition, type SkinInstance } from '../data/models'
+import { collectible } from '../utils/quality'
 import {
   defaultInventoryFilters,
   filterAndSortInventory,
@@ -68,6 +69,23 @@ function itemIds(items: SkinInstance[]) {
 }
 
 describe('inventory filters', () => {
+  it('filters stickered copies independently, searches sticker names and sorts on current craft value', () => {
+    const plain = makeItem({ instanceId: 'bare', marketValue: 50 })
+    const crafted = makeItem({
+      instanceId: 'crafted', marketValue: 15,
+      appliedStickers: [{ stickerId: 'sticker-60', side: 'back', rotation: 10, x: .45, y: .3 }],
+    })
+    const pair = [plain, crafted]
+    expect(itemIds(filterAndSortInventory(pair, { ...defaultInventoryFilters, stickeredOnly: true }, 'newest'))).toEqual(['crafted'])
+    expect(itemIds(filterAndSortInventory(pair, { ...defaultInventoryFilters, search: 'kaTOWice' }, 'newest'))).toEqual(['crafted'])
+    expect(itemIds(sortInventory(pair, 'qualityDesc'))).toEqual(['crafted', 'bare'])
+    expect(itemIds(sortInventory(pair, 'valueDesc', {}))).toEqual(['crafted', 'bare'])
+    expect(itemIds(sortInventory(pair, 'valueAsc', {}))).toEqual(['bare', 'crafted'])
+    expect(collectible(plain).craft).toBe(0)
+    expect(collectible(crafted).craft).toBeGreaterThan(0)
+    expect(collectible({ ...crafted, appliedStickers: Array(5).fill(crafted.appliedStickers![0]) }).craft).toBeLessThanOrEqual(14)
+  })
+
   it('searches, filters, and sorts special paint patterns', () => {
     const ordinary = makeItem({ instanceId: 'ordinary', paintSeed: 123 })
     const blueGem = makeItem({

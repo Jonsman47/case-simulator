@@ -9,7 +9,7 @@ export interface CasePricingRule {
 }
 
 const keyCost = 2.49
-const licenseCostMultiplier = 35
+export const licenseCostMultiplier = 35
 
 function price(csFloatPrice: number, unlockedByDefault = false): CasePricingRule {
   const gamePrice = Number((csFloatPrice + keyCost).toFixed(2))

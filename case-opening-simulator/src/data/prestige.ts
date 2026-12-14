@@ -120,12 +120,12 @@ export const PRESTIGE_BONUS_DEFINITIONS: PrestigeBonusDefinition[] = [
   {
     id: PrestigeBonusId.SellValue,
     name: 'Diamond Hands',
-    description: 'Permanently increases sale proceeds from manual, bulk, and auto-selling.',
+    description: 'Retired bonus. Instant Sell, bulk sales and Auto-Sell all pay 85% of estimated value.',
     maxLevel: 15,
     baseCost: 2,
     costMultiplier: 1.55,
-    getCurrentEffect: (level) => `+${formatPercent(level * 0.04)} execution rating`,
-    getNextEffect: (level) => `+${formatPercent((level + 1) * 0.04)} execution rating`,
+    getCurrentEffect: () => 'Retired',
+    getNextEffect: () => 'Use Fee Desk in Career',
   },
   {
     id: PrestigeBonusId.CaseDiscount,

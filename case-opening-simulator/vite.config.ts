@@ -2,10 +2,15 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { pwaOptions } from './pwa.config.ts'
+import { stickerArtwork } from './scripts/stickerArtwork.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
+  // The inspect serializer imports the browser-compatible buffer package.
+  resolve: { alias: { buffer: 'buffer/' } },
+  // Prebundle lazy viewers to avoid reloading a live session on first inspection.
+  optimizeDeps: { include: ['three', 'three/addons/controls/TrackballControls.js', '@csfloat/cs2-inspect-serializer'] },
   build: {
     manifest: true,
     rollupOptions: {
@@ -16,6 +21,7 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('/src/data/generated/skins.generated')) return 'catalog-skins'
           if (id.includes('/src/data/generated/skinPrices.generated')) return 'catalog-prices'
+          if (id.includes('/src/stickers/catalog.generated')) return 'catalog-stickers'
           if (id.includes('/src/data/generated/patternPercentages.generated')) return 'pattern-lookups'
           if (!id.includes('/node_modules/')) return undefined
           if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'vendor-react'
@@ -29,6 +35,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    stickerArtwork(),
     VitePWA(pwaOptions),
   ],
   test: {

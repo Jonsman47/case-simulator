@@ -72,7 +72,7 @@ export function getCollectionRewardDefinitions(
     targetId: weapon,
     title: `${weapon} Specialist`,
     description: `Discover every catalog ${weapon} finish.`,
-    effectLabel: '+1% sell value',
+    effectLabel: '+1% CSWEAR buyer interest',
     bonus: WEAPON_SELL_BONUS,
   }))
   const caseRewards = caseDefinitions.map((caseDef) => ({

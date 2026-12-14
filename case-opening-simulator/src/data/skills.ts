@@ -68,11 +68,11 @@ const CORE_SKILL_TREE_NODES: SkillTreeNodeDefinition[] = [
   {
     id: SkillNodeId.SellSpecialist,
     name: 'Sell Specialist',
-    description: 'Improves buyer access and closes part of the instant-sale spread with diminishing returns.',
+    description: 'Archived skill. Instant Sell pays 85% of the estimated value.',
     cost: 1,
     prerequisites: [],
     position: { x: 80, y: 260 },
-    effectLabel: '+2% execution rating',
+    effectLabel: 'Archived',
   },
   {
     id: SkillNodeId.WearWhisperer,
@@ -201,10 +201,10 @@ const SKILL_BRANCH_DEFINITIONS: SkillBranchDefinition[] = [
   {
     id: 'auto_sell',
     name: 'Auto-Sell Desk',
-    description: 'Improves automated buyer access without creating above-market instant payouts.',
+    description: 'Archived skill. Auto-Sell pays 85% of the estimated value.',
     rootPrerequisite: SkillNodeId.MarketOracle,
     y: 600,
-    effectLabel: (tier) => `+${(tier * 0.6).toFixed(1)}% execution rating`,
+    effectLabel: () => 'Archived',
     tierNames: branchTierNames,
   },
   {

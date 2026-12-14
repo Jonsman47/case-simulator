@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useGame } from '../hooks/useGame'
-import { getCareerSellerFeeDiscount } from '../career/careerUpgrades'
+import { getSellerFeeRate, getSellerProceeds } from '../marketplace/sellingFees'
 import { MAX_PLAYER_MARKET_LISTINGS } from '../data/gameReducer'
 import { getCurrentItemMarketValue } from '../utils/inventory'
 import { formatCurrency } from '../utils/format'
 import { getWearLabel } from '../utils/itemLabels'
-import { AssetImage } from './AssetImage'
+import { AppliedStickerStrip, SkinArtwork } from './SkinArtwork'
 
 const suggestedPrice = (value: number) => (Math.max(0.01, value * 1.03)).toFixed(2)
 
@@ -21,13 +21,13 @@ export function BulkListingEditor({ initialItemIds }: { initialItemIds: string[]
   const inventoryById = new Map(state.inventory.map((item) => [item.instanceId, item]))
   const selected = selectedIds.flatMap((id) => inventoryById.get(id) ?? [])
   const missing = selectedIds.length !== selected.length
-  const feeRate = Math.max(0.025, 0.05 - getCareerSellerFeeDiscount(state.careerUpgrades))
+  const feeRate = getSellerFeeRate(state.careerUpgrades)
   const available = Math.max(0, MAX_PLAYER_MARKET_LISTINGS - state.marketplace.playerListings.length)
   const rows = selected.map((item) => {
     const value = getCurrentItemMarketValue(item, state.marketValues)
     const price = prices[item.instanceId] ?? suggestedPrice(value)
     const amount = Number(price)
-    const proceeds = Number.isFinite(amount) ? Math.round(amount * (1 - feeRate) * 100) / 100 : 0
+    const proceeds = getSellerProceeds(amount, state.careerUpgrades)
     return { item, value, price, amount, fee: amount - proceeds, proceeds }
   })
   const invalid = missing || rows.length === 0 || rows.length > available || rows.some(({ item, amount }) => item.isLocked || item.isFavorited || (item.instantSaleAvailableAt ?? 0) > now || !Number.isFinite(amount) || amount < 0.01)
@@ -55,13 +55,16 @@ export function BulkListingEditor({ initialItemIds }: { initialItemIds: string[]
     {missing && !submitted ? <div className="mt-3 text-cs-amber" role="alert">One or more selected skins are no longer in your inventory. Remove them and review again. <button className="underline" onClick={() => setSelectedIds(selected.map((item) => item.instanceId))} type="button">Remove unavailable skins</button></div> : null}
     {rows.length > available ? <p className="mt-3 text-cs-amber" role="alert">You have room for {available} more listings. Remove some skins or free up space before continuing.</p> : null}
     <div className="mt-3 flex flex-wrap items-end gap-2">
-      <label className="text-sm">Add owned skin<select className="ml-2 border border-cs-border bg-cs-panel p-2" onChange={(event) => { if (event.target.value) setSelectedIds((ids) => [...ids, event.target.value]); setReviewing(false) }} value=""><option value="">Choose a skin</option>{state.inventory.filter((item) => !selectedIds.includes(item.instanceId)).map((item) => <option key={item.instanceId} value={item.instanceId}>{item.weapon} | {item.finish} · {getWearLabel(item.wear)}</option>)}</select></label>
+      <label className="text-sm">Add owned skin<select className="ml-2 border border-cs-border bg-cs-panel p-2" onChange={(event) => { if (event.target.value) setSelectedIds((ids) => [...ids, event.target.value]); setReviewing(false) }} value=""><option value="">Choose a skin</option>{state.inventory.filter((item) => !selectedIds.includes(item.instanceId)).map((item) => <option key={item.instanceId} value={item.instanceId}>{item.weapon} | {item.finish} · {getWearLabel(item.wear)}{item.appliedStickers?.length ? ' · Stickered ×' + item.appliedStickers.length : ''}</option>)}</select></label>
       <button className="min-h-10 border border-cs-border px-3" onClick={() => applySuggested()} type="button">Use Suggested Prices</button>
       <label className="text-sm">Adjust All Prices (%) <input className="ml-2 w-20 border border-cs-border bg-cs-panel p-2" onChange={(event) => setAdjustment(event.target.value)} type="number" value={adjustment} /></label>
       <button className="min-h-10 border border-cs-border px-3" disabled={!Number.isFinite(Number(adjustment)) || Number(adjustment) <= -100} onClick={() => applySuggested(Number(adjustment))} type="button">Adjust All Prices</button>
     </div>
     <div className="mt-3 max-h-[34rem] space-y-2 overflow-auto">{rows.map(({ item, value, price, fee, proceeds }) => <div className="grid gap-2 border border-cs-border p-2 sm:grid-cols-[5rem_minmax(0,1fr)_8rem_8rem] sm:items-center" key={item.instanceId}>
-      <AssetImage alt="" className="h-16 w-20 object-contain" loading="lazy" src={item.image} />
+      <div>
+        <div className="h-16 w-20"><SkinArtwork item={item} /></div>
+        <AppliedStickerStrip item={item} />
+      </div>
       <div className="text-sm"><strong>{item.weapon} | {item.finish}</strong><p className="text-cs-muted">{getWearLabel(item.wear)} · Float {item.floatValue.toFixed(5)}{item.statTrak ? ' · StatTrak' : ''}{item.souvenir ? ' · Souvenir' : ''}</p><p className="text-cs-muted">Estimated value: {formatCurrency(value)}</p>{item.isLocked || item.isFavorited ? <p className="text-cs-amber">Protected skin</p> : null}{(item.instantSaleAvailableAt ?? 0) > now ? <p className="text-cs-amber">Resale hold active</p> : null}</div>
       <label className="text-sm">Asking price<input className="mt-1 w-full border border-cs-border bg-cs-panel p-2" min="0.01" onChange={(event) => { setPrices((old) => ({ ...old, [item.instanceId]: event.target.value })); setReviewing(false) }} step="0.01" type="number" value={price} /></label>
       <div className="text-xs"><p>Seller fee: {formatCurrency(Number.isFinite(fee) ? fee : 0)} ({(feeRate * 100).toFixed(1)}%)</p><p>Cash after fees: {formatCurrency(Number.isFinite(proceeds) ? proceeds : 0)}</p><button className="mt-2 underline" onClick={() => { setSelectedIds((ids) => ids.filter((id) => id !== item.instanceId)); setReviewing(false) }} type="button">Remove Skin</button></div>

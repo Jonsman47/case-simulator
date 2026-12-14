@@ -20,9 +20,9 @@ import { Tooltip } from '../components/Tooltip'
 import type { SkinInstance } from '../data/models'
 import {
   defaultInventoryViewUiState,
-  getDuplicateSkinIds,
   useInventoryFilters,
 } from '../hooks/useInventoryFilters'
+import { getSkinCounts } from '../utils/inventoryFilters'
 import { useGame } from '../hooks/useGame'
 import { selectDuplicates } from '../utils/inventoryBulk'
 import { formatCurrency } from '../utils/format'
@@ -34,12 +34,10 @@ const ItemDetailModal = lazy(() => (
   import('../components/ItemDetailModal').then((module) => ({ default: module.ItemDetailModal }))
 ))
 
-const CARD_ROW_HEIGHT_DESKTOP = 258
-const CARD_ROW_HEIGHT_MOBILE = 258
-const CARD_ROW_HEIGHT_LARGE_TEXT_DESKTOP = 310
-const CARD_ROW_HEIGHT_LARGE_TEXT_MOBILE = 310
-const CARD_ROW_HEIGHT_NARROW = 258
-const CARD_ROW_HEIGHT_LARGE_TEXT_NARROW = 310
+const CARD_ROW_HEIGHT_DESKTOP = 300
+const CARD_ROW_HEIGHT_MOBILE = 288
+const CARD_ROW_HEIGHT_LARGE_TEXT_DESKTOP = 342
+const CARD_ROW_HEIGHT_LARGE_TEXT_MOBILE = 334
 const MIN_GRID_HEIGHT = 320
 const MAX_GRID_HEIGHT = 700
 const GRID_SCROLLBAR_GUTTER = 16
@@ -76,9 +74,6 @@ function getColumnCount(width: number) {
 }
 
 function getCardRowHeight(width: number, largeText: boolean) {
-  if (width < 340) {
-    return largeText ? CARD_ROW_HEIGHT_LARGE_TEXT_NARROW : CARD_ROW_HEIGHT_NARROW
-  }
   if (largeText) {
     return width < 520 ? CARD_ROW_HEIGHT_LARGE_TEXT_MOBILE : CARD_ROW_HEIGHT_LARGE_TEXT_DESKTOP
   }
@@ -92,7 +87,7 @@ interface GridCellProps {
   recentItemIds: Set<string>
   bulkSelectMode: boolean
   columnCount: number
-  duplicateSkinIds: Set<string>
+  skinCounts: Map<string, number>
   items: SkinInstance[]
   onOpenItem: (item: SkinInstance) => void
   onToggleFavorite: (itemId: string) => void
@@ -107,7 +102,7 @@ function InventoryGridCell({
   bulkSelectMode,
   columnCount,
   columnIndex,
-  duplicateSkinIds,
+  skinCounts,
   items,
   onOpenItem,
   onToggleFavorite,
@@ -140,10 +135,11 @@ function InventoryGridCell({
         <InventoryItemCard
           bulkSelectMode={bulkSelectMode}
           index={itemIndex}
-          isDuplicateSkin={duplicateSkinIds.has(item.id)}
+          copies={skinCounts.get(item.id)}
           isSelected={selectedIds.has(item.instanceId)}
           isRecent={recentItemIds.has(item.instanceId)}
-          item={{...item,marketValue:getCurrentItemMarketValue(item,marketValues)}}
+          item={item}
+          estimatedValue={getCurrentItemMarketValue(item,marketValues)}
           onOpen={onOpenItem}
           onToggleFavorite={onToggleFavorite}
           onToggleLock={onToggleLock}
@@ -205,10 +201,10 @@ export function InventoryView() {
   const inventoryUiState = state.ui.inventory
   const filters = inventoryUiState.filters
   const sortCriterion = inventoryUiState.sortCriterion
-  const filteredItems = useInventoryFilters(state.inventory, filters, sortCriterion)
+  const filteredItems = useInventoryFilters(state.inventory, filters, sortCriterion, state.marketValues)
   const inventoryCapacity = getInventoryCapacity(state)
   const freeSlots = getInventoryFreeSlots(state)
-  const duplicateSkinIds = useMemo(() => getDuplicateSkinIds(state.inventory), [state.inventory])
+  const skinCounts = useMemo(() => getSkinCounts(state.inventory), [state.inventory])
   const duplicateQuickSelectIds = useMemo(
     () => selectDuplicates(state.inventory, state.marketValues, state.autoSellRules),
     [state.autoSellRules, state.inventory, state.marketValues],
@@ -239,13 +235,6 @@ export function InventoryView() {
 
     return state.inventory.find((item) => item.instanceId === activeItemId)
   }, [activeItemId, state.inventory])
-  const activeItemSaleValue = useMemo(() => {
-    if (!activeItem) {
-      return undefined
-    }
-
-    return getSelectedItemsValue([activeItem.instanceId])
-  }, [activeItem, getSelectedItemsValue])
   const columnCount = getColumnCount(gridWidth || 1280)
   const cardRowHeight = getCardRowHeight(gridWidth || 1280, state.settings.largeText)
   const rowCount = Math.ceil(filteredItems.length / columnCount)
@@ -282,7 +271,7 @@ export function InventoryView() {
     () => ({
       bulkSelectMode: selectionModeActive,
       columnCount,
-      duplicateSkinIds,
+      skinCounts,
       marketValues: state.marketValues,
       items: filteredItems,
       onOpenItem: (item) => setActiveItemId(item.instanceId),
@@ -295,7 +284,7 @@ export function InventoryView() {
     }),
     [
       columnCount,
-      duplicateSkinIds,
+      skinCounts,
       state.marketValues,
       filteredItems,
       handleToggleSelect,
@@ -348,7 +337,7 @@ export function InventoryView() {
       <div className="stock-heading flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-industrial pl-4">
           <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Inventory</h1>
-          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">Inspect a skin to see its collectible quality. The gem rates condition, rarity, edition, pattern and value out of 100. It never sets prices.</p>
+          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">Inspect a skin to see its collectible quality. The gem rates condition, rarity, edition, pattern, value and stickers out of 100. It never sets prices. Search for a sticker name to find matching crafts.</p>
           <p className="mt-2 flex flex-wrap gap-3 text-xs text-cs-muted"><GlossaryTerm term="discovery" /><GlossaryTerm term="marketValue" /><GlossaryTerm term="wear" /></p></details>
           <p className="mt-2 text-sm text-cs-muted">
             {filteredItems.length} of {state.inventory.length} items
@@ -395,7 +384,7 @@ export function InventoryView() {
             className="inline-flex min-h-11 items-center justify-center gap-2 border border-cs-border px-3 py-2 text-sm font-medium text-cs-muted transition-colors hover:text-cs-text disabled:cursor-not-allowed disabled:opacity-50"
             disabled={duplicateQuickSelectIds.length === 0}
             onClick={selectDuplicateItems}
-            title="Select duplicate copies while keeping the strongest version"
+            title="Keep the strongest version and protect locked, favorite and stickered copies"
             type="button"
           >
             <Copy size={16} />
@@ -485,7 +474,7 @@ export function InventoryView() {
           onToggleFavorite={toggleItemFavorite}
           onToggleLock={toggleItemLock}
           marketHistory={state.marketHistory}
-          saleValue={activeItemSaleValue}
+          marketValues={state.marketValues}
         />
       </Suspense>
     </section>

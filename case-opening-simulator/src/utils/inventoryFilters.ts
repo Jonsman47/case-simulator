@@ -1,4 +1,6 @@
 import { collectible } from './quality'
+import { stickerSearchText } from './stickerArt'
+import { getCurrentItemMarketValue } from './inventory'
 import { Rarity, WearCondition, type SkinInstance } from '../data/models'
 import { getPatternTierRank, isSpecialPattern } from './skinPatterns'
 
@@ -24,6 +26,7 @@ export interface InventoryFilters {
   favoritedOnly: boolean
   duplicatesOnly: boolean
   specialPatternsOnly: boolean
+  stickeredOnly?: boolean
 }
 
 export interface InventoryViewUiState {
@@ -39,6 +42,7 @@ export const defaultInventoryFilters: InventoryFilters = {
   favoritedOnly: false,
   duplicatesOnly: false,
   specialPatternsOnly: false,
+  stickeredOnly: false,
 }
 
 export const defaultInventoryViewUiState: InventoryViewUiState = {
@@ -75,13 +79,25 @@ function getItemName(item: SkinInstance) {
   return `${item.weapon} ${item.finish}`
 }
 
-function getSortComparator(criterion: SortCriterion) {
+function getSortComparator(criterion: SortCriterion, marketValues?: Record<string, number>) {
+  // A craft can move a skin well above its original drop value. Compute its
+  // current estimate (or quality) only once per item per sort.
+  const cached = new Map<SkinInstance, number>()
+  function rank(item: SkinInstance) {
+    const previous = cached.get(item)
+    if (previous !== undefined) return previous
+    const value = criterion === 'qualityDesc' ? collectible(item).score :
+      marketValues ? getCurrentItemMarketValue(item, marketValues) : item.marketValue
+    cached.set(item, value)
+    return value
+  }
   return (left: SkinInstance, right: SkinInstance) => {
     switch (criterion) {
+      case 'qualityDesc':
       case 'valueDesc':
-        return right.marketValue - left.marketValue
+        return rank(right) - rank(left)
       case 'valueAsc':
-        return left.marketValue - right.marketValue
+        return rank(left) - rank(right)
       case 'rarityDesc':
         return raritySortOrder[right.rarity] - raritySortOrder[left.rarity]
       case 'rarityAsc':
@@ -104,12 +120,11 @@ function getSortComparator(criterion: SortCriterion) {
         return compareText(getItemName(left), getItemName(right))
       case 'nameDesc':
         return compareText(getItemName(right), getItemName(left))
-      case 'qualityDesc': return collectible(right).score - collectible(left).score
       case 'patternDesc':
         return (
           getPatternTierRank(right.pattern) - getPatternTierRank(left.pattern) ||
           (right.pattern?.premiumMultiplier ?? 1) - (left.pattern?.premiumMultiplier ?? 1) ||
-          right.marketValue - left.marketValue
+          rank(right) - rank(left)
         )
       default:
         return 0
@@ -117,25 +132,26 @@ function getSortComparator(criterion: SortCriterion) {
   }
 }
 
-export function getDuplicateSkinIds(inventory: SkinInstance[]) {
-  const counts = inventory.reduce<Record<string, number>>((skinCounts, item) => {
-    skinCounts[item.id] = (skinCounts[item.id] ?? 0) + 1
-    return skinCounts
-  }, {})
+export function getSkinCounts(inventory: SkinInstance[]) {
+  const counts = new Map<string, number>()
+  for (const item of inventory) counts.set(item.id, (counts.get(item.id) ?? 0) + 1)
+  return counts
+}
 
+export function getDuplicateSkinIds(inventory: SkinInstance[]) {
   return new Set(
-    Object.entries(counts)
+    [...getSkinCounts(inventory)]
       .filter(([, count]) => count > 1)
       .map(([skinId]) => skinId),
   )
 }
 
-export function sortInventory(items: SkinInstance[], criterion: SortCriterion): SkinInstance[] {
+export function sortInventory(items: SkinInstance[], criterion: SortCriterion, marketValues?: Record<string, number>): SkinInstance[] {
   if (items.length <= 1) {
     return [...items]
   }
 
-  const compare = getSortComparator(criterion)
+  const compare = getSortComparator(criterion, marketValues)
 
   return items
     .map((item, index) => ({ item, index }))
@@ -162,7 +178,8 @@ export function filterInventory(inventory: SkinInstance[], filters: InventoryFil
         !finish.includes(search) &&
         !`${weapon} ${finish}`.includes(search) &&
         !patternName.includes(search) &&
-        !seed.includes(search)
+        !seed.includes(search) &&
+        !stickerSearchText(item).includes(search)
       ) {
         return false
       }
@@ -192,6 +209,10 @@ export function filterInventory(inventory: SkinInstance[], filters: InventoryFil
       return false
     }
 
+    if (filters.stickeredOnly && !item.appliedStickers?.length) {
+      return false
+    }
+
     return true
   })
 }
@@ -200,6 +221,7 @@ export function filterAndSortInventory(
   inventory: SkinInstance[],
   filters: InventoryFilters,
   sortCriterion: SortCriterion,
+  marketValues?: Record<string, number>,
 ) {
-  return sortInventory(filterInventory(inventory, filters), sortCriterion)
+  return sortInventory(filterInventory(inventory, filters), sortCriterion, marketValues)
 }

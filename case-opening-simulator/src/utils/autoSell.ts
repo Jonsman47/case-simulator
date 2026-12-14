@@ -10,7 +10,7 @@ import {
 import { raritySortOrder, wearSortOrder } from './inventoryFilters'
 import { roundCurrency } from './safeNumbers'
 import { isExceptionalPattern } from './skinPatterns'
-import { getInstantSaleRate } from '../marketplace/marketplace'
+import { getInstantProceeds } from '../marketplace/sellingFees'
 
 export interface AutoSellDecision {
   matchedRule?: AutoSellRule
@@ -42,6 +42,8 @@ function hasFactoryNewProtection(item: SkinInstance, rules: AutoSellRule[]) {
 }
 
 function isProtectedFromAutoSell(item: SkinInstance, rules: AutoSellRule[]) {
+  // A duplicate pass scans the whole inventory, including older custom copies.
+  if (item.appliedStickers?.length) return true
   if (rules.some(rule => rule.enabled && (rule.excludedIds?.includes(item.id) || rule.excludedIds?.includes(item.instanceId)))) return true
   if (rules.some(rule => rule.enabled && rule.type === AutoSellRuleType.Program) &&
     (isSpecialOrKnife(item) || item.statTrak || item.souvenir || item.wear === WearCondition.FactoryNew)) return true
@@ -233,6 +235,6 @@ export function simulateAutoSell(inventory: SkinInstance[], rules: AutoSellRule[
 
   return {
     items,
-    totalValue: roundCurrency(items.reduce((total, item) => total + item.marketValue * getInstantSaleRate(item), 0)),
+    totalValue: roundCurrency(items.reduce((total, item) => total + getInstantProceeds(item.marketValue), 0)),
   }
 }

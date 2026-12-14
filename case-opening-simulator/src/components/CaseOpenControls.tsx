@@ -54,8 +54,7 @@ export const CaseOpenControls = memo(function CaseOpenControls({
     affordableCount -= 1
   }
   const canAffordAny = affordableCount > 0
-  // Batch buttons expand with upgrades/skills while staying hidden for new players,
-  // so Open 100 only appears after progression has explicitly earned it.
+  // Keep every unlocked five-case step through the Career cap.
   const normalizedMaxQuantity = Math.max(batchStep, Math.min(maximumDisplayedBatch, Math.floor(maxQuantity)))
   const batchQuantities = Array.from(
     { length: Math.floor(normalizedMaxQuantity / batchStep) },
@@ -63,7 +62,9 @@ export const CaseOpenControls = memo(function CaseOpenControls({
   )
   // Small batches are always available so the adaptive 2/3/5 presentation can
   // be used directly; progression continues to control the 10+ batch ceiling.
-  const openQuantities = [...new Set([1, 2, 3, 5, ...batchQuantities, normalizedMaxQuantity])].sort((a, b) => a - b)
+  const openQuantities = [...new Set([1, 2, 3, 5, 15, 25, ...batchQuantities, normalizedMaxQuantity])]
+    .filter((quantity) => quantity <= normalizedMaxQuantity)
+    .sort((a, b) => a - b)
   const effectiveLastQuantity = openQuantities.includes(lastQuantity) ? lastQuantity : 1
   const selectedQuote = getOpeningCreditQuote(caseDef.cost, openingCredits, effectiveLastQuantity)
 

@@ -14,6 +14,7 @@ import {
 import { CASE_OPENING_SOUND_SRC } from '../utils/soundManifest'
 import { AssetImage } from './AssetImage'
 import { PatternBadge } from './PatternInfo'
+import './caseOpening.css'
 
 export interface CaseOpeningAnimationProps {
   caseImage?: string
@@ -61,40 +62,14 @@ const quickRevealDurationMs = 420
 const audioRollStartMs = 1250
 const audioRevealAtMs = 8000
 const normalRollDurationMs = audioRevealAtMs - audioRollStartMs
-const maxAnimatedBatchItems = 20
+const maxAnimatedBatchItems = 30
 const placeholderCaseImage = '/assets/placeholder.png'
 const rareSpecialSuspenseImage = '/assets/GOLDGOLDGOLD.png'
 const preRevealAccentColor = 'rgb(var(--rarity-special))'
 
 function getReelLayout(batchSize: number): ReelLayout {
-  if (batchSize > 25) {
-    // High-volume opens use tiny cards, but every lane still needs a real tail after
-    // the target card. Without the extra cards, the ticker can reveal the dark stage
-    // before the final item lands under the center marker.
-    return {
-      afterCount: 6,
-      cardWidthRem: 3.3,
-      fillerCount: 17,
-      slotPitchRem: 3.8,
-      startIndex: 2,
-      targetIndex: 10,
-    }
-  }
-
-  if (batchSize > 10) {
-    // Multi-open reels still need enough offscreen cards to keep every lane filled
-    // during deceleration; this keeps the CS-style ticker continuous instead of
-    // ending on a blank panel.
-    return {
-      afterCount: 7,
-      cardWidthRem: 5.25,
-      fillerCount: 20,
-      slotPitchRem: 5.75,
-      startIndex: 3,
-      targetIndex: 12,
-    }
-  }
-
+  // Every supported batch gets the same full-length ticker and seven trailing
+  // cards, so the end of the lane never shows under the marker.
   if (batchSize > 6) {
     return { afterCount: 7, cardWidthRem: 7.25, fillerCount: 20, slotPitchRem: 7.75, startIndex: 3, targetIndex: 12 }
   }
@@ -282,17 +257,11 @@ function getTransitionDuration(phase: ReelPhase, rollDurationMs: number, quickDu
 }
 
 function getGridStyle(batchSize: number) {
-  if (batchSize > 25) {
-    return {
-      gridTemplateColumns: 'repeat(auto-fit, minmax(3.85rem, 1fr))',
-    }
-  }
-
-  const columns = batchSize <= 2 ? 2 : batchSize === 3 ? 3 : batchSize <= 4 ? 2 : batchSize <= 6 ? 3 : batchSize <= 8 ? 4 : 5
-
+  const columns = batchSize === 2 || batchSize === 4 ? 2 : batchSize <= 6 ? 3 : batchSize <= 8 ? 4 : batchSize <= 25 ? 5 : 6
   return {
     '--opening-columns': columns,
-    '--opening-columns-sm': Math.min(2, columns),
+    '--opening-columns-sm': batchSize <= 6 ? 2 : batchSize <= 10 ? 3 : batchSize === 20 ? 4 : 5,
+    '--opening-columns-xs': batchSize <= 10 ? 2 : 3,
   } as CSSProperties
 }
 
@@ -384,7 +353,7 @@ export function CaseOpeningAnimation({
             closedRef.current = true
             onComplete(primaryItem)
           }
-        }, batchSize > 1 && isPremiumBatch ? Math.max(holdMs, 1_800) : holdMs)
+        }, batchSize > 1 && isPremiumBatch ? Math.max(holdMs, 1_800) : batchSize > 10 ? Math.max(holdMs, 1_200) : holdMs)
       }
     },
     [batchSize, isPremiumBatch, keepsResultsOpen, onComplete, primaryItem, revealTier, setPhase, soundEnabled],
@@ -485,29 +454,29 @@ export function CaseOpeningAnimation({
   useDialogFocus({ containerRef: modalRef, initialFocusRef: skipButtonRef, onEscape: skipAnimation })
 
   return (
-    <div className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-black/80 p-0 backdrop-blur-sm sm:p-4">
+    <div className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-cs-bg p-0 sm:p-4">
       <section
         aria-label="Case opening animation"
         aria-modal="true"
         className={[
           'relative w-full border border-cs-border bg-cs-surface p-3 text-cs-text shadow-glow sm:p-5',
           batchSize === 1 ? 'min-h-dvh sm:min-h-0 sm:max-w-5xl' : '',
-          batchSize > 1 && batchSize <= 10 ? 'flex h-dvh max-h-dvh max-w-none flex-col overflow-hidden sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:max-w-[120rem]' : '',
-          batchSize > 10 ? 'min-h-dvh max-w-7xl sm:min-h-0' : '',
+          batchSize > 1 ? 'opening-batch flex h-dvh max-h-dvh max-w-none flex-col overflow-hidden sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:max-w-[120rem]' : '',
+          batchSize > 6 ? 'opening-dashboard' : '',
         ].join(' ')}
-        data-batch-layout={batchSize === 1 ? 'single' : batchSize <= 3 ? 'showcase' : batchSize <= 6 ? 'grid' : batchSize <= 10 ? 'dashboard' : 'high-volume'}
+        data-batch-layout={batchSize === 1 ? 'single' : batchSize <= 3 ? 'showcase' : batchSize <= 6 ? 'grid' : 'dashboard'}
         ref={modalRef}
         role="dialog"
         tabIndex={-1}
       >
-        <div className="sticky top-0 z-50 -mx-3 -mt-3 flex items-start justify-between gap-4 border-b border-cs-border bg-cs-surface/95 px-3 py-3 backdrop-blur-sm sm:-mx-5 sm:-mt-5 sm:px-5 sm:py-4">
+        <div className="opening-heading sticky top-0 z-50 -mx-3 -mt-3 flex items-start justify-between gap-4 border-b border-cs-border bg-cs-surface/95 px-3 py-3 backdrop-blur-sm sm:-mx-5 sm:-mt-5 sm:px-5 sm:py-4">
           <div className="min-w-0">
             <p className="font-mono text-xs uppercase text-rarity-special">{caseName}</p>
             <h2 className="mt-1 text-xl font-semibold text-cs-text sm:text-3xl">
               Opening {batchSize.toLocaleString()}
             </h2>
             <p className="mt-2 font-mono text-xs uppercase text-cs-muted">
-              {phase === 'ready' ? 'Unlocking' : phase === 'revealed' ? 'Revealed' : 'Rolling'} / {formatCurrency(totalValue)}
+              {phase === 'ready' ? 'Unlocking' : phase === 'revealed' ? 'Revealed' : 'Rolling'}
             </p>
           </div>
           <button
@@ -518,11 +487,11 @@ export function CaseOpeningAnimation({
             type="button"
           >
             {phase === 'revealed' ? <X size={16} /> : <FastForward size={16} />}
-            {phase === 'revealed' ? 'Close' : 'Skip Animation'}
+            {phase === 'revealed' ? 'Close' : <span>Skip<span className="hidden sm:inline"> Animation</span></span>}
           </button>
         </div>
 
-        <div className={batchSize > 1 && batchSize <= 10 ? 'mt-3 min-h-0 flex-1' : 'mt-5'} data-phase={phase} data-testid="case-opening-reel">
+        <div className={batchSize > 1 ? 'mt-3 min-h-0 flex-1' : 'mt-5'} data-phase={phase} data-testid="case-opening-reel">
           {phase === 'ready' ? (
             <CasePreRollGrid
               batchSize={batchSize}
@@ -553,14 +522,38 @@ export function CaseOpeningAnimation({
             phase === 'revealed' && revealTier === 'covert' ? 'rare-reveal border-rarity-covert shadow-[0_0_36px_rgb(var(--rarity-covert)_/_0.35)]' : '',
             phase === 'revealed' && revealTier === 'classified' ? 'rare-reveal border-rarity-classified shadow-[0_0_28px_rgb(var(--rarity-classified)_/_0.3)]' : '',
             revealTier === 'standard' || phase !== 'revealed' ? 'border-cs-border' : '',
-            batchSize > 1 && batchSize <= 10 ? 'mt-3 shrink-0 p-3' : 'mt-5 p-4',
+            batchSize > 1 ? 'mt-3 shrink-0 p-3' : 'mt-5 p-4',
             phase === 'revealed' || phase === 'quickReveal' ? 'opacity-100' : 'opacity-70',
           ].join(' ')}
           data-testid="opening-result"
           data-onboarding-target={phase === 'revealed' ? 'opening-result' : undefined}
           data-reveal-complete={phase === 'revealed' ? primaryItem.instanceId : undefined}
         >
-          {phase === 'revealed' ? (
+          {batchSize > 6 ? (
+            <div className="opening-cue">
+              {phase === 'revealed' ? (
+                <>
+                  <AssetImage alt="" className="h-10 w-12 object-contain" src={primaryItem.image} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-mono text-[10px] uppercase" style={{ color: getSkinRarityColor(primaryItem) }}>Top drop</p>
+                    <h3 className="truncate font-semibold">{primaryItem.weapon} | {primaryItem.finish}</h3>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-mono text-[10px] uppercase text-cs-muted">Total value</p>
+                    <strong className="font-mono text-cs-green">{formatCurrency(totalValue)}</strong>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <PackageOpen aria-hidden="true" size={20} className="shrink-0 text-rarity-special" />
+                  <p className="shrink-0 text-xs text-cs-muted">{phase === 'ready' ? 'Unlocking case seals' : `Rolling ${batchSize} cases`}</p>
+                  <div className="opening-progress" aria-hidden="true">
+                    <span style={{ animationDuration: `${startSkipped ? quickDurationMs : revealAtMs}ms` }} />
+                  </div>
+                </>
+              )}
+            </div>
+          ) : phase === 'revealed' ? (
             <div className={isPremiumBatch && batchSize === 1 ? 'grid gap-4 py-4 text-center' : 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'}>
               <div className={isPremiumBatch && batchSize === 1 ? 'grid min-w-0 place-items-center gap-3' : 'flex min-w-0 items-center gap-3'}>
                 <AssetImage
@@ -656,26 +649,19 @@ function CasePreRollGrid({
   }
 
   return (
-    <div className="relative">
+    <div className="relative h-full">
       <div
-        className={[
-          'grid gap-2 overflow-y-auto border border-cs-border bg-cs-bg p-3',
-          batchSize > 25 ? 'max-h-[68vh]' : batchSize <= 10 ? 'opening-adaptive-grid h-full' : 'max-h-[62vh]',
-        ].join(' ')}
+        className="opening-adaptive-grid grid h-full gap-2 overflow-y-auto border border-cs-border bg-cs-bg p-3"
         style={getGridStyle(batchSize)}
       >
         {items.map((item, index) => (
           <div
-            className={[
-              'case-preroll-cell relative grid grid-rows-[auto_1fr] overflow-hidden border-2 bg-cs-panel',
-              batchSize > 25 ? 'aspect-square p-1' : batchSize <= 10 ? 'min-h-32 p-3 sm:min-h-0' : 'min-h-28 p-3',
-              'border-rarity-special',
-            ].join(' ')}
+            className="case-preroll-cell relative grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-2 border-rarity-special bg-cs-panel p-3"
             data-testid="case-pre-roll-cell"
             key={item.instanceId}
             style={{ '--case-accent': preRevealAccentColor, animationDelay: `${(index % 16) * 34}ms` } as CSSProperties}
           >
-            <div className="relative z-10 flex w-full items-center justify-between border-b border-rarity-special/40 bg-cs-bg/75 px-2 py-1 font-mono text-[10px] uppercase text-rarity-special">
+            <div className="opening-caption relative z-10 flex w-full items-center justify-between border-b border-rarity-special/40 bg-cs-bg/75 px-2 py-1 font-mono text-[10px] uppercase text-rarity-special">
               <span>{formatOpeningLabel(index)}</span><span>Priming</span>
             </div>
             <AssetImage
@@ -687,7 +673,7 @@ function CasePreRollGrid({
             />
             <div className="case-preroll-wash absolute inset-0" />
             <div className="absolute inset-x-2 top-2 h-px bg-rarity-special/70 animate-pulse" />
-            <div className="relative z-[1] grid min-h-0 place-items-center"><AssetImage alt="" className={['case-preroll-case object-contain', batchSize > 25 ? 'h-8 w-8' : batchSize <= 3 ? 'h-28 w-28' : batchSize <= 10 ? 'h-20 w-20' : 'h-14 w-14'].join(' ')} draggable={false} src={caseImage} /></div>
+            <div className="relative z-[1] grid min-h-0 place-items-center"><AssetImage alt="" className="case-preroll-case object-contain" draggable={false} src={caseImage} /></div>
           </div>
         ))}
       </div>
@@ -773,51 +759,48 @@ function ReelGrid({
   }
 
   return (
-    <div className="relative">
+    <div className="relative h-full">
       <div
-        className={[
-          'grid gap-2 overflow-y-auto border border-cs-border bg-cs-bg p-3',
-          batchSize > 25 ? 'max-h-[68vh]' : batchSize <= 10 ? 'opening-adaptive-grid h-full' : 'max-h-[62vh]',
-        ].join(' ')}
+        className="opening-adaptive-grid grid h-full gap-2 overflow-y-auto border border-cs-border bg-cs-bg p-3"
         style={getGridStyle(batchSize)}
       >
         {reels.map((reel, index) => (
           <article
-            className={[
-              'case-opening-cell relative grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-2 bg-cs-panel shadow-[0_8px_24px_rgb(0_0_0_/_0.32)]',
-              batchSize > 25 ? 'aspect-square' : batchSize <= 10 ? 'min-h-36 sm:min-h-0' : 'h-28',
-              'border-cs-border',
-            ].join(' ')}
+            className="case-opening-cell relative grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-2 border-cs-border bg-cs-panel shadow-[0_8px_24px_rgb(0_0_0_/_0.32)]"
             key={reel.item.instanceId}
           >
-            <div className="z-20 flex items-center justify-between border-b border-cs-border bg-cs-bg/95 px-2 py-1 font-mono text-[10px] uppercase text-cs-muted"><span className="text-rarity-special">{formatOpeningLabel(index)}</span><span>Rolling</span></div>
+            <div className="opening-caption z-20 flex items-center justify-between border-b border-cs-border bg-cs-bg/95 px-2 py-1 font-mono text-[10px] uppercase text-cs-muted"><span className="text-rarity-special">{formatOpeningLabel(index)}</span><span>Rolling</span></div>
             <div className="relative isolate min-h-0 overflow-hidden">
               <WinningMarker />
               <div
-              className="roulette-track flex h-full items-stretch gap-2 will-change-transform"
-              data-after-target-count={layout.afterCount}
-              data-reel-length={reel.reelItems.length}
-              data-start-offset-rem={layout.startIndex * layout.slotPitchRem}
-              data-target-offset-rem={layout.targetIndex * layout.slotPitchRem}
-              data-testid="roulette-track"
-              style={{
-                minWidth: 'max-content',
-                paddingLeft: `calc(50% - ${layout.cardWidthRem / 2}rem)`,
-                transform: trackTransform,
-                transitionDuration,
-                transitionProperty: 'transform',
-                transitionTimingFunction,
-                width: 'max-content',
-              }}
-            >
-              {reel.reelItems.map((item) => (
-                <ReelCard
-                  item={item}
-                  key={item.key}
-                  layout={layout}
-                  variant={batchSize > 25 ? 'mega' : batchSize <= 10 ? 'large' : 'compact'}
-                />
-              ))}
+                className="roulette-track flex h-full items-stretch gap-2 will-change-transform"
+                data-after-target-count={layout.afterCount}
+                data-reel-length={reel.reelItems.length}
+                data-start-offset-rem={layout.startIndex * layout.slotPitchRem}
+                data-target-offset-rem={layout.targetIndex * layout.slotPitchRem}
+                data-testid="roulette-track"
+                style={{
+                  minWidth: 'max-content',
+                  position: 'relative',
+                  left: '50%',
+                  marginLeft: `-${layout.cardWidthRem / 2}rem`,
+                  transform: trackTransform,
+                  transitionDuration,
+                  transitionProperty: 'transform',
+                  transitionTimingFunction: batchSize > 6
+                    ? `cubic-bezier(0.08, ${.5 + (index % 5) * .045}, ${.18 + (index % 3) * .045}, 1)`
+                    : transitionTimingFunction,
+                  width: 'max-content',
+                }}
+              >
+                {reel.reelItems.map((item) => (
+                  <ReelCard
+                    item={item}
+                    key={item.key}
+                    layout={layout}
+                    variant="batch"
+                  />
+                ))}
               </div>
             </div>
           </article>
@@ -850,44 +833,36 @@ function RevealGrid({
   }
 
   return (
-    <div className="relative">
+    <div className="relative h-full">
       <div
-        className={[
-          'grid gap-2 overflow-y-auto border border-cs-border bg-cs-bg p-3',
-          totalCount > 25 ? 'max-h-[68vh]' : totalCount <= 10 ? 'opening-adaptive-grid h-full' : 'max-h-[62vh]',
-        ].join(' ')}
+        className="opening-adaptive-grid grid h-full gap-2 overflow-y-auto border border-cs-border bg-cs-bg p-3"
         style={getGridStyle(totalCount)}
       >
         {items.map((item, index) => {
           return (
             <article
-              className={[
-                'case-opening-cell grid overflow-hidden border-2 bg-cs-panel cascade-reveal shadow-[0_8px_24px_rgb(0_0_0_/_0.32)]',
-                totalCount > 25 ? 'aspect-square place-items-center p-1' : totalCount <= 10 ? 'min-h-36 grid-rows-[auto_1fr_auto] p-3 sm:min-h-0' : 'min-h-28 grid-rows-[auto_1fr_auto] p-2',
-              ].join(' ')}
+              className="case-opening-cell opening-award cascade-reveal grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-2 bg-cs-panel p-3 shadow-[0_8px_24px_rgb(0_0_0_/_0.32)]"
               data-testid="case-reveal-cell"
               key={item.instanceId}
-              style={{ animationDelay: `${Math.min(index, 40) * 18}ms`, borderColor: getSkinRarityColor(item) }}
+              style={{ animationDelay: `${Math.min(index, 30) * 14}ms`, borderColor: getSkinRarityColor(item), '--lane-color': getSkinRarityColor(item) } as CSSProperties}
             >
-              {totalCount <= 25 ? <div className="mb-1 flex items-center justify-between border-b border-cs-border pb-1 font-mono text-[10px] uppercase"><span className="text-rarity-special">{formatOpeningLabel(index)}</span><span className="text-cs-green">Stopped</span></div> : null}
+              <div className="opening-caption mb-1 flex items-center justify-between border-b border-cs-border pb-1 font-mono text-[10px] uppercase"><span className="text-rarity-special">{formatOpeningLabel(index)}</span><span className="text-cs-green">Stopped</span></div>
               <AssetImage
                 alt=""
-                className={totalCount > 25 ? 'h-8 w-8 object-contain' : totalCount <= 3 ? 'mx-auto h-32 w-32 object-contain' : totalCount <= 10 ? 'mx-auto h-20 w-20 object-contain' : 'mx-auto h-12 w-12 object-contain'}
+                className="mx-auto h-full min-h-0 w-full object-contain"
                 draggable={false}
                 src={item.image}
               />
-              {totalCount <= 25 ? (
-                <div className="min-w-0">
+              <div className="opening-award-info min-w-0">
                   <p className="truncate text-xs font-semibold text-cs-text">
                     {item.weapon} | {item.finish}
                   </p>
                   <p className="mt-1 font-mono text-[10px] uppercase text-cs-green">
                     {formatCurrency(item.marketValue)}
                   </p>
-                  <div className="mt-1"><PatternBadge compact item={item} /></div>
-                  {newDiscoveryItemIds.includes(item.instanceId) ? <span className="mt-1 inline-flex items-center gap-1 font-mono text-[9px] uppercase text-cs-green"><BookOpenCheck size={10} /> New discovery</span> : null}
-                </div>
-              ) : null}
+                  <div className="opening-award-extra mt-1"><PatternBadge compact item={item} /></div>
+                  {newDiscoveryItemIds.includes(item.instanceId) ? <span className="opening-award-extra mt-1 inline-flex items-center gap-1 font-mono text-[9px] uppercase text-cs-green"><BookOpenCheck size={10} /> New discovery</span> : null}
+              </div>
             </article>
           )
         })}
@@ -962,7 +937,7 @@ const ReelCard = memo(function ReelCard({
 }: {
   item: ReelItem
   layout: ReelLayout
-  variant: 'compact' | 'large' | 'mega' | 'single'
+  variant: 'batch' | 'single'
 }) {
   const isGoldSuspense = item.isSuspensePlaceholder
   const rarityColor = isGoldSuspense ? 'rgb(var(--rarity-covert))' : getSkinRarityColor(item.skin)
@@ -971,46 +946,30 @@ const ReelCard = memo(function ReelCard({
     <article
       className={[
         'grid shrink-0 border bg-cs-panel p-2',
-        variant === 'single' ? 'h-36 grid-rows-[1fr_auto]' : '',
-        variant === 'compact' ? 'h-full grid-rows-[1fr_auto]' : '',
-        variant === 'large' ? 'h-full grid-rows-[1fr_auto]' : '',
-        variant === 'mega' ? 'h-full place-items-center' : '',
+        variant === 'single' ? 'h-36 grid-rows-[1fr_auto]' : 'opening-ticket h-full grid-rows-[minmax(0,1fr)_auto]',
         isGoldSuspense ? 'border-rarity-covert bg-cs-bg' : '',
       ].join(' ')}
       data-testid={item.isFinal ? 'case-opening-target' : undefined}
-      style={{ borderColor: rarityColor, width: `${layout.cardWidthRem}rem` }}
+      style={{ borderColor: rarityColor, width: `${layout.cardWidthRem}rem`, '--lane-color': rarityColor } as CSSProperties}
     >
-      <div className="grid place-items-center">
-        {isGoldSuspense ? (
-          <AssetImage
-            alt=""
-            className={[
-              'object-contain drop-shadow-2xl',
-              variant === 'mega' ? 'h-8 w-8' : variant === 'large' ? 'h-28 w-28' : 'h-20 w-20',
-            ].join(' ')}
-            draggable={false}
-            data-testid="gold-suspense-placeholder"
-            src={item.skin.image}
-          />
-        ) : (
-          <AssetImage
-            alt=""
-            className={variant === 'mega' ? 'h-7 w-7 object-contain' : variant === 'large' ? 'h-24 w-24 object-contain' : 'h-16 w-16 object-contain'}
-            draggable={false}
-            src={item.skin.image}
-          />
-        )}
+      <div className="grid min-h-0 min-w-0 place-items-center">
+        <AssetImage
+          alt=""
+          className={variant === 'batch' ? 'h-full min-h-0 w-full object-contain' : isGoldSuspense ? 'h-20 w-20 object-contain drop-shadow-2xl' : 'h-16 w-16 object-contain'}
+          draggable={false}
+          loading="eager"
+          data-testid={isGoldSuspense ? 'gold-suspense-placeholder' : undefined}
+          src={item.skin.image}
+        />
       </div>
-      {variant !== 'mega' ? (
-        <div className="min-w-0">
+      <div className="opening-ticket-info min-w-0">
           <p className="truncate text-xs font-semibold text-cs-text">
             {item.skin.weapon} | {item.skin.finish}
           </p>
           <p className="mt-1 truncate font-mono text-[10px] uppercase" style={{ color: rarityColor }}>
             {getSkinRarityLabel(item.skin)}
           </p>
-        </div>
-      ) : null}
+      </div>
     </article>
   )
 })

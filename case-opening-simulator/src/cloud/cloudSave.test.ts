@@ -192,6 +192,7 @@ describe('cloud save backend', () => {
     const owner = await backend.signUp('private@example.com', 'secret-pass', 'PrivateAce')
     const item = makeItem({
       instanceId: 'trophy-pattern',
+      appliedStickers: [{ stickerId: 'sticker-34', side: 'back', rotation: -12, x: .6, y: .44 }],
       paintSeed: 661,
       pattern: {
         family: 'case_hardened',
@@ -220,6 +221,9 @@ describe('cloud save backend', () => {
     const published = await backend.getPublicProfile(owner.user.id)
 
     expect(published).toMatchObject({ username: 'PublicAce', trophyItems: [{ instanceId: 'trophy-pattern', paintSeed: 661 }] })
+    expect(published?.trophyItems[0].appliedStickers).toEqual(item.appliedStickers)
+    expect(createPublicPlayerSummary(state, { ...profile, isTrophyShowcasePublic: false }).trophyItems).toEqual([])
+    expect(published).not.toHaveProperty('stickerBook')
     expect(JSON.stringify(published)).not.toContain('private@example.com')
   })
 

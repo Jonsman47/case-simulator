@@ -24,6 +24,18 @@ function makeItem(overrides: Partial<SkinInstance> = {}): SkinInstance {
 }
 
 describe('shouldAutoSell', () => {
+  it('keeps player crafts during an automatic duplicate scan', () => {
+    const craft = makeItem({
+      instanceId: 'stickered',
+      marketValue: .05,
+      appliedStickers: [{ stickerId: 'sticker-34', side: 'front', x: .6, y: .25, rotation: 0 }],
+    })
+    const inventory = [makeItem(), craft]
+    const rules = [{ enabled: true, id: 'keep-one', type: AutoSellRuleType.SellDuplicatesKeepOne }]
+    expect(shouldAutoSell(craft, rules, inventory)).toBe(false)
+    expect(getKeepBestDuplicateSaleCandidates(inventory, rules)).toEqual([])
+  })
+
   it('never auto-sells exceptional paint patterns', () => {
     const item = makeItem({
       marketValue: 10_000,

@@ -18,10 +18,10 @@ export function ToastNotifications() {
   )
 
   useEffect(() => {
-    const update = () => setDialogOpen(Boolean(document.querySelector('[role="dialog"]')))
+    const update = () => setDialogOpen(Boolean(document.querySelector('[role="dialog"], dialog[open]')))
     update()
     const observer = new MutationObserver(update)
-    observer.observe(document.body, { childList: true, subtree: true })
+    observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ['open'] })
     return () => observer.disconnect()
   }, [])
 

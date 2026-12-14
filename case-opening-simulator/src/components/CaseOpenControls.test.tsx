@@ -37,12 +37,14 @@ describe('CaseOpenControls', () => {
     expect(onOpen).toHaveBeenCalledWith(10, { skipAnimations: false })
   })
 
-  it('shows upgraded Open 20 and Open 30 actions when max quantity increases', () => {
+  it('keeps all earned five-case steps when max quantity increases', () => {
     const onOpen = vi.fn()
 
     render(<CaseOpenControls canOpen caseDef={caseDef} maxQuantity={30} money={500} onOpen={onOpen} />)
 
+    expect(screen.getByRole('button', { name: /^open 15$/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^open 20$/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^open 25$/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^open 30$/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /open 100/i })).not.toBeInTheDocument()
 

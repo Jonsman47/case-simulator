@@ -719,7 +719,7 @@ function getTradingEvents(before: GameState, after: GameState): PendingCareerEve
   return getNewMarketplaceSales(before, after).flatMap((transaction: MarketplaceTransaction) => {
     const basis = before.economyLedger.itemCostBasis[transaction.item.instanceId]
     if (basis === undefined || transaction.counterparty === 'Player') return []
-    const profit = transaction.price - basis
+    const profit = (transaction.netProceeds ?? transaction.price) - basis
     const profitable = profit > 0
     const baseXp = profitable
       ? Math.min(300, Math.round(20 + 12 * Math.log(1 + profit)))

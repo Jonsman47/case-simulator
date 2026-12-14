@@ -225,7 +225,17 @@ export interface SkinPattern {
   description?: string
 }
 
+export interface AppliedSticker {
+  stickerId: string
+  /** Surface position in the tight artwork bounds. Back uses the same physical axes. */
+  x: number
+  y: number
+  rotation: number
+  side: 'front' | 'back'
+}
+
 export interface SkinInstance extends SkinBase {
+  appliedStickers?: AppliedSticker[]
   instanceId: string
   wear: WearCondition
   floatValue: number
@@ -382,6 +392,7 @@ export interface MarketplaceTransaction {
   type: MarketplaceTransactionType
   item: SkinInstance
   price: number
+  netProceeds?: number
   fairMarketValue: number
   counterparty?: string
   source?: 'auto-sell'
@@ -555,6 +566,7 @@ export interface AutomationState {
 }
 
 export interface PlayerState {
+  stickerBook?: import('../stickers/state').StickerBook
   money: number
   inventory: SkinInstance[]
   inventoryValue: number

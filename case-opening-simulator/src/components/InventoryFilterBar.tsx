@@ -61,6 +61,7 @@ function hasActiveFilters(filters: InventoryFilters, sortCriterion: SortCriterio
     filters.favoritedOnly ||
     filters.duplicatesOnly ||
     filters.specialPatternsOnly ||
+    filters.stickeredOnly ||
     sortCriterion !== defaultInventoryViewUiState.sortCriterion
   )
 }
@@ -269,6 +270,11 @@ export function InventoryFilterBar({
           checked={filters.duplicatesOnly}
           label="Duplicates"
           onChange={(duplicatesOnly) => onFiltersChange({ duplicatesOnly })}
+        />
+        <ToggleButton
+          checked={Boolean(filters.stickeredOnly)}
+          label="Stickered"
+          onChange={(stickeredOnly) => onFiltersChange({ stickeredOnly })}
         />
         <button
           aria-pressed={filters.specialPatternsOnly}

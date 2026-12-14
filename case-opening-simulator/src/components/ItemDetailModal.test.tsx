@@ -82,7 +82,6 @@ function ItemDetailModalHarness({
           ),
         )
       }}
-      saleValue={item?.marketValue}
     />
   )
 }
@@ -96,7 +95,8 @@ describe('ItemDetailModal', () => {
     expect(confirmation).toBeInTheDocument()
     expect(confirmation).toHaveTextContent('AK-47 | Redline')
     expect(confirmation).toHaveTextContent('Field-Tested')
-    expect(confirmation).toHaveTextContent('$75.00')
+    expect(confirmation).toHaveTextContent('$63.75')
+    expect(confirmation).toHaveTextContent('15% ($11.25)')
     expect(screen.getByRole('button', { name: 'Confirm Sale' })).toBeInTheDocument()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog', { name: 'Confirm sale' })).not.toBeInTheDocument()
@@ -179,6 +179,8 @@ describe('ItemDetailModal', () => {
       ],
     })
 
-    expect(image).toHaveStyle({ transform: 'scale(1.6)' })
+    const artwork = screen.getByTestId('inspection-artwork')
+    expect(artwork).toContainElement(image)
+    expect(artwork).toHaveStyle({ transform: 'scale(1.6)' })
   }, 15_000)
 })

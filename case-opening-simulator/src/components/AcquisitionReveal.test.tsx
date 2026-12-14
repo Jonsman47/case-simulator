@@ -5,6 +5,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Rarity, WearCondition } from '../data/models'
 import { AcquisitionReveal } from './AcquisitionReveal'
+import { craftPremium } from '../stickers/economy'
+import { formatCurrency } from '../utils/format'
 
 const acquisition = {
   id: 'trade-reveal-1',
@@ -20,6 +22,19 @@ const acquisition = {
 
 describe('AcquisitionReveal', () => {
   afterEach(cleanup)
+  it('shows acquired stickers and separates their contribution from the pattern premium', () => {
+    const item = {
+      ...acquisition.item,
+      appliedStickers: [{ stickerId: 'sticker-60', side: 'front' as const, x: .5, y: .35, rotation: 5 }],
+      pattern: { name: 'Rare pattern', family: 'patterned' as const, tier: 'rare' as const, referenceConfidence: 'estimated' as const, premiumMultiplier: 2 },
+    }
+    render(<AcquisitionReveal acquisition={{ ...acquisition, source: 'market-buy', item }} onClaim={() => undefined} />)
+    expect(screen.getByAltText(/iBUYPOWER/)).toBeInTheDocument()
+    expect(screen.getByText('+$42.50 (2.00x)')).toBeInTheDocument()
+    expect(screen.getByText('+' + formatCurrency(craftPremium(item)))).toBeInTheDocument()
+    expect(screen.getAllByText(formatCurrency(item.marketValue + craftPremium(item)))).toHaveLength(2)
+  })
+
   it('uses a skippable saved-result sequence for Trade-Ups', () => {
     const claim = vi.fn()
     render(<AcquisitionReveal acquisition={acquisition} onClaim={claim} tradeUpResult={{ inputValue: 100, outputValue: 85, profit: -15 }} />)

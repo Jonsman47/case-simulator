@@ -2,7 +2,7 @@ import { Box, Crown, Crosshair, Gem, PackageOpen, Shield, Sparkles, Trophy, User
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { createPublicPlayerSummary, type CloudProfile, type PublicPlayerSummary } from '../cloud/cloudSave'
-import { AssetImage } from '../components/AssetImage'
+import { AppliedStickerStrip, SkinArtwork } from '../components/SkinArtwork'
 import { PatternBadge } from '../components/PatternInfo'
 import { useGame } from '../hooks/useGame'
 import { formatCurrency } from '../utils/format'
@@ -133,16 +133,17 @@ export function PlayerProfileView() {
             <p className="font-mono text-xs uppercase text-rarity-special">Social trophy showcase</p>
             <h2 className="mt-1 text-2xl font-semibold text-cs-text">Displayed skins</h2>
           </div>
-          <p className="text-xs text-cs-muted">Only selected trophies are shared; the complete inventory stays private.</p>
+          <p className="text-xs text-cs-muted">Only selected trophies and their applied stickers are shared. Your inventory stays private.</p>
         </div>
 
         {profile.trophyItems.length > 0 ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {profile.trophyItems.map((item) => (
               <article className="min-w-0 border border-cs-border bg-cs-panel p-4" key={item.instanceId}>
-                <div className="aspect-[16/9] overflow-hidden bg-cs-panelMuted/30">
-                  <AssetImage alt={`${item.weapon} | ${item.finish}`} className="h-full w-full object-contain p-3" src={item.image} />
+                <div className="aspect-[16/9] overflow-hidden bg-cs-panelMuted/30 p-3">
+                  <SkinArtwork alt={`${item.weapon} | ${item.finish}`} item={item} />
                 </div>
+                <AppliedStickerStrip item={item} />
                 <h3 className="mt-3 truncate text-base font-semibold text-cs-text">{item.weapon} | {item.finish}</h3>
                 <p className="mt-1 font-mono text-[10px] uppercase text-cs-muted">{item.rarity} · {getWearLabel(item.wear)} · Float {item.floatValue.toFixed(6)}</p>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">

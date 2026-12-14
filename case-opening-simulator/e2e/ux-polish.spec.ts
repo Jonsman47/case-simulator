@@ -48,6 +48,41 @@ test('opening feedback stays behind the reveal and individual toasts preserve re
   await expect(page.getByText(/Reward claimed/).first()).toBeVisible()
 })
 
+test('all 30 reels fit the screen and withhold prices until the reveal', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
+  await page.waitForFunction(key => JSON.parse(localStorage.getItem(key) ?? '{}').state?.ui?.onboarding?.isDismissed, saveKey)
+  const save = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), saveKey)
+  save.state.careerUpgrades.levels['case-opening.batch-controls'] = 4
+  save.state.money = 1_000
+  save.state.settings.soundEnabled = false
+  await page.addInitScript(({ key, save }) => localStorage.setItem(key, JSON.stringify(save)), { key: saveKey, save })
+  await page.goto('/cases')
+  const open = page.getByRole('button', { name: 'Open 30', exact: true })
+  await expect(open).toBeEnabled()
+  const now = new Date()
+  await page.clock.install({ time: now })
+  await page.clock.pauseAt(new Date(now.getTime() + 1_000))
+  await open.click()
+  const rolling = page.getByRole('dialog', { name: 'Case opening animation' })
+  await expect(rolling.getByTestId('case-pre-roll-cell')).toHaveCount(30)
+  await expect(rolling).not.toContainText('$')
+  await page.clock.fastForward(1450)
+  await expect(rolling.getByTestId('roulette-track')).toHaveCount(30)
+  await page.clock.runFor(90)
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await expect(rolling).not.toContainText('$')
+    const grid = rolling.locator('.opening-adaptive-grid')
+    expect(await grid.evaluate(node => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight)).toBe(true)
+  }
+  await page.clock.fastForward(6800)
+  await expect(rolling.getByTestId('case-reveal-cell')).toHaveCount(30)
+  await expect(rolling.getByTestId('opening-result')).toContainText('$')
+  await page.clock.fastForward(2200)
+  await expect(page.getByRole('dialog', { name: 'Case opening batch summary' })).toBeVisible()
+})
+
 test('mobile notifications fit with Large Text, Light Mode and reduced motion', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')

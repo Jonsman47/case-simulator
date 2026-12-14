@@ -1,3 +1,5 @@
+import { getInstantProceeds, getSellerFeeRate, getSellerProceeds } from '../marketplace/sellingFees'
+import { careerUpgradesById, getCareerUpgradeCurrentEffect } from '../career/careerUpgrades'
 import { describe, expect, it } from 'vitest'
 import { createDefaultMarketplaceState, createMarketplaceNpc } from '../marketplace/marketplace'
 import { gameReducer, MAX_PLAYER_MARKET_LISTINGS } from './gameReducer'
@@ -26,6 +28,38 @@ function listing(): NpcMarketListing {
 }
 
 describe('marketplace reducer transactions', () => {
+  it.each([0, 1, 2, 3, 4, 5])('matches Fee Desk level %i previews and negotiated settlements', (level) => {
+    const careerUpgrades = { ...defaultGameState.careerUpgrades, levels: { 'trading.fee-desk': level } }
+    const fee = (10 - level) / 1000
+    const proceeds = 99 + level / 10
+    expect(getSellerFeeRate(careerUpgrades)).toBe(fee)
+    expect(getSellerProceeds(100, careerUpgrades)).toBe(proceeds)
+    expect(getCareerUpgradeCurrentEffect(careerUpgradesById.get('trading.fee-desk')!, level)).toContain(`${(fee * 100).toFixed(1)}%`)
+    const buyer = createMarketplaceNpc(3)
+    const listed = {
+      id: 'my-list', item: item(), status: 'offer-received' as const, askingPrice: 110,
+      fairMarketValue: 100, createdAt: 1, expiresAt: 2000,
+      incomingOffer: { id: 'offer', amount: 100, buyer, createdAt: 2, expiresAt: 1500 },
+    }
+    const initial = { ...defaultGameState, careerUpgrades, money: 0, marketplace: { ...createDefaultMarketplaceState(), playerListings: [listed] } }
+    const sold = gameReducer(initial, { type: 'ACCEPT_PLAYER_MARKET_OFFER', listingId: listed.id, now: 10, requestId: 'accept' })
+    expect(sold.money).toBe(proceeds)
+    expect(sold.statistics.itemSaleRevenue).toBe(proceeds)
+    expect(sold.marketplace.transactions[0]).toMatchObject({ price: 100, netProceeds: proceeds })
+  })
+
+  it('rounds each listing before summing simultaneous fills', () => {
+    expect(getInstantProceeds(.1)).toBe(.09)
+    const inventory = [item(), { ...item(), instanceId: 'second' }]
+    const initial = { ...defaultGameState, money: 0, inventory, marketplace: createDefaultMarketplaceState(0) }
+    const listed = gameReducer(initial, {
+      type: 'LIST_ITEMS_ON_MARKET', listings: inventory.map(owned => ({ itemId: owned.instanceId, askingPrice: 10.49 })), requestId: 'two', now: 10,
+    })
+    const sold = gameReducer(listed, { type: 'TICK_MARKETPLACE', now: 1000, prng: () => 0 })
+    expect(sold.money).toBe(20.78)
+    expect(sold.marketplace.transactions.map(t => t.netProceeds)).toEqual([10.39, 10.39])
+  })
+
   it('transfers the exact instance and charges once for replayed requests', () => {
     const initial = { ...defaultGameState, money: 500, inventory: [], marketplace: { ...createDefaultMarketplaceState(), npcListings: [listing()] } }
     const action = { type: 'BUY_MARKET_LISTING' as const, listingId: 'listing', requestId: 'request-1', now: 100 }

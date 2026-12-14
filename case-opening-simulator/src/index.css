@@ -39,7 +39,7 @@
 }
 
 body {
-  min-width: 320px;
+  min-width: min(320px, 100%);
   min-height: 100vh;
   margin: 0;
   background:
@@ -494,24 +494,6 @@ a {
   contain: layout paint style;
 }
 
-.opening-adaptive-grid {
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(9rem, 1fr);
-  overscroll-behavior: contain;
-}
-
-@media (min-width: 640px) {
-  .opening-adaptive-grid {
-    grid-template-columns: repeat(var(--opening-columns-sm, 2), minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .opening-adaptive-grid {
-    grid-template-columns: repeat(var(--opening-columns, 3), minmax(0, 1fr));
-  }
-}
-
 .cascade-reveal {
   animation: cascade-reveal 360ms ease-out both;
 }
@@ -574,6 +556,6 @@ a {
   }
 }
 @keyframes award-departure {
-  0%, 93% { opacity: 1; }
+  0%, 93% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(-8px); }
 }

@@ -1,3 +1,5 @@
+import { readStickerBook } from '../stickers/state'
+import { validPlacement, canCraft } from '../stickers/economy'
 import {
   defaultDropsByRarity,
   defaultGameState,
@@ -172,6 +174,8 @@ function isSkinInstance(value: unknown): value is SkinInstance {
     isNumber(value.baseValue) && value.baseValue >= 0 && value.baseValue <= MAX_CURRENCY_VALUE &&
     isStringArray(value.caseIds) &&
     typeof value.image === 'string' &&
+    (value.appliedStickers === undefined || (Array.isArray(value.appliedStickers) &&
+      value.appliedStickers.length <= 5 && canCraft({weapon: value.weapon}) && value.appliedStickers.every(validPlacement))) &&
     typeof value.instanceId === 'string' &&
     isEnumValue(Object.values(WearCondition), value.wear) &&
     isNumber(value.floatValue) && value.floatValue >= 0 && value.floatValue <= 1 &&
@@ -573,6 +577,7 @@ function normalizeInventoryFilters(value: unknown): InventoryFilters {
       typeof value.specialPatternsOnly === 'boolean'
         ? value.specialPatternsOnly
         : defaultInventoryFilters.specialPatternsOnly,
+    stickeredOnly: value.stickeredOnly === true,
   }
 }
 
@@ -1976,6 +1981,7 @@ function migrateToCurrent(value: unknown) {
 export function toPlayerState(state: GameState): PlayerState {
   return {
     money: state.money,
+    stickerBook: state.stickerBook,
     inventory: state.inventory,
     inventoryValue: state.inventoryValue,
     inventoryValueHistory: state.inventoryValueHistory,
@@ -2035,6 +2041,7 @@ function playerStateToGameState(state: PlayerState): GameState {
 
   return {
     ...defaultGameState,
+    stickerBook: readStickerBook(state.stickerBook),
     money: normalizeMoney(state.money, defaultGameState.money),
     inventory,
     inventoryValue,
@@ -2145,6 +2152,7 @@ function normalizeGameState(value: unknown, savedAt: number): GameState {
 
   return {
     ...defaultGameState,
+    stickerBook: readStickerBook(value.stickerBook),
     money: normalizeMoney(value.money, defaultGameState.money),
     inventory,
     inventoryValue,

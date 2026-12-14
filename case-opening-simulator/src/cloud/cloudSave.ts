@@ -9,6 +9,7 @@ import {
 } from '../utils/save'
 import { getCurrentItemMarketValue, getInventoryValue } from '../utils/inventory'
 import { getLedgerFinancialSnapshot } from '../economy/economyLedger'
+import { validPlacement } from '../stickers/economy'
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'conflict' | 'error'
 
@@ -56,6 +57,7 @@ export interface CloudProfile {
 }
 
 export interface PublicTrophyItem {
+  appliedStickers?: SkinInstance['appliedStickers']
   baseMarketValue?: number
   finish: string
   floatValue: number
@@ -199,6 +201,8 @@ function mapProfileRow(row: ProfileRow): CloudProfile {
 
 function isPublicTrophyItem(value: unknown): value is PublicTrophyItem {
   return isRecord(value) && typeof value.instanceId === 'string' && typeof value.weapon === 'string' && typeof value.finish === 'string'
+    && (value.appliedStickers === undefined || (Array.isArray(value.appliedStickers) &&
+      value.appliedStickers.length <= 5 && value.appliedStickers.every(validPlacement)))
 }
 
 function mapPublicSummaryRow(row: PublicSummaryRow): PublicPlayerSummary {
@@ -986,6 +990,7 @@ export function createPublicPlayerSummary(
           const item = assignment ? inventoryById.get(assignment.itemId) : undefined
 
           return item ? [{
+            appliedStickers: item.appliedStickers?.map(({ stickerId, x, y, side, rotation }) => ({ stickerId, x, y, side, rotation })),
             baseMarketValue: item.baseMarketValue,
             finish: item.finish,
             floatValue: item.floatValue,

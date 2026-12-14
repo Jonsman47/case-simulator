@@ -1,3 +1,8 @@
+import { SkinArtwork, AppliedStickerStrip } from './SkinArtwork'
+import { InspectButton } from '../stickers/InspectButton'
+import { canCraft, craftPremium } from '../stickers/economy'
+import { getInstantSaleQuote } from '../marketplace/marketplace'
+import { getInstantProceeds } from '../marketplace/sellingFees'
 import { Quality } from './Quality'
 import { isSpecialPattern } from '../utils/skinPatterns'
 import { ChevronLeft, ChevronRight, ListPlus, Lock, LockOpen, Star, Trophy, X } from 'lucide-react'
@@ -16,7 +21,6 @@ import type { MarketPriceHistory } from '../market/marketSimulation'
 import { formatCurrency } from '../utils/format'
 import { getSkinRarityLabel, getWearLabel } from '../utils/itemLabels'
 import { TROPHY_SLOT_DEFINITIONS } from '../utils/trophyRoom'
-import { AssetImage } from './AssetImage'
 import { FloatScale } from './FloatScale'
 import { PriceChart } from './PriceChart'
 import { PatternBadge, PatternDetails } from './PatternInfo'
@@ -35,7 +39,7 @@ export interface ItemDetailModalProps {
   onToggleFavorite: (itemId: string) => void
   onToggleLock: (itemId: string) => void
   marketHistory?: MarketPriceHistory
-  saleValue: number | undefined
+  marketValues?: Record<string, number>
 }
 
 const focusableSelector = [
@@ -170,7 +174,7 @@ export function ItemDetailModal({
   onToggleFavorite,
   onToggleLock,
   marketHistory = {},
-  saleValue,
+  marketValues,
 }: ItemDetailModalProps) {
   const titleId = useId()
   const descriptionId = useId()
@@ -190,8 +194,9 @@ export function ItemDetailModal({
     TROPHY_SLOT_DEFINITIONS[0].id,
   )
 
-  const currentSaleValue = item ? saleValue ?? item.marketValue : 0
-  const estimatedValue = item?.marketValue ?? 0
+  const liveQuote = item && marketValues ? getInstantSaleQuote(item, marketValues) : undefined
+  const estimatedValue = liveQuote?.fairMarketValue ?? item?.marketValue ?? 0
+  const currentSaleValue = liveQuote?.value ?? getInstantProceeds(estimatedValue)
   const imageScale = imageZoom && imageZoom.itemId === item?.instanceId ? imageZoom.scale : 1
   const styles = item ? rarityStyles[item.rarity] : rarityStyles[Rarity.Consumer]
   const rarityColor = item ? getSkinRarityColor(item) : styles.chart
@@ -227,6 +232,7 @@ export function ItemDetailModal({
     const activeItem = item
 
     function handleDocumentKeyDown(event: KeyboardEvent) {
+      if (document.querySelector('dialog.st-dialog[open]')) return
       if (event.key === 'Escape') {
         event.preventDefault()
         if (isConfirmingSale) {
@@ -495,14 +501,15 @@ export function ItemDetailModal({
               onTouchMove={handleImageTouchMove}
               onTouchStart={handleImageTouchStart}
             >
-              <AssetImage
-                alt={`${item.weapon} ${item.finish}`}
-                className="h-full max-h-[min(34dvh,16rem)] w-full object-contain opacity-95 transition-transform"
-                draggable={false}
-                src={item.image}
-                style={{ transform: `scale(${imageScale})` }}
-              />
+              <div className="h-full min-h-0 w-full p-5 transition-transform" data-testid="inspection-artwork" style={{ transform: `scale(${imageScale})` }}>
+                <SkinArtwork item={item} alt={item.weapon + ' ' + item.finish}/>
+              </div>
             </div>
+            <InspectButton item={item} editable={isOwned && canCraft(item)} />
+            {!!item.appliedStickers?.length && <div className="mt-2 flex items-center justify-between gap-2 text-xs text-cs-muted">
+              <AppliedStickerStrip item={item} />
+              <span>Craft premium <strong className="text-cs-green">+{formatCurrency(craftPremium(item))}</strong></span>
+            </div>}
           </div>
           <div className="min-w-0 space-y-2">
             <div className="grid gap-2 grid-cols-2">
@@ -514,7 +521,7 @@ export function ItemDetailModal({
               />
               <DetailStat label="Instant Sale" tone="green" value={formatCurrency(currentSaleValue)} />
             </div>
-            <div className="flex gap-3 text-xs text-cs-muted"><span title="An estimate of what this skin is worth, based on its condition, edition, pattern and the game's current prices. This is not a guaranteed sale price.">ⓘ Estimated Value</span><span title="The cash you'll receive if you sell this skin immediately. It is usually slightly lower than the estimated value.">ⓘ Instant Sale</span></div>
+            <div className="flex gap-3 text-xs text-cs-muted"><span title="An estimate of what this skin is worth, based on its condition, edition, pattern and the game's current prices. This is not a guaranteed sale price.">ⓘ Estimated Value</span><span title="The cash you'll receive if you sell this skin immediately. You receive 85% of the current estimated value.">ⓘ Instant Sale</span></div>
             <FloatScale value={item.floatValue} wear={item.wear} />
             <Quality item={item} breakdown/>
             <div className="flex flex-wrap items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 text-sm" data-onboarding-target="inspection-pattern">{isSpecialPattern(item) && <span>Pattern: <strong>#{item.paintSeed}</strong></span>}<PatternBadge item={item} /></div>
@@ -636,11 +643,11 @@ export function ItemDetailModal({
             <div className="min-h-0 overflow-y-auto p-4 sm:p-5">
               <h3 className="text-lg font-semibold">Sell this exact skin?</h3>
               <div className="mt-3 flex min-w-0 items-center gap-3 border border-cs-border bg-cs-panel p-2">
-                <AssetImage alt={`${selectedItem.weapon} ${selectedItem.finish}`} className="h-20 w-20 shrink-0 object-contain" src={selectedItem.image} />
+                <span className="block h-20 w-20 shrink-0"><SkinArtwork item={selectedItem} alt={selectedItem.weapon + " " + selectedItem.finish}/></span>
                 <div className="min-w-0"><p className="break-words font-semibold">{selectedItem.weapon} | {selectedItem.finish}</p><p className="mt-1 text-xs text-cs-muted">{getWearLabel(selectedItem.wear)} · {selectedItem.statTrak ? 'StatTrak™' : selectedItem.souvenir ? 'Souvenir' : 'Regular'}</p></div>
               </div>
               <p className="mt-3 text-sm">Cash You'll Receive: <strong className="text-cs-green">{formatCurrency(currentSaleValue)}</strong></p>
-              <p className="mt-1 text-xs text-cs-muted">The instant-sale adjustment is included in this quote. It pays 85–95% of current fair market value; the sale is permanent.</p>
+              <p className="mt-1 text-xs text-cs-muted">Instant Sell deducts 15% ({formatCurrency(estimatedValue - currentSaleValue)}) from the estimate. The sale is permanent.</p>
               {(selectedItem.instantSaleAvailableAt ?? 0) > saleDialogOpenedAt ? <p className="mt-2 text-sm text-rarity-covert">This item is still in its 24-hour instant-resale hold. The sale will be rejected.</p> : null}
               {isExceptionalPattern(selectedItem) ? <p className="mt-2 border border-rarity-special bg-rarity-special/10 p-2 text-sm text-rarity-special">Exceptional paint pattern: this manual sale is permanent.</p> : null}
             </div>

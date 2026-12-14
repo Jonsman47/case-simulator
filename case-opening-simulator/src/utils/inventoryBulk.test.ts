@@ -29,7 +29,7 @@ describe('inventory bulk helpers', () => {
       makeItem({ instanceId: 'item-2', id: 'skin-2', isLocked: true }),
     ]
 
-    expect(getSelectedItemsValue(inventory, { 'skin-1': 100, 'skin-2': 200 }, ['item-1', 'item-2'])).toBe(92.43)
+    expect(getSelectedItemsValue(inventory, { 'skin-1': 100, 'skin-2': 200 }, ['item-1', 'item-2'])).toBe(89.25)
   })
 
   it('selects duplicate copies while keeping the highest-value or best-float version', () => {
@@ -51,6 +51,12 @@ describe('inventory bulk helpers', () => {
         id: 'skin-1',
         isFavorited: true,
         marketValue: 20,
+      }),
+      makeItem({
+        instanceId: 'custom-copy',
+        id: 'skin-1',
+        appliedStickers: [{ stickerId: 'sticker-34', side: 'front', x: .5, y: .3, rotation: 20 }],
+        marketValue: 10,
       }),
       makeItem({
         instanceId: 'special-copy',

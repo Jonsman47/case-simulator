@@ -233,13 +233,12 @@ export const UPGRADE_DEFINITIONS: UpgradeDefinition[] = [
     id: UpgradeId.MarketSignal,
     category: UpgradeCategory.Market,
     name: 'Market Signal',
-    description: 'Improves buyer access and closes part of the instant-sale spread with diminishing returns.',
+    description: 'Archived upgrade. Instant Sell pays 85% of the estimated value.',
     baseMoneyCost: 3_000,
     costMultiplier: 2.3,
     maxLevel: 5,
-    getCurrentEffect: (level) =>
-      level > 0 ? `+${formatPercent(level * 0.015)} execution rating` : 'Base buyer access',
-    getNextEffect: (level) => `+${formatPercent((level + 1) * 0.015)} execution rating`,
+    getCurrentEffect: () => 'Archived',
+    getNextEffect: () => 'Use Fee Desk in Career',
   },
   {
     id: UpgradeId.TrendScanner,

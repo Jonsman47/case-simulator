@@ -1,0 +1,251 @@
+/* Each stage uses the same fixed-size lanes, including the final reveal. */
+.opening-batch .opening-heading {
+  position: relative;
+  flex-shrink: 0;
+  top: auto;
+}
+
+.opening-batch .opening-adaptive-grid {
+  grid-template-columns: repeat(var(--opening-columns-xs), minmax(0, 1fr));
+  grid-auto-rows: minmax(8.5rem, 1fr);
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 640px) {
+  .opening-batch .opening-adaptive-grid {
+    grid-template-columns: repeat(var(--opening-columns-sm), minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .opening-batch .opening-adaptive-grid {
+    grid-template-columns: repeat(var(--opening-columns), minmax(0, 1fr));
+  }
+}
+
+.opening-batch .case-preroll-cell,
+.opening-batch .case-opening-cell {
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.opening-batch .case-preroll-case {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 12rem;
+}
+
+.opening-batch .opening-ticket,
+.opening-batch .opening-award {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--lane-color) 20%, transparent), transparent 78%),
+    rgb(var(--cs-panel));
+}
+
+.opening-batch .opening-ticket img,
+.opening-batch .opening-award img,
+.opening-batch .case-preroll-case {
+  background: transparent;
+}
+
+.opening-batch .opening-ticket img {
+  max-height: 10rem;
+}
+
+.opening-batch .opening-award img {
+  max-height: 14rem;
+  align-self: center;
+}
+
+.opening-batch .opening-ticket-info {
+  text-align: center;
+}
+
+.opening-batch .opening-ticket-info p {
+  line-height: 1.15;
+}
+
+/* Collapsing the nonessential chrome gives the artwork the whole lane. */
+.opening-dashboard .roulette-center-marker {
+  width: 2px;
+  background: linear-gradient(180deg, rgb(var(--rarity-special)) 2%, rgb(var(--rarity-special) / .42) 45% 55%, rgb(var(--rarity-special)) 98%);
+  box-shadow: 0 0 2px #000b, 0 0 6px rgb(var(--rarity-special) / .6);
+}
+
+.opening-dashboard .roulette-center-marker > span {
+  scale: .8;
+}
+
+.opening-dashboard .opening-heading {
+  align-items: center;
+  padding-block: .625rem;
+}
+
+.opening-dashboard .opening-heading > div {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: .125rem .875rem;
+}
+
+.opening-dashboard .opening-heading h2 {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.4vw, 1.625rem);
+  line-height: 1.2;
+}
+
+.opening-dashboard .opening-heading p:first-child {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.opening-dashboard .opening-heading p:last-child {
+  margin: 0;
+}
+
+.opening-dashboard .opening-adaptive-grid {
+  gap: clamp(.25rem, .6vw, .65rem);
+  padding: clamp(.25rem, .55vw, .5rem);
+  grid-auto-rows: minmax(4.875rem, 1fr);
+}
+
+.opening-dashboard .case-preroll-cell,
+.opening-dashboard .opening-award {
+  padding: .2rem .4rem;
+}
+
+.opening-dashboard [data-testid="opening-result"] {
+  padding: .25rem .75rem;
+}
+
+.opening-cue {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  height: 2.75rem;
+}
+
+.opening-progress {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(var(--cs-border));
+}
+
+.opening-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  animation: opening-progress linear both;
+  background: linear-gradient(90deg, rgb(var(--rarity-special) / .42), rgb(var(--rarity-special)));
+}
+
+@keyframes opening-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@container (height < 12rem) {
+  .opening-award-extra {
+    display: none;
+  }
+
+  .opening-caption {
+    font-size: 9px;
+    line-height: 1.3;
+    padding: .12rem .25rem;
+    margin: 0;
+  }
+
+  .opening-ticket {
+    padding: 3px;
+  }
+
+  .opening-ticket-info p,
+  .opening-award-info p {
+    margin: 0;
+    line-height: 1.15;
+    font-size: 10px;
+  }
+}
+
+@container (height < 8rem) {
+  .opening-ticket-info p:last-child {
+    display: none;
+  }
+
+  .opening-award-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem;
+  }
+
+  .opening-award-info p:last-of-type {
+    flex-shrink: 0;
+  }
+}
+
+@container (width < 9rem) {
+  .opening-caption span:last-child {
+    display: none;
+  }
+
+  .opening-ticket-info {
+    padding-inline: max(0px, calc(50% - 44cqw));
+  }
+
+  .opening-award-info {
+    display: block;
+    text-align: center;
+  }
+}
+
+@container (height < 7rem) {
+  .opening-ticket-info {
+    display: none;
+  }
+
+  .opening-dashboard .roulette-center-marker {
+    width: 1px;
+    box-shadow: 0 0 3px rgb(var(--rarity-special) / .4);
+  }
+
+  .opening-dashboard .roulette-center-marker > span {
+    scale: .65;
+  }
+}
+
+@container (height < 5.5rem) {
+  .opening-award-info p:first-child {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .opening-batch {
+    min-width: 0;
+    padding: .5rem;
+  }
+
+  .opening-batch .opening-heading {
+    margin-inline: -.5rem;
+    margin-top: -.5rem;
+    padding-inline: .5rem;
+  }
+
+  .opening-dashboard .opening-heading p:last-child { display: none; }
+  .opening-dashboard .opening-heading > div { grid-template-columns: minmax(0, 1fr); }
+  .opening-dashboard .opening-adaptive-grid { gap: 3px; padding: 2px; grid-auto-rows: minmax(3.75rem, 1fr); }
+  .opening-dashboard .opening-award, .opening-dashboard .case-preroll-cell { padding: .125rem; }
+  .opening-dashboard [data-testid="opening-result"], .opening-dashboard [data-testid="case-opening-reel"] { margin-top: .375rem; }
+  .opening-cue { font-size: .75rem; gap: .375rem; }
+  .opening-cue img { display: none; }
+}

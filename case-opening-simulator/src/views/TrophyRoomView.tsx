@@ -3,7 +3,10 @@ import { Quality } from '../components/Quality'
 import { AlertTriangle, Eye, Share2, Trophy, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AssetImage } from '../components/AssetImage'
+import { AppliedStickerStrip, SkinArtwork } from '../components/SkinArtwork'
+import { stickerSearchText } from '../utils/stickerArt'
+import { craftPremium } from '../stickers/economy'
+import { ItemEditionBadge } from '../components/ItemEditionBadge'
 import { ItemDetailModal } from '../components/ItemDetailModal'
 import { PatternBadge } from '../components/PatternInfo'
 import { type SkinInstance } from '../data/models'
@@ -11,6 +14,7 @@ import { getSkinRarityColor } from '../data/rarities'
 import { useGame } from '../hooks/useGame'
 import { formatCurrency } from '../utils/format'
 import { getCurrentItemMarketValue } from '../utils/inventory'
+import { sortInventory } from '../utils/inventoryFilters'
 import { getSkinRarityLabel, getWearLabel } from '../utils/itemLabels'
 import {
   createTrophySlotDefinitions,
@@ -32,7 +36,7 @@ function SummaryPill({ label, value }: { label: string; value: string }) {
 }
 
 function getItemSearchText(item: SkinInstance) {
-  return `${item.weapon} ${item.finish} ${getSkinRarityLabel(item)} ${getWearLabel(item.wear)} ${item.pattern?.name ?? ''} ${item.paintSeed ?? ''}`.toLowerCase()
+  return `${item.weapon} ${item.finish} ${getSkinRarityLabel(item)} ${getWearLabel(item.wear)} ${item.pattern?.name ?? ''} ${item.paintSeed ?? ''} ${stickerSearchText(item)}`.toLowerCase()
 }
 
 function TrophySlotCard({
@@ -61,6 +65,7 @@ function TrophySlotCard({
 }) {
   const rarityColor = displayItem ? getSkinRarityColor(displayItem) : undefined
   const value = displayItem ? getCurrentItemMarketValue(inventoryItem ?? displayItem, marketValues) : 0
+  const premium = displayItem ? craftPremium(displayItem) : 0
   return <article className={'plinth '+(featured?'featured ':'')+(displayItem?'occupied':'vacant')}>
     <header className="flex items-center justify-between gap-2 text-xs">
       <span>{featured?'◆ Centerpiece':slot.title}</span>
@@ -68,11 +73,18 @@ function TrophySlotCard({
     </header>
     {displayItem ? <>
       <button className="exhibit" onClick={()=>onOpenDetails(inventoryItem??displayItem)}>
-        <AssetImage alt={displayItem.weapon+' '+displayItem.finish} className="h-full w-full object-contain" src={displayItem.image}/>
+        <SkinArtwork alt={displayItem.weapon+' '+displayItem.finish} item={displayItem} />
       </button>
+      {Boolean(displayItem.appliedStickers?.length) && <div className="exhibit-craft">
+        <AppliedStickerStrip item={displayItem} />
+        {premium > 0 && <span title="Included in this skin’s estimated value">+{formatCurrency(premium)} craft</span>}
+      </div>}
       <h3 style={{color:rarityColor}}>{displayItem.weapon} | {displayItem.finish}</h3>
       <p className="text-xs text-cs-muted">{getWearLabel(displayItem.wear)} · {displayItem.floatValue.toFixed(6)} · {formatCurrency(value)}</p>
-      <PatternBadge compact item={displayItem}/>
+      <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
+        <ItemEditionBadge compact item={displayItem} />
+        <PatternBadge compact item={displayItem} />
+      </div>
       {isMissing && <p className="text-amber-300">Missing from inventory.</p>}
       {!presenting && <footer>
         <button onClick={onFeature}>{featured?'Unpin':'Feature'}</button>
@@ -102,7 +114,11 @@ export function TrophyRoomView() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [candidateId, setCandidateId] = useState('')
   const [displayNotice, setDisplayNotice] = useState(false)
-  const [activeItem, setActiveItem] = useState<SkinInstance | undefined>()
+  const [activeItemId, setActiveItemId] = useState<string>()
+  const activeItem = state.inventory.find(item => item.instanceId === activeItemId)
+  function setActiveItem(item?: SkinInstance) {
+    setActiveItemId(item?.instanceId)
+  }
   const [search, setSearch] = useState('')
   const [presenting,setPresenting]=useState(false)
   const [rank,setRank]=useState('quality')
@@ -127,24 +143,27 @@ export function TrophyRoomView() {
     {label:'Curator',goal:5,count:new Set(displayed.map(item=>item.id)).size,hint:'different finishes'},
     {label:'Prismatic',goal:4,count:new Set(displayed.map(item=>item.rarity)).size,hint:'rarity tiers'},
     {label:'Mint',goal:3,count:displayed.filter(item=>collectible(item).score>=60).length,hint:'skins rated 60+'},
+    {label:'Artisan',goal:3,count:displayed.filter(item=>item.appliedStickers?.length).length,hint:'stickered skins'},
   ]
   const filteredInventory = useMemo(() => {
     const searchText = search.trim().toLowerCase()
-    const sortedItems = [...state.inventory].sort((left, right) => {
-    if(rank==='quality') return collectible(right).score-collectible(left).score
-    if(rank==='float') return left.floatValue-right.floatValue
-      return right.marketValue - left.marketValue || left.floatValue - right.floatValue
-    })
+    const sortedItems = sortInventory(
+      state.inventory,
+      rank === 'quality' ? 'qualityDesc' : rank === 'float' ? 'wearBest' : 'valueDesc',
+      state.marketValues,
+    )
 
     return searchText ? sortedItems.filter((item) => getItemSearchText(item).includes(searchText)) : sortedItems
-  }, [search, state.inventory,rank])
+  }, [search, state.inventory, state.marketValues, rank])
   const exhibits=slotDefinitions.filter(s=>!presenting||getTrophyInventoryItem(state.trophyAssignments,state.inventory,s.id)).sort((a,b)=>{
     const l=getTrophyDisplayItem(state.trophyAssignments,state.inventory,a.id)
     const r=getTrophyDisplayItem(state.trophyAssignments,state.inventory,b.id)
     const pin=Number(r?.instanceId===prefs.feature)-Number(l?.instanceId===prefs.feature)
     if(pin || prefs.order==='slot') return pin
     if(!l || !r) return Number(!!r)-Number(!!l)
-    return prefs.order==='value'?r.marketValue-l.marketValue:collectible(r).score-collectible(l).score
+    return prefs.order==='value'
+      ? getCurrentItemMarketValue(r, state.marketValues) - getCurrentItemMarketValue(l, state.marketValues)
+      : collectible(r).score - collectible(l).score
   })
   function openPicker(slotId: string) {
     setSelectedSlotId(slotId)
@@ -219,11 +238,36 @@ export function TrophyRoomView() {
         onSell={sellItem}
         onToggleFavorite={toggleItemFavorite}
         onToggleLock={toggleItemLock}
-        saleValue={activeItem ? getCurrentItemMarketValue(activeItem, state.marketValues) : undefined}
+        marketValues={state.marketValues}
       />
-      {pickerOpen ? <div aria-modal="true" className="fixed inset-0 z-[90] grid place-items-center bg-black/75 p-3" role="dialog" aria-label="Choose a Skin to Display" onKeyDown={(event) => { if (event.key === 'Escape') setPickerOpen(false) }}><section className="max-h-[95dvh] overflow-auto w-full max-w-xl border border-cs-border bg-cs-surface p-4 shadow-2xl"><h2 className="text-xl font-semibold text-cs-text">Choose a Skin to Display</h2><div className="decor"><input placeholder="Search skin or seed" value={search} onChange={e=>{setSearch(e.target.value);setCandidateId('')}}/><select aria-label="Sort candidates" value={rank} onChange={e=>setRank(e.target.value)}><option value="quality">Quality</option><option value="float">Float</option><option value="value">Value</option></select></div>
+      {pickerOpen ? <div aria-modal="true" className="fixed inset-0 z-[90] grid place-items-center bg-black/75 p-3" role="dialog" aria-label="Choose a Skin to Display" onKeyDown={(event) => { if (event.key === 'Escape') setPickerOpen(false) }}><section className="max-h-[95dvh] overflow-auto w-full max-w-xl border border-cs-border bg-cs-surface p-4 shadow-2xl"><h2 className="text-xl font-semibold text-cs-text">Choose a Skin to Display</h2><div className="decor"><input aria-label="Search skin, sticker or seed" placeholder="Search skin, sticker or seed" value={search} onChange={e=>{setSearch(e.target.value);setCandidateId('')}}/><select aria-label="Sort candidates" value={rank} onChange={e=>setRank(e.target.value)}><option value="quality">Quality</option><option value="float">Float</option><option value="value">Value</option></select></div>
       {candidateId && Object.values(state.trophyAssignments).some(a=>a?.itemId===candidateId) && <p className="text-amber-300 text-sm">Already displayed. This moves the original here.</p>}
-      {!filteredInventory.length && search && <p>No matching skins</p>}{state.inventory.length ? <div className="mt-4 max-h-[min(55dvh,30rem)] space-y-2 overflow-y-auto">{filteredInventory.map((item) => <button aria-pressed={candidateId === item.instanceId} className={`flex min-h-14 w-full items-center gap-3 border p-2 text-left ${candidateId === item.instanceId ? 'border-white outline outline-2 outline-cyan-400' : 'border-cs-border'}`} key={item.instanceId} onClick={() => setCandidateId(item.instanceId)} type="button"><AssetImage alt="" className="h-12 w-12 object-contain" src={item.image} /><span className="min-w-0 text-sm text-cs-text">{item.weapon} | {item.finish}<span className="block text-xs text-cs-muted">{getWearLabel(item.wear)} · {item.floatValue.toFixed(6)} <span className="sr-only">{item.instanceId}</span></span></span><span className="ml-auto"><Quality item={item}/></span></button>)}</div> : <div className="mt-4 border border-cs-border p-4 text-sm"><h3 className="font-semibold text-cs-text">No Skins Available</h3><p className="mt-1 text-cs-muted">Open cases or buy skins to build your collection. Your eligible skins will appear here.</p></div>}<div className="mt-4 flex justify-end gap-2"><button autoFocus className="min-h-10 border border-cs-border px-4 text-cs-text" onClick={() => setPickerOpen(false)} type="button">Cancel</button><button className="min-h-10 border border-rarity-special px-4 text-rarity-special disabled:opacity-40" disabled={!candidateId} onClick={displayCandidate} type="button">Display Skin</button></div></section></div> : null}
+      {!filteredInventory.length && search && <p>No matching skins</p>}
+      {state.inventory.length ? (
+        <div className="mt-4 max-h-[min(55dvh,30rem)] space-y-2 overflow-y-auto">
+          {filteredInventory.map(item => (
+            <button
+              aria-pressed={candidateId === item.instanceId}
+              className={`flex min-h-14 w-full items-center gap-3 border p-2 text-left ${candidateId === item.instanceId ? 'border-white outline outline-2 outline-cyan-400' : 'border-cs-border'}`}
+              key={item.instanceId}
+              onClick={() => setCandidateId(item.instanceId)}
+              type="button"
+            >
+              <span className="h-12 w-16 shrink-0"><SkinArtwork item={item}/></span>
+              <span className="min-w-0 text-sm text-cs-text">
+                {item.weapon} | {item.finish}
+                <span className="block text-xs text-cs-muted">{getWearLabel(item.wear)} · {item.floatValue.toFixed(6)} <span className="sr-only">{item.instanceId}</span></span>
+                <AppliedStickerStrip item={item}/>
+              </span>
+              <span className="ml-auto"><Quality item={item}/></span>
+            </button>
+          ))}
+        </div>
+      ) : <div className="mt-4 border border-cs-border p-4 text-sm"><h3 className="font-semibold text-cs-text">No Skins Available</h3><p className="mt-1 text-cs-muted">Open cases or buy skins to build your collection. Your eligible skins will appear here.</p></div>}
+      <div className="mt-4 flex justify-end gap-2">
+        <button autoFocus className="min-h-10 border border-cs-border px-4 text-cs-text" onClick={() => setPickerOpen(false)} type="button">Cancel</button>
+        <button className="min-h-10 border border-rarity-special px-4 text-rarity-special disabled:opacity-40" disabled={!candidateId} onClick={displayCandidate} type="button">Display Skin</button>
+      </div></section></div> : null}
     </section>
   )
 }

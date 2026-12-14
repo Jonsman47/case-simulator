@@ -1,3 +1,4 @@
+import { emptyStickerBook, type StickerAction, type StickerBook } from '../stickers/state'
 import type { Prng } from './dropLogic'
 import {
   AutomationModuleId,
@@ -436,6 +437,7 @@ export type GameUiEvent =
     }
 
 export interface GameState {
+  stickerBook: StickerBook
   money: number
   inventory: InventoryItem[]
   inventoryValue: number
@@ -493,6 +495,7 @@ export interface GameState {
 }
 
 export type GameAction =
+  | StickerAction
   | { type: 'ADD_MONEY'; amount: number }
   | { type: 'COMPLETE_POOP_CLEANING'; now?: number }
   | { type: 'COMPLETE_POOP_CLEANUP_MINIGAME'; reward?: number; now?: number }
@@ -605,6 +608,7 @@ export const defaultDropsByRarity: DropRarityCounts = {
 }
 
 export const defaultGameState: GameState = {
+  stickerBook: emptyStickerBook,
   money: 100,
   inventory: [],
   inventoryValue: 0,

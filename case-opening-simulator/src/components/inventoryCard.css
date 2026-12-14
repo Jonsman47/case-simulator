@@ -1,0 +1,225 @@
+/* The card itself is a dark print in both themes. Highlight only the frame
+   on exceptional copies, leaving the finish and wear data unobstructed. */
+.collector-card {
+  --ink: color-mix(in srgb, var(--grade) 55%, white);
+  --edge: color-mix(in srgb, var(--grade) 45%, #465165);
+  --inset: 12px;
+  --plate: 128px;
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  display: grid;
+  grid-template: minmax(0, 1fr) var(--plate) / minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #f3f6fc;
+  background:
+    linear-gradient(#152035, #101926) padding-box,
+    linear-gradient(140deg, var(--ink), var(--edge) 27%, #344257 62%, var(--edge)) border-box;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+}
+.collector-card[data-foil] {
+  border-width: 2px;
+  background:
+    linear-gradient(#152035, #101926) padding-box,
+    linear-gradient(125deg,#aa7430, #ffdc72 9%, #fff8c7 18%, #d6a757 25%, #704722 39%, #fab857 56%, #f7ebaa 64%, #986227 75%, #ffdb79) border-box;
+  box-shadow: 0 0 10px #ffc44824;
+}
+.collector-card[data-recent-acquisition] { outline: 2px solid #65ecc1; outline-offset: 1px }
+.collector-card:is([data-selected], :focus-visible) { outline: 2px solid #ffd669; outline-offset: 2px }
+.collector-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 45% 57%, color-mix(in srgb,var(--grade) 54%, transparent), transparent 82%),
+    linear-gradient(152deg, #121b2c, color-mix(in srgb, var(--grade) 20%, #212a39) 50%, #0c1421);
+}
+.collector-stage::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(100deg, var(--grade) 18%, var(--ink) 45%, var(--grade) 75%);
+}
+.collector-stage::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: radial-gradient(circle at var(--light-x,50%) var(--light-y,45%), #fff3, transparent 62%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s;
+}
+.card-etch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+  opacity: .16;
+  mask-image: linear-gradient(108deg, black, #0003 58%, black);
+}
+.collector-card[data-foil] .card-etch { color: #ffebac; opacity: .34 }
+.collector-card[data-foil] .collector-stage::after {
+  opacity: .24;
+  background: linear-gradient(112deg, transparent 23%, #efc06e88 38%, #fffac9 43%, #73e5ff77 52%, transparent 64%);
+  background-size: 235% 100%;
+  background-position: calc(100% - var(--light-x, 20%)) 0;
+}
+.collector-print {
+  position: absolute;
+  inset: 19% 5% 13%;
+  filter: drop-shadow(0 10px 6px #0008);
+}
+.collector-stage:has(.applied-art) .collector-print { bottom: 20% }
+.collector-tools, .collector-marks, .collector-line, .collector-condition, .collector-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 5px;
+  white-space: nowrap;
+}
+.collector-tools, .collector-marks { position: absolute; inset-inline: 8px }
+.collector-marks .applied-art { --sticker-size: 30px }
+.collector-tools { top: 4px; gap: 1px }
+.collector-tools > :first-child { margin-right: auto }
+.collector-tools .gem-rank {
+  background: #0c172adb;
+  color: #e6f4ff;
+  box-shadow: inset 0 0 0 1px #e6f4ff30;
+  font: 700 13px/1.3 "Segoe UI", sans-serif;
+}
+.collector-tools .gem-rank.iris { background: #311a55; color: #f0ccff }
+.collector-tools .gem-rank.gold { background: #ffdf87; color: #44230c }
+.collector-copies { font-size: 11px; color: #dce5f6; margin-right: 4px }
+.collector-tools input { width: 20px; height: 20px; accent-color: #ffce6d }
+.collector-tools button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: #c4cfdf;
+}
+.collector-tools button[aria-pressed=true] { color: #ffdc72; background-color: #14162270 }
+.collector-tools button:hover { background-color: #15192794; color: white }
+.collector-marks { bottom: 6px }
+.collector-marks [data-edition] {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 10px;
+  padding: 1px 5px;
+  background: #101520d9;
+  border-radius: 3px;
+  color: #ffdc77;
+}
+.collector-marks [data-edition=stattrak] { color: #ffb678 }
+.collector-caption {
+  display: flex;
+  flex-direction: column;
+  padding: 10px var(--inset);
+  font-size: 12px;
+  line-height: 1.3;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--grade) 7%, transparent), transparent);
+}
+.collector-line {
+  color: var(--ink);
+  font-size: .95em;
+  font-weight: 650;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.collector-line > :last-child { font-size: .93em; font-weight: 500 }
+.collector-caption h3 {
+  margin-top: 3px;
+  font-weight: 700;
+  font-size: 1.47em;
+  line-height: 1.1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.collector-condition { margin-top: auto; color: #c7d2e3 }
+.collector-condition span:last-child { font-family: Consolas, monospace; font-size: .98em }
+.collector-gauge {
+  position: relative;
+  height: 3px;
+  margin: 6px 0 9px;
+  border-radius: 2px;
+  background: linear-gradient(to right,#42dca3 7%,#66b9dd 7% 15%,#9679da 15% 38%,#e0ad5a 38% 45%,#ad5d66 45%);
+}
+.collector-gauge i {
+  position: absolute;
+  top: -2px;
+  width: 3px;
+  height: 7px;
+  border-radius: 1px;
+  transform: translateX(-50%);
+  background: white;
+  box-shadow: 0 0 0 1px #11192d;
+}
+.collector-pattern {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: #acbbce;
+  font-size: .95em;
+  min-width: 0;
+}
+.collector-pattern[data-special] { color: #ffdc87 }
+.collector-pattern svg { flex: none }
+.collector-bottom strong { color: #88ebc0; font-size: 1.23em; letter-spacing: -.025em }
+.collector-bottom strong span { font-weight: 400; opacity: .7 }
+[data-large-text=true] .collector-card { --plate: 151px }
+[data-large-text=true] .collector-caption { font-size: 14.5px }
+[data-large-text=true] .collector-tools .gem-rank { font-size: 15px }
+@container (max-width: 193px) {
+  .collector-caption { --inset: 8px; font-size: 11.5px }
+  .collector-tools, .collector-marks { inset-inline: 5px }
+  .collector-marks .applied-art { --sticker-size: 24px }
+  .collector-tools button { width: 27px }
+  .collector-tools .gem-rank { padding: 2px 4px }
+  .collector-copies { margin-right: 0 }
+  .collector-line { letter-spacing: .02em }
+  .collector-line > :last-child { text-transform: none }
+  .collector-bottom strong { font-size: 1.1em }
+  .collector-bottom strong span { display: none }
+  .collector-marks [data-edition] { font-size: 9px; padding: 1px 3px }
+  .collector-caption h3 { font-size: 1.3em }
+  .collector-condition { flex-wrap: wrap; gap: 1px 4px }
+  [data-large-text=true] .collector-caption { font-size: 13px }
+}
+@container (max-width: 161px) {
+  .collector-condition { flex-direction: column; align-items: start; font-size: .94em }
+  .collector-bottom strong { margin-left: auto }
+  .collector-pattern:has(> span + span) .truncate { display: none }
+  .collector-tools { gap: 0 }
+  .collector-caption { padding-block: 7px }
+}
+@keyframes foil-reveal {
+  from { background-position: 155% 0 }
+  to { background-position: -55% 0 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .collector-card[data-foil][data-recent-acquisition] .collector-stage::after {
+    animation: foil-reveal 1.15s ease-out;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .collector-print { transition: transform .32s cubic-bezier(.2,.8,.2,1) }
+  .collector-card:is(:hover, :focus-visible) .collector-print { transform: translateY(-2px) scale(1.055) }
+  .collector-card:is(:hover, :focus-visible) .collector-stage::after { opacity: .7 }
+  .collector-card[data-foil]:is(:hover, :focus-visible) .collector-stage::after { opacity: .47 }
+  .collector-marks .applied-art > span { transform-origin: bottom; transition: transform .2s }
+  .collector-marks .applied-art > span:hover { transform: scale(1.5); z-index: 1 }
+  .simplified-motion .collector-card .collector-print { transform: none }
+  .simplified-motion .collector-marks .applied-art > span:hover { transform: none }
+  .simplified-motion .collector-card .collector-stage::after { display: none }
+}

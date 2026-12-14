@@ -1,3 +1,5 @@
+import { craftPremium, makeNpcCraft } from '../stickers/economy'
+import { getInstantProceeds, INSTANT_SALE_RATE } from './sellingFees'
 import { nanoid } from 'nanoid'
 import { getMarketAdjustedSkinConditionPrice } from '../data/skinPrices'
 import {
@@ -143,29 +145,12 @@ export function getItemLiquidityScore(item: SkinInstance, fairMarketValue = item
   return clamp(rarityFactor * priceFactor * patternFactor * editionFactor, .005, 1)
 }
 
-export function getInstantSaleRate(item: SkinInstance, fairMarketValue = item.marketValue) {
-  return clamp(.85 + .1 * Math.pow(getItemLiquidityScore(item, fairMarketValue), .45), .85, .95)
-}
-
-export function getInstantSaleQuote(
-  item: SkinInstance,
-  marketValues: Record<string, number>,
-  sellBonus = 1,
-) {
-  const fairMarketValue = getCurrentItemMarketValue(item, marketValues)
-  const baseRate = getInstantSaleRate(item, fairMarketValue)
-  // Better execution closes a diminishing share of the remaining bid/ask
-  // spread. It never turns an instant liquidation into an above-market payout.
-  const executionProgress = Math.max(0, sellBonus - 1)
-  const effectiveRate = clamp(
-    baseRate + (.95 - baseRate) * (1 - Math.exp(-1.35 * executionProgress)),
-    .85,
-    .95,
-  )
+export function getInstantSaleQuote(item: SkinInstance, marketValues: Record<string, number>) {
+  const fairMarketValue = roundCurrency(getCurrentItemMarketValue(item, marketValues))
   return {
-    fairMarketValue: roundCurrency(fairMarketValue),
-    rate: effectiveRate,
-    value: roundCurrency(fairMarketValue * effectiveRate),
+    fairMarketValue,
+    rate: INSTANT_SALE_RATE,
+    value: getInstantProceeds(fairMarketValue),
   }
 }
 
@@ -239,6 +224,7 @@ export function createNpcListing({
   skin?: SkinBase
 }): NpcMarketListing {
   const item = createMarketItem(skin, marketValues, now, prng)
+  item.appliedStickers = makeNpcCraft(item, hashString(item.instanceId))
   const fairMarketValue = roundCurrency(getCurrentItemMarketValue(item, marketValues))
   const liquidityScore = getItemLiquidityScore(item, fairMarketValue)
   const scarcityScore = clamp(1 - liquidityScore, 0, 1)
@@ -250,7 +236,7 @@ export function createNpcListing({
   const askingPrice = roundCurrency(Math.max(.01, fairMarketValue * askMultiplier))
   const reservationDiscount = seller.negotiationTolerance * (.65 + prng() * .35)
   const reservationPrice = roundCurrency(Math.max(
-    fairMarketValue * getInstantSaleRate(item, fairMarketValue) * 1.015,
+    fairMarketValue * INSTANT_SALE_RATE * 1.015,
     askingPrice * (1 - reservationDiscount),
   ))
   return {
@@ -374,7 +360,10 @@ export function negotiateNpcListing(listing: NpcMarketListing, rawOffer: number,
     listing.reservationPrice,
     isRegressive ? previousCounter : previousCounter - (previousCounter - Math.max(offer, listing.reservationPrice)) * clamp(.22 + movement * 2.5, .18, .62),
   ))
-  const phrasePool = isRegressive ? ['I need a better offer. I’m still at {price}.'] : severity > .22 ? lowballPhrases : counterOffer >= listing.askingPrice * .985 ? firmPhrases : counterPhrases
+  const craftValue = craftPremium(listing.item)
+  const phrasePool = round === 1 && craftValue >= 1
+    ? ['I factored the stickers into my price. I can do {price}.']
+    : isRegressive ? ['I need a better offer. I’m still at {price}.'] : severity > .22 ? lowballPhrases : counterOffer >= listing.askingPrice * .985 ? firmPhrases : counterPhrases
 
   return {
     listing: {
@@ -410,7 +399,8 @@ export function getAutomatedBuyerMaximum(listing: Pick<PlayerMarketListing, 'fai
     : isSpecialPattern(listing.item)
       ? 1.12
       : 1.05
-  return roundCurrency(Math.max(.01, listing.fairMarketValue * premium))
+  const craft = craftPremium(listing.item)
+  return roundCurrency(Math.max(.01, listing.fairMarketValue * premium + craft * .06))
 }
 
 export interface MarketplaceTickResult {
@@ -424,6 +414,7 @@ export function tickMarketplace(
   marketValues: Record<string, number>,
   now: number,
   prng: Prng = Math.random,
+  buyerInterest: (item: SkinInstance) => number = () => 1,
 ): MarketplaceTickResult {
   let next = now >= marketplace.nextSupplyTick
     ? refreshNpcSupply(marketplace, marketValues, now, prng)
@@ -439,8 +430,10 @@ export function tickMarketplace(
     const ageTicks = Math.max(1, (now - Math.max(listing.createdAt, marketplace.lastSupplyTick)) / MARKETPLACE_SUPPLY_TICK_MS)
     const attractiveness = getPlayerListingAttractiveness(listing)
     const valueDrag = 1 / (1 + Math.pow(listing.fairMarketValue / 2_500, .45))
-    const specialCollectorBoost = isSpecialPattern(listing.item) ? 1.22 : 1
-    const saleHazard = clamp(attractiveness.score * getItemLiquidityScore(listing.item, listing.fairMarketValue) * valueDrag * specialCollectorBoost * .22 * ageTicks, 0, .72)
+    const craft = craftPremium(listing.item)
+    const specialCollectorBoost = (isSpecialPattern(listing.item) ? 1.22 : 1) *
+      (1 + Math.min(.25, Math.log1p(craft) * .045))
+    const saleHazard = clamp(attractiveness.score * getItemLiquidityScore(listing.item, listing.fairMarketValue) * valueDrag * specialCollectorBoost * buyerInterest(listing.item) * .22 * ageTicks, 0, .72)
     if (listing.askingPrice <= getAutomatedBuyerMaximum(listing) && prng() < saleHazard) {
       completedSales.push(listing)
       return []
@@ -448,7 +441,7 @@ export function tickMarketplace(
     if (!listing.incomingOffer && prng() < clamp(saleHazard * .7 + (listing.askingPrice > listing.fairMarketValue ? .025 : 0), 0, .18)) {
       const buyer = createMarketplaceNpc(Math.floor(prng() * 0xffffffff), listing.item)
       const floor = listing.fairMarketValue * (.86 + buyer.priceSensitivity * .12)
-      const ceiling = Math.min(listing.askingPrice, listing.fairMarketValue * (1 + (isSpecialPattern(listing.item) ? .1 : .035)))
+      const ceiling = Math.min(listing.askingPrice, listing.fairMarketValue * (1 + (isSpecialPattern(listing.item) ? .1 : .035)) + craft * .04)
       const amount = roundCurrency(Math.max(.01, floor + (ceiling - floor) * prng()))
       offerTransactions.push({
         id: nanoid(),

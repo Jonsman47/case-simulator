@@ -122,6 +122,10 @@ describe('CaseOpeningAnimation', () => {
     [3, 'showcase'],
     [5, 'grid'],
     [10, 'dashboard'],
+    [15, 'dashboard'],
+    [20, 'dashboard'],
+    [25, 'dashboard'],
+    [30, 'dashboard'],
   ] as const)('uses the adaptive %i-case %s layout', (count, layout) => {
     const finalItems = makeBatchItems(count)
 
@@ -190,6 +194,7 @@ describe('CaseOpeningAnimation', () => {
     expect(audioInstances[0]?.play).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('case-opening-reel')).toHaveAttribute('data-phase', 'ready')
     expect(screen.getByTestId('case-pre-roll-hero')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('$')
     expect(screen.getByTestId('case-pre-roll-hero').style.getPropertyValue('--case-accent')).toBe(
       'rgb(var(--rarity-special))',
     )
@@ -207,6 +212,7 @@ describe('CaseOpeningAnimation', () => {
     })
 
     expect(screen.getByTestId('case-opening-reel')).toHaveAttribute('data-phase', 'spinning')
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('$')
     expect(screen.getByTestId('case-opening-target')).toHaveTextContent('AK-47 | Redline')
     expect(screen.getByTestId('case-opening-target')).not.toHaveClass('border-rarity-special')
     expect(screen.queryByTestId('animated-rolling-case')).not.toBeInTheDocument()
@@ -230,6 +236,7 @@ describe('CaseOpeningAnimation', () => {
 
     expect(screen.getByTestId('opening-result')).toHaveTextContent('AK-47 | Redline')
     expect(screen.getByTestId('opening-result')).toHaveClass('border-rarity-classified')
+    expect(screen.getByTestId('opening-result')).toHaveTextContent('$31.50')
     expect(audioInstances[0]?.pause).toHaveBeenCalledTimes(1)
     expect(audioInstances[0]?.currentTime).toBe(0)
     expect(onComplete).not.toHaveBeenCalled()
@@ -326,6 +333,24 @@ describe('CaseOpeningAnimation', () => {
     expect(screen.getAllByTestId('roulette-track')[0]).toHaveAttribute('data-reel-length', '20')
   }, 15_000)
 
+  it.each([15, 20, 25, 30])('rolls every case in a %i-open without spoilers', (count) => {
+    const finalItems = makeBatchItems(count)
+    render(<CaseOpeningAnimation finalItem={finalItems[0]} finalItems={finalItems} onComplete={vi.fn()} potentialSkins={[{ skin: fillerSkin, weight: 100 }]} />)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).not.toHaveTextContent('$')
+    expect(screen.queryByTestId('hidden-batch-count')).not.toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(1_250))
+    expect(dialog).not.toHaveTextContent('$')
+    expect(screen.getAllByTestId('case-opening-target')).toHaveLength(count)
+    const tracks = screen.getAllByTestId('roulette-track')
+    expect(tracks).toHaveLength(count)
+    expect(tracks[count - 1]).toHaveAttribute('data-reel-length', '20')
+    act(() => vi.advanceTimersByTime(6_750))
+    expect(screen.getAllByTestId('case-reveal-cell')).toHaveLength(count)
+    expect(screen.getByTestId('opening-result')).toHaveTextContent('$')
+    expect(screen.getByText('Case ' + count)).toBeInTheDocument()
+  }, 15_000)
+
   it('caps decorative reels for a 100 case open while retaining the full batch result', () => {
     const finalItems = makeBatchItems(100)
 
@@ -338,15 +363,15 @@ describe('CaseOpeningAnimation', () => {
       />,
     )
 
-    expect(screen.getAllByTestId('case-pre-roll-cell')).toHaveLength(20)
-    expect(screen.getByTestId('hidden-batch-count')).toHaveTextContent('+80 more')
+    expect(screen.getAllByTestId('case-pre-roll-cell')).toHaveLength(30)
+    expect(screen.getByTestId('hidden-batch-count')).toHaveTextContent('+70 more')
 
     act(() => {
       vi.advanceTimersByTime(1_250)
     })
 
-    expect(screen.getAllByTestId('case-opening-target')).toHaveLength(20)
-    expect(screen.getAllByTestId('roulette-track')[0]).toHaveAttribute('data-reel-length', '17')
+    expect(screen.getAllByTestId('case-opening-target')).toHaveLength(30)
+    expect(screen.getAllByTestId('roulette-track')[0]).toHaveAttribute('data-reel-length', '20')
   }, 15_000)
 
   it('caps 1000-open animation rendering while keeping the batch count visible', () => {
@@ -361,14 +386,14 @@ describe('CaseOpeningAnimation', () => {
       />,
     )
 
-    expect(screen.getAllByTestId('case-pre-roll-cell')).toHaveLength(20)
-    expect(screen.getByTestId('hidden-batch-count')).toHaveTextContent('+980 more')
+    expect(screen.getAllByTestId('case-pre-roll-cell')).toHaveLength(30)
+    expect(screen.getByTestId('hidden-batch-count')).toHaveTextContent('+970 more')
 
     act(() => {
       vi.advanceTimersByTime(1_250)
     })
 
-    expect(screen.getAllByTestId('case-opening-target')).toHaveLength(20)
+    expect(screen.getAllByTestId('case-opening-target')).toHaveLength(30)
     expect(screen.queryByTestId('animated-rolling-case')).not.toBeInTheDocument()
   }, 15_000)
 

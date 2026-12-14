@@ -1,3 +1,4 @@
+import { transactSticker } from '../stickers/state'
 import { nanoid } from 'nanoid'
 import { formatCurrency } from '../utils/format'
 import { getToastPriority } from '../notifications/toastPolicy'
@@ -11,7 +12,6 @@ import {
   getCareerPayrollDiscount,
   getCareerScoutCandidateBonus,
   getCareerScoutWatchlistBonus,
-  getCareerSellerFeeDiscount,
   getCareerTradeUpApprovalBonus,
   getCareerTradeUpContractBonus,
   getCareerTrainingDiscount,
@@ -50,6 +50,7 @@ import {
   getCurrentItemMarketValue,
   getInventoryValue,
 } from '../utils/inventory'
+import { getSellerProceeds } from '../marketplace/sellingFees'
 import { getBulkSaleSummary } from '../utils/inventoryBulk'
 import { findOrderListing, getOrderReservedCash, getReservedBuyOrderCash, MAX_ACTIVE_BUY_ORDERS, MAX_BULK_PURCHASE, MAX_BUY_ORDER_QUANTITY, orderMatchesListing, resolveBuyableListing } from '../marketplace/buyOrders'
 import { validBranches, getKeepBestDuplicateSaleCandidates, shouldAutoSell } from '../utils/autoSell'
@@ -111,13 +112,11 @@ import {
   getClickIncomeMultiplier,
   getTrendPredictionBonus,
   getUpgradeAutomationIntervalMultiplier,
-  getUpgradeSellValueMultiplier,
 } from './upgrades'
 import {
   applyPrestigeEffectsToCase,
   getPrestigeAutomationIntervalMultiplier,
   getPrestigeMarketKnowledgeBonus,
-  getPrestigeSellMultiplier,
 } from './prestige'
 import {
   applySkillEffectsToCase,
@@ -128,7 +127,6 @@ import {
   getSkillMarketKnowledgeBonus,
   getSkillMinigameRewardMultiplier,
   getSkillPassiveIncomeMultiplier,
-  getSkillSellMultiplier,
   getSkillTradeUpInputCostMultiplier,
 } from './skills'
 import {
@@ -223,23 +221,7 @@ function normalizeOpenQuantity(quantity?: number) {
 }
 
 export function getAutomationSaleValue(state: GameState, item: SkinInstance) {
-  const progressionMultiplier =
-    getAutomationSellMultiplier(state.automation) *
-    getUpgradeSellValueMultiplier(state.upgrades) *
-    getPrestigeSellMultiplier(state.prestigeBonuses) *
-    getSkillSellMultiplier(state.learnedSkillNodeIds)
-  const collectionMultiplier = applyCollectionSellValueBonus(
-    1,
-    item,
-    state.collectionRewards,
-    getGameEventCollectionRewardMultiplier(state.activeEvents),
-  )
-
-  return getInstantSaleQuote(
-    item,
-    state.marketValues,
-    progressionMultiplier * collectionMultiplier,
-  ).value
+  return getInstantSaleQuote(item, state.marketValues).value
 }
 
 function appendEvents(state: GameState, events: GameUiEvent[]) {
@@ -919,6 +901,7 @@ function openCase(
   const discoveredAt = openedAt
   const openedItems: SkinInstance[] = []
   const autoSoldItems: SkinInstance[] = []
+  const autoSaleQuotes = new Map<string, ReturnType<typeof getInstantSaleQuote>>()
   let collectionBook = state.collectionBook
   let inventory = state.inventory
   const knownSkinIds = new Set(state.collectionBook.map((entry) => entry.skinId))
@@ -952,12 +935,13 @@ function openCase(
     )
 
     if (saleItemsById.size > 0) {
-      autoSoldItems.push(...[...saleItemsById.values()].filter((saleItem) => getAutomationSaleValue(state, saleItem) > 0).map((saleItem) => ({
-        ...saleItem,
-        marketValue: getAutomationSaleValue(state, saleItem),
-      })))
-      const actualSoldIds = new Set(autoSoldItems.map((item) => item.instanceId))
-      inventory = inventory.filter((inventoryItem) => !actualSoldIds.has(inventoryItem.instanceId))
+      for (const saleItem of saleItemsById.values()) {
+        const quote = getInstantSaleQuote(saleItem, state.marketValues)
+        if (quote.value <= 0) continue
+        autoSaleQuotes.set(saleItem.instanceId, quote)
+        autoSoldItems.push(saleItem)
+      }
+      inventory = inventory.filter((inventoryItem) => !autoSaleQuotes.has(inventoryItem.instanceId))
     }
   }
 
@@ -968,7 +952,7 @@ function openCase(
   )
   const totalCost = openingCreditQuote.cashCost
   const autoSellValue = roundCurrency(
-    autoSoldItems.reduce((total, item) => total + item.marketValue, 0),
+    [...autoSaleQuotes.values()].reduce((total, quote) => total + quote.value, 0),
   )
   const money = roundCurrency(currentMoney - totalCost + autoSellValue)
   const rareDrops = openedItems.filter((item) => isRareDrop(item.rarity)).length
@@ -1034,8 +1018,8 @@ function openCase(
           type: 'instant-sale' as const,
           source: 'auto-sell' as const,
           item,
-          price: item.marketValue,
-          fairMarketValue: getCurrentItemMarketValue(item, state.marketValues),
+          price: autoSaleQuotes.get(item.instanceId)!.value,
+          fairMarketValue: autoSaleQuotes.get(item.instanceId)!.fairMarketValue,
           createdAt: discoveredAt,
         })),
         ...state.marketplace.transactions,
@@ -2571,14 +2555,10 @@ function sellItem(state: GameState, itemId: string): GameState {
   if (!Number.isFinite(salePrice) || salePrice <= 0) {
     return failItemSale(state, itemId, 'This skin has no valid Instant Sale quote right now.')
   }
-  const soldItem = {
-    ...item,
-    marketValue: salePrice,
-  }
   const event: GameUiEvent = {
     id: nanoid(),
     type: 'item_sold',
-    item: soldItem,
+    item,
     salePrice,
     createdAt: soldAt,
   }
@@ -2628,15 +2608,13 @@ function sellItems(state: GameState, itemIds: string[], expectedTotal?: number):
     return failItemSale(state, 'bulk', 'Selected Auction purchases are still in their 24-hour instant-resale hold.')
   }
 
-  const soldItems = eligibleItems.map((item) => ({
-    ...item,
-    marketValue: getAutomationSaleValue(state, item),
-  }))
-  if (soldItems.some((item) => !Number.isFinite(item.marketValue) || item.marketValue <= 0)) {
+  const saleQuotes = eligibleItems.map((item) => getInstantSaleQuote(item, state.marketValues))
+  if (saleQuotes.some((quote) => !Number.isFinite(quote.value) || quote.value <= 0)) {
     return failItemSale(state, 'bulk', 'One or more selected skins have no valid Instant Sale quote right now.')
   }
+  const soldItems = eligibleItems
   const soldItemIds = new Set(soldItems.map((item) => item.instanceId))
-  const saleValue = roundCurrency(soldItems.reduce((total, item) => total + item.marketValue, 0))
+  const saleValue = roundCurrency(saleQuotes.reduce((total, quote) => total + quote.value, 0))
   if (expectedTotal !== undefined && saleValue !== expectedTotal) {
     return failItemSale(state, 'bulk', 'Instant Sale Total changed. Review the new amount before selling.')
   }
@@ -2663,9 +2641,9 @@ function sellItems(state: GameState, itemIds: string[], expectedTotal?: number):
     marketplace: {
       ...state.marketplace,
       transactions: [
-        ...soldItems.map((soldItem) => ({
-          id: nanoid(), type: 'instant-sale' as const, item: soldItem, price: soldItem.marketValue,
-          fairMarketValue: getCurrentItemMarketValue(soldItem, state.marketValues), createdAt: soldAt,
+        ...soldItems.map((item, index) => ({
+          id: nanoid(), type: 'instant-sale' as const, item, price: saleQuotes[index].value,
+          fairMarketValue: saleQuotes[index].fairMarketValue, createdAt: soldAt,
         })),
         ...state.marketplace.transactions,
       ].slice(0, 160),
@@ -2906,12 +2884,13 @@ function completePlayerMarketSale(
   const listing = state.marketplace.playerListings.find((candidate) => candidate.id === listingId)
   if (!listing) return { ...state, lastError: 'That listing is no longer active.' }
   const price = roundCurrency(priceOverride ?? listing.askingPrice)
-  const netPrice = roundCurrency(price * (1 - Math.max(0.025, 0.05 - getCareerSellerFeeDiscount(state.careerUpgrades))))
+  const netPrice = getSellerProceeds(price, state.careerUpgrades)
   const marketplace = rememberMarketplaceRequest({
     ...state.marketplace,
     playerListings: state.marketplace.playerListings.filter((candidate) => candidate.id !== listingId),
     transactions: [{
       id: nanoid(), type: priceOverride === undefined ? 'player-sale' as const : 'negotiated-sale' as const, item: listing.item, price,
+      netProceeds: netPrice,
       fairMarketValue: listing.fairMarketValue,
       counterparty: listing.incomingOffer?.buyer.username,
       createdAt: now,
@@ -2933,18 +2912,22 @@ function completePlayerMarketSale(
 }
 
 function tickMarketplaceState(state: GameState, now = Date.now(), prng: Prng = Math.random) {
-  const result = tickMarketplace(state.marketplace, state.marketValues, now, prng)
-  const feeRate = Math.max(0.025, 0.05 - getCareerSellerFeeDiscount(state.careerUpgrades))
-  const revenue = roundCurrency(result.completedSales.reduce((sum, listing) => sum + listing.askingPrice * (1 - feeRate), 0))
+  const analyst = getAutomationSellMultiplier(state.automation)
+  const collectionBoost = getGameEventCollectionRewardMultiplier(state.activeEvents)
+  const result = tickMarketplace(state.marketplace, state.marketValues, now, prng, (item) =>
+    applyCollectionSellValueBonus(analyst, item, state.collectionRewards, collectionBoost),
+  )
   const saleTransactions = result.completedSales.map((listing) => ({
     id: nanoid(),
     type: 'player-sale' as const,
     item: listing.item,
     price: listing.askingPrice,
+    netProceeds: getSellerProceeds(listing.askingPrice, state.careerUpgrades),
     fairMarketValue: listing.fairMarketValue,
     counterparty: 'Marketplace buyer',
     createdAt: now,
   }))
+  const revenue = roundCurrency(saleTransactions.reduce((sum, sale) => sum + sale.netProceeds, 0))
   return withInventoryValuation({
     ...state,
     money: roundCurrency(clampNumber(state.money) + revenue),
@@ -3409,6 +3392,14 @@ function deliverQuestItem(state: GameState, questId: string, itemId: string, req
 
 function reduceGameState(state: GameState, action: GameAction): GameState {
   switch (action.type) {
+    case 'LICENSE_CAPSULE':
+    case 'OPEN_CAPSULE':
+    case 'BUY_STICKER':
+    case 'SELL_STICKER':
+    case 'APPLY_STICKER': {
+      const updated = transactSticker(state, action)
+      return updated.inventory === state.inventory ? updated : withInventoryValuation(updated)
+    }
     case 'ADD_MONEY':
       return {
         ...state,

@@ -24,7 +24,6 @@ import {
   getTrendPredictionBonus,
   getUpgradeAutomationIntervalMultiplier,
   getUpgradeLevel,
-  getUpgradeSellValueMultiplier,
   getWarehouseUpgradeCapacityBonus,
   type UpgradeDefinition,
 } from '../data/upgrades'
@@ -253,7 +252,7 @@ export function UpgradeShopView() {
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
         <EffectSummary label="Case Discount" value={formatPercent(getCaseCostReduction(state.upgrades))} />
-        <EffectSummary label="Sell Multiplier" value={`${formatPercent(getUpgradeSellValueMultiplier(state.upgrades) - 1)} bonus`} />
+        <EffectSummary label="Instant Sell" value="85% payout" />
         <EffectSummary label="Max Batch" value={String(getMaxMultiOpenBatch(state.upgrades, state.learnedSkillNodeIds))} />
         <EffectSummary label="Automation Speed" value={`${formatPercent(automationReduction)} faster`} />
         <EffectSummary label="Opening Speed" value={`${formatPercent(getOpeningAnimationSpeedBonus(state.upgrades))} faster`} />

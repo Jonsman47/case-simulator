@@ -85,15 +85,15 @@ export const AUTOMATION_MODULE_DEFINITIONS: Record<
   [AutomationModuleId.MarketAnalyst]: {
     id: AutomationModuleId.MarketAnalyst,
     name: 'Market Analyst',
-    description: 'Improves buyer access and closes part of the instant-sale spread with diminishing returns.',
+    description: 'Increases buyer interest in your CSWEAR listings while enabled. Instant Sell still pays 85%.',
     baseCost: 4_000,
     costMultiplier: 2.25,
     maxLevel: 8,
     resourceLabel: 'signals',
     getCurrentBenefit: (level) =>
-      level > 0 ? `+${Math.round(getMarketAnalystSellBonus(level) * 100)}% execution rating` : 'Locked',
+      level > 0 ? `+${Math.round(getMarketAnalystSellBonus(level) * 100)}% CSWEAR buyer interest` : 'Locked',
     getNextBenefit: (level) =>
-      `+${Math.round(getMarketAnalystSellBonus(level + 1) * 100)}% execution rating`,
+      `+${Math.round(getMarketAnalystSellBonus(level + 1) * 100)}% CSWEAR buyer interest`,
   },
   [AutomationModuleId.WarehouseSystem]: {
     id: AutomationModuleId.WarehouseSystem,

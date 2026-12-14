@@ -81,7 +81,7 @@ function getModuleTotalLabel(moduleState: AutomationModuleState) {
   }
 
   if (moduleState.id === AutomationModuleId.MarketAnalyst) {
-    return `+${Math.round(getMarketAnalystSellBonus(moduleState.level) * 100)}% execution rating`
+    return `+${Math.round(getMarketAnalystSellBonus(moduleState.level) * 100)}% CSWEAR buyer interest`
   }
 
   if (moduleState.id === AutomationModuleId.WarehouseSystem) {

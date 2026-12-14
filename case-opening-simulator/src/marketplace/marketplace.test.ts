@@ -54,7 +54,7 @@ describe('simulated NPC marketplace', () => {
     expect(populated.virtualMarketEpoch).toBe(0)
   })
 
-  it('quotes full-instance instant sales only inside the 85–95% band', () => {
+  it('deducts exactly 15% for ordinary and exceptional instant sales', () => {
     const ordinary = makeItem({ marketValue: 100 })
     const exceptional = makeItem({
       marketValue: 2_000,
@@ -62,11 +62,8 @@ describe('simulated NPC marketplace', () => {
     })
     const ordinaryQuote = getInstantSaleQuote(ordinary, {})
     const exceptionalQuote = getInstantSaleQuote(exceptional, {})
-    expect(ordinaryQuote.rate).toBeGreaterThanOrEqual(.85)
-    expect(ordinaryQuote.rate).toBeLessThanOrEqual(.95)
-    expect(exceptionalQuote.rate).toBeGreaterThanOrEqual(.85)
-    expect(exceptionalQuote.rate).toBeLessThanOrEqual(.95)
-    expect(exceptionalQuote.value).toBeGreaterThan(ordinaryQuote.value * 10)
+    expect(ordinaryQuote).toEqual({ fairMarketValue: 100, rate: .85, value: 85 })
+    expect(exceptionalQuote).toEqual({ fairMarketValue: 2_000, rate: .85, value: 1_700 })
   })
 
   it('keeps a coherent reservation floor and remembers regressive offers', () => {

@@ -1,18 +1,10 @@
 import {
   AutoSellRuleType,
-  type PrestigeBonusLevels,
   Rarity,
-  type SkillNodeId,
   type AutoSellRule,
-  type CollectionRewardProgress,
   type SkinInstance,
-  type UpgradeLevels,
 } from '../data/models'
 import { raritySortOrder } from './inventoryFilters'
-import { applyCollectionSellValueBonus } from './collectionRewards'
-import { getUpgradeSellValueMultiplier } from '../data/upgrades'
-import { getPrestigeSellMultiplier } from '../data/prestige'
-import { getSkillSellMultiplier } from '../data/skills'
 import { isExceptionalPattern } from './skinPatterns'
 import { getInstantSaleQuote } from '../marketplace/marketplace'
 
@@ -30,28 +22,8 @@ function roundCurrency(value: number) {
   return Number(value.toFixed(2))
 }
 
-function getItemSaleValue(
-  item: SkinInstance,
-  marketValues: MarketValues,
-  collectionRewards: CollectionRewardProgress[] = [],
-  upgrades: UpgradeLevels = {},
-  prestigeBonuses: PrestigeBonusLevels = {},
-  learnedSkillNodeIds: SkillNodeId[] = [],
-  collectionRewardMultiplier = 1,
-  automationSellMultiplier = 1,
-) {
-  const progressionMultiplier =
-    getUpgradeSellValueMultiplier(upgrades) *
-    getPrestigeSellMultiplier(prestigeBonuses) *
-    getSkillSellMultiplier(learnedSkillNodeIds) *
-    automationSellMultiplier
-  const collectionMultiplier = applyCollectionSellValueBonus(
-    1,
-    item,
-    collectionRewards,
-    collectionRewardMultiplier,
-  )
-  return getInstantSaleQuote(item, marketValues, progressionMultiplier * collectionMultiplier).value
+function getItemSaleValue(item: SkinInstance, marketValues: MarketValues) {
+  return getInstantSaleQuote(item, marketValues).value
 }
 
 function compareDuplicateKeeper(
@@ -81,7 +53,7 @@ function isQuickSellProtected(
   marketValues: MarketValues,
   autoSellRules: AutoSellRule[],
 ) {
-  if (item.isLocked || item.isFavorited) {
+  if (item.isLocked || item.isFavorited || item.appliedStickers?.length) {
     return true
   }
 
@@ -121,12 +93,6 @@ export function getBulkSaleSummary(
   inventory: SkinInstance[],
   marketValues: MarketValues,
   instanceIds: string[],
-  collectionRewards: CollectionRewardProgress[] = [],
-  upgrades: UpgradeLevels = {},
-  prestigeBonuses: PrestigeBonusLevels = {},
-  learnedSkillNodeIds: SkillNodeId[] = [],
-  collectionRewardMultiplier = 1,
-  automationSellMultiplier = 1,
 ): BulkSaleSummary {
   const selectedIdSet = new Set(instanceIds)
   const selectedItems = inventory.filter((item) => selectedIdSet.has(item.instanceId))
@@ -135,16 +101,7 @@ export function getBulkSaleSummary(
   const saleableItems = selectedItems.filter((item) => !item.isLocked && (item.instantSaleAvailableAt ?? 0) <= Date.now())
   const totalValue = roundCurrency(
     saleableItems.reduce(
-      (total, item) => total + getItemSaleValue(
-        item,
-        marketValues,
-        collectionRewards,
-        upgrades,
-        prestigeBonuses,
-        learnedSkillNodeIds,
-        collectionRewardMultiplier,
-        automationSellMultiplier,
-      ),
+      (total, item) => total + getItemSaleValue(item, marketValues),
       0,
     ),
   )
@@ -162,24 +119,8 @@ export function getSelectedItemsValue(
   inventory: SkinInstance[],
   marketValues: MarketValues,
   instanceIds: string[],
-  collectionRewards: CollectionRewardProgress[] = [],
-  upgrades: UpgradeLevels = {},
-  prestigeBonuses: PrestigeBonusLevels = {},
-  learnedSkillNodeIds: SkillNodeId[] = [],
-  collectionRewardMultiplier = 1,
-  automationSellMultiplier = 1,
 ) {
-  return getBulkSaleSummary(
-    inventory,
-    marketValues,
-    instanceIds,
-    collectionRewards,
-    upgrades,
-    prestigeBonuses,
-    learnedSkillNodeIds,
-    collectionRewardMultiplier,
-    automationSellMultiplier,
-  ).totalValue
+  return getBulkSaleSummary(inventory, marketValues, instanceIds).totalValue
 }
 
 export function selectDuplicates(

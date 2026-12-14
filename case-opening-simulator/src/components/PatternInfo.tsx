@@ -2,6 +2,7 @@ import { CircleHelp, Hash, Sparkles } from 'lucide-react'
 import type { SkinInstance } from '../data/models'
 import { formatCurrency } from '../utils/format'
 import { getPatternTierLabel, isSpecialPattern } from '../utils/skinPatterns'
+import { craftPremium } from '../stickers/economy'
 
 type PatternBadgeItem = Pick<SkinInstance, 'paintSeed' | 'pattern'>
 
@@ -44,7 +45,8 @@ export function PatternBadge({ compact = false, item }: { compact?: boolean; ite
 }
 
 export function PatternDetails({ estimatedValue, item }: { estimatedValue?: number; item: SkinInstance }) {
-  const finalValue = estimatedValue ?? item.marketValue
+  const craft = craftPremium(item)
+  const finalValue = estimatedValue ?? (item.marketValue + craft)
 
   if (item.paintSeed === undefined || !item.pattern) {
     return (
@@ -56,8 +58,9 @@ export function PatternDetails({ estimatedValue, item }: { estimatedValue?: numb
   }
 
   const multiplier = Math.max(1, item.pattern.premiumMultiplier)
-  const baseValue = finalValue / multiplier
-  const premium = Math.max(0, finalValue - baseValue)
+  const cleanValue = Math.max(0, finalValue - craft)
+  const baseValue = cleanValue / multiplier
+  const premium = Math.max(0, cleanValue - baseValue)
 
   return (
     <section className={`border bg-cs-panel p-4 ${isSpecialPattern(item) ? 'border-rarity-special/70' : 'border-cs-border'}`}>
@@ -74,6 +77,7 @@ export function PatternDetails({ estimatedValue, item }: { estimatedValue?: numb
         {item.pattern.bluePercentage !== undefined ? <PatternStat label="Blue Coverage" value={`${item.pattern.bluePercentage.toFixed(1)}%`} /> : null}
         <PatternStat label="Base Value" value={formatCurrency(baseValue)} />
         <PatternStat label="Pattern Premium" value={premium > 0 ? `+${formatCurrency(premium)} (${multiplier.toFixed(2)}x)` : formatCurrency(0)} />
+        {craft > 0 && <PatternStat label="Sticker Premium" value={`+${formatCurrency(craft)}`} />}
         <PatternStat label="Estimated Value" value={formatCurrency(finalValue)} tone="green" />
       </dl>
       {item.pattern.description ? <p className="mt-3 text-xs text-cs-muted">{item.pattern.description}</p> : null}

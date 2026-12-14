@@ -362,6 +362,14 @@ function classifyAction(action: GameAction): {
   switch (action.type) {
     case 'OPEN_CASE':
       return { type: 'case-opening', source: action.payload.caseId, destination: 'case inventory' }
+    case 'LICENSE_CAPSULE':
+      return { type: 'case-license', source: 'player cash', destination: 'Capsule license · ' + action.capsuleId }
+    case 'OPEN_CAPSULE':
+      return { type: 'case-opening', source: action.capsuleId, destination: 'Sticker collection' }
+    case 'BUY_STICKER':
+      return { type: 'marketplace-purchase', source: 'player cash', destination: action.stickerId }
+    case 'SELL_STICKER':
+      return { type: 'marketplace-sale', source: action.stickerId, destination: 'player cash' }
     case 'PURCHASE_CASE_LICENSE':
       return { type: 'case-license', source: 'player cash', destination: action.caseId }
     case 'SELL_ITEM':

@@ -1,3 +1,4 @@
+import { craftPremium } from '../stickers/economy'
 import type { GameState, InventoryItem } from '../data/gameState'
 import { getMarketAdjustedSkinConditionPrice } from '../data/skinPrices'
 import { roundCurrency } from './safeNumbers'
@@ -25,6 +26,11 @@ export function getCurrentItemMarketValue(
   item: InventoryItem,
   marketValues: GameState['marketValues'],
 ) {
+  const price = baseSkinPrice(item, marketValues)
+  return item.appliedStickers?.length ? roundCurrency(price + craftPremium(item)) : price
+}
+
+function baseSkinPrice(item: InventoryItem, marketValues: GameState['marketValues']) {
   const generatedPrice = getMarketAdjustedSkinConditionPrice({
     fallbackValue: undefined,
     isStatTrak: Boolean(item.statTrak),

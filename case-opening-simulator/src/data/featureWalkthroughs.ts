@@ -53,7 +53,7 @@ export const FEATURE_WALKTHROUGHS: readonly FeatureWalkthrough[] = [
     { title: 'Search the market', body: 'Search and filter simulated skin markets to narrow the offers.', target: '[placeholder="Search all skins"]', recovery: 'The market catalog must be open to show its search control.' },
     { title: 'Compare prices', body: 'A market card shows an estimated starting price and offer count. Check an exact listing before buying.', target: '[data-guide-target="cswear-catalog"]', recovery: 'Return to the market catalog to compare offers.' },
     { title: 'Buying and negotiating', body: 'A listing shows its asking price, Float and Pattern. Negotiation can change the price, but never buys automatically.', target: '[data-guide-target="cswear-market"]', recovery: 'Open a skin market to review its listings.' },
-    { title: 'Your listings', body: 'Your own listed skins are held in escrow until a sale or cancellation. Check fees before listing.', target: '[data-guide-target="cswear-tabs"]', recovery: 'Use the CSWEAR tabs to find your listings.' },
+    { title: 'Your listings', body: 'Listed skins stay in escrow until a sale or cancellation. Selling costs 1%, or less with Career’s Fee Desk. Instant Sell deducts 15%.', target: '[data-guide-target="cswear-tabs"]', recovery: 'Use the CSWEAR tabs to find your listings.' },
   ] },
   { id: 'career', label: 'Career & Upgrades', path: '/career', steps: [
     { title: 'Level and XP', body: 'Real gameplay adds Career XP. Your level and rank show your progress.', target: '[data-guide-target="career-progress"]' },

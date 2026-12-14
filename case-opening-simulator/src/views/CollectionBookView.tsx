@@ -20,7 +20,6 @@ import {
   type CollectionRewardStatus,
 } from '../utils/collectionRewards'
 import { formatCurrency } from '../utils/format'
-import { getCurrentItemMarketValue } from '../utils/inventory'
 import { getRarityLabel, getSkinRarityLabel } from '../utils/itemLabels'
 import type { GameUiEvent } from '../data/gameState'
 
@@ -211,7 +210,7 @@ function CollectionRewardsPanel({ statuses }: { statuses: CollectionRewardStatus
           </p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          <RewardBadge label="+1% Sell Value" title="Complete every finish for a weapon type." />
+          <RewardBadge label="+1% CSWEAR buyer interest" title="Complete every finish for a weapon to attract more CSWEAR buyers for it." />
           <RewardBadge label="+5% Case Discount" title="Complete every skin from a case." />
           <RewardBadge label="+2% Luck" title="Complete an entire rarity tier." />
           <RewardBadge label="Prestige Bonus" title="Complete every skin in every wear." />
@@ -585,13 +584,6 @@ export function CollectionBookView() {
 
     return state.inventory.find((item) => item.instanceId === activeItemId)
   }, [activeItemId, state.inventory])
-  const activeItemSaleValue = useMemo(() => {
-    if (!activeItem) {
-      return undefined
-    }
-
-    return getCurrentItemMarketValue(activeItem, state.marketValues)
-  }, [activeItem, state.marketValues])
 
   return (
     <section className="w-full border border-cs-border bg-cs-surface p-4 sm:p-5" data-onboarding-target="collection-book">
@@ -766,7 +758,7 @@ export function CollectionBookView() {
         onToggleFavorite={toggleItemFavorite}
         onToggleLock={toggleItemLock}
         marketHistory={state.marketHistory}
-        saleValue={activeItemSaleValue}
+        marketValues={state.marketValues}
       />
 
       {activeRewardEvent ? (

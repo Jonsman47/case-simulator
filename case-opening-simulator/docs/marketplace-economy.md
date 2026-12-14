@@ -36,10 +36,11 @@ This is a fictional in-game market. It never connects to Steam trading, handles 
 - Listing an owned unlocked item moves it to escrow immediately. Cancellation and expiry restore that exact instance; no valuation or Pattern field is regenerated.
 - Periodic market ticks may create one bounded NPC offer based on asking price versus fair value, item liquidity, rarity, Pattern, float and the buyer's preferences. Attractive liquid listings sell faster; unreasonable asks can remain unsold indefinitely.
 - Accept and decline are explicit. Accepted sales credit once and append durable transaction history. Offers and listings survive save/load.
+- CSWEAR deducts 1% from the agreed price. Each Fee Desk level lowers the fee by 0.1 percentage points to a minimum of 0.5%. Manual and automatic fills record both the agreed price and net proceeds. Cash, sale revenue and realized trading XP use the net proceeds.
 
 ## Instant selling and auto-sell
 
-- Manual, bulk and automatic instant sales use the same deterministic item quote. Baseline liquidity returns 85–95% of current item value; existing legitimate progression bonuses are applied and the final quote is safely bounded and displayed before confirmation.
+- Instant Sell, bulk sales and Auto-Sell pay 85% of each current estimate. Each payment rounds to the nearest cent before summing. Market Analyst and completed weapon collections increase buyer interest in CSWEAR listings.
 - `Sell Duplicates — Keep Best` groups by base weapon/finish identity and can retain a custom N eligible copies. It ranks by actual final item value with deterministic tie-breaking.
 - Locked, favorite, exceptional Pattern, knife/glove and configured StatTrak/Souvenir protections are retained in addition to N. The preview separates kept/protected items from proposed sales.
 

@@ -1,10 +1,12 @@
+import { canCraft, makeNpcCraft, craftPremium } from '../stickers/economy'
 import { getMarketAdjustedSkinConditionPrice } from '../data/skinPrices'
 import { Rarity, WearCondition, type NpcMarketListing, type SkinBase, type SkinInstance, type SkinPattern } from '../data/models'
 import { getSkinMarketPriceRange } from '../utils/patternPriceExplorer'
 import { roundCurrency } from '../utils/safeNumbers'
 import { applyPatternPremium, classifySkinPattern, getPatternPremiumValue } from '../utils/skinPatterns'
 import { applyWearMultiplier, getPossibleWearFloatRangesForSkin, WEAR_CONDITION_ORDER } from '../utils/wear'
-import { MARKETPLACE_EPOCH_MS, createMarketplaceNpc, getInstantSaleRate } from './marketplace'
+import { INSTANT_SALE_RATE } from './sellingFees'
+import { MARKETPLACE_EPOCH_MS, createMarketplaceNpc } from './marketplace'
 
 export const VIRTUAL_MARKET_EPOCH_MS = MARKETPLACE_EPOCH_MS
 export const VIRTUAL_MARKET_PAGE_SIZE = 24
@@ -15,6 +17,7 @@ export type VirtualListingEdition = 'all' | 'normal' | 'stattrak' | 'souvenir'
 export type VirtualPatternTier = 'all' | 'special' | SkinPattern['tier']
 
 export interface VirtualListingFilters {
+  stickeredOnly?: boolean
   minPrice?: number
   maxPrice?: number
   wear?: WearCondition | 'all'
@@ -242,7 +245,11 @@ export function createVirtualListing({
     skin,
     wear,
   }) ?? fallback)
-  const fairMarketValue = roundCurrency(applyPatternPremium(baseMarketValue, pattern))
+  const appliedStickers = makeNpcCraft(skin, hashVirtualMarketValue(id + ':craft:' + seed))
+  const cleanValue = roundCurrency(applyPatternPremium(baseMarketValue, pattern))
+  const fairMarketValue = appliedStickers
+    ? roundCurrency(cleanValue + craftPremium({ weapon: skin.weapon, appliedStickers }))
+    : cleanValue
   const npcSeed = hashVirtualMarketValue(`${id}:seller:${seed}`)
   const seller = createMarketplaceNpc(npcSeed, skin)
   const scarcityScore = clamp(1 - Math.min(1, getVirtualSkinSupply(skin, marketValues[skin.id], epoch, seed) / 50_000), 0, 1)
@@ -252,7 +259,7 @@ export function createVirtualListing({
   const askingPrice = roundCurrency(Math.max(.01, fairMarketValue * normalBias * rareAskPremium))
   const reservationDiscount = seller.negotiationTolerance * (.55 + getDimensionValue(sourceIndex, skin.id, epoch, 'reservation') * .35)
   const reservationPrice = roundCurrency(Math.max(
-    fairMarketValue * getInstantSaleRate({ ...skin, instanceId: `${id}-item`, wear, floatValue, paintSeed, pattern, baseMarketValue, patternPremium: getPatternPremiumValue(baseMarketValue, pattern), marketValue: fairMarketValue, statTrak, souvenir, isLocked: false, isFavorited: false, discoveredAt: epoch * VIRTUAL_MARKET_EPOCH_MS }, fairMarketValue) * 1.01,
+    fairMarketValue * INSTANT_SALE_RATE * 1.01,
     askingPrice * (1 - reservationDiscount),
   ))
   const epochStart = epoch * VIRTUAL_MARKET_EPOCH_MS
@@ -266,7 +273,8 @@ export function createVirtualListing({
     pattern,
     baseMarketValue,
     patternPremium: getPatternPremiumValue(baseMarketValue, pattern),
-    marketValue: fairMarketValue,
+    marketValue: cleanValue,
+    appliedStickers,
     statTrak,
     souvenir,
     isLocked: false,
@@ -289,6 +297,7 @@ export function createVirtualListing({
 }
 
 function matchesFilters(listing: NpcMarketListing, filters: VirtualListingFilters) {
+  if (filters.stickeredOnly && !listing.item.appliedStickers?.length) return false
   if (typeof filters.minPrice === 'number' && listing.askingPrice < filters.minPrice) return false
   if (typeof filters.maxPrice === 'number' && listing.askingPrice > filters.maxPrice) return false
   if (filters.wear && filters.wear !== 'all' && listing.item.wear !== filters.wear) return false
@@ -387,7 +396,7 @@ export function createVirtualListingContinuationFilters(
 }
 
 function estimateFilteredSupply(skin: SkinBase, supply: number, filters: VirtualListingFilters, epoch: number, seed: number) {
-  let factor = 1
+  let factor = filters.stickeredOnly ? (canCraft(skin) ? .22 : 0) : 1
   if (filters.wear && filters.wear !== 'all') factor *= filters.wear === WearCondition.FieldTested ? .33 : filters.wear === WearCondition.BattleScarred ? .27 : filters.wear === WearCondition.MinimalWear ? .2 : .1
   if (typeof filters.minFloat === 'number' || typeof filters.maxFloat === 'number') factor *= clamp((filters.maxFloat ?? 1) - (filters.minFloat ?? 0), .001, 1)
   if (filters.edition === 'stattrak') factor *= (skin.hasStatTrak ?? skin.statTrak) ? .085 : 0

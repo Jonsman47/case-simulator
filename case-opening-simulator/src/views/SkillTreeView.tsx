@@ -28,7 +28,6 @@ import {
   getSkillOfflineEarningsMultiplier,
   getSkillOpeningFlowBonus,
   getSkillPrestigePointMultiplier,
-  getSkillSellMultiplier,
   getSkillSpecialDropPressure,
   getSkillTrophySlotBonus,
   getSkillTradeUpInputCostMultiplier,
@@ -243,7 +242,7 @@ export function SkillTreeView() {
               <Sparkles className="text-rarity-special" size={22} />
             </div>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              <EffectPill label="Sale Execution" value={`${formatPercent(getSkillSellMultiplier(state.learnedSkillNodeIds) - 1)} rating`} />
+              <EffectPill label="Instant Sell" value="85% payout" />
               <EffectPill label="Float Research" value={`Depth ${getSkillWearBonusWeight(state.learnedSkillNodeIds)} / drop odds unchanged`} />
               <EffectPill label="Special Pressure" value={`${formatPercent(getSkillSpecialDropPressure(state.learnedSkillNodeIds))} pressure`} />
               <EffectPill label="Automation" value={`${formatPercent(automationReduction)} faster`} />

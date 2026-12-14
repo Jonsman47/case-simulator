@@ -1,5 +1,7 @@
 import { getCareerSnapshot, type CareerSpecializationId, type CareerState } from './careerProgress'
 
+export const CSWEAR_BASE_FEE = 0.01
+
 export type UpgradeSpecialization = Exclude<CareerSpecializationId, 'work'>
 export type CareerUpgradeLevels = Record<string, number>
 export type CareerUpgradeEffectKind = 'unlock' | 'capacity' | 'speed' | 'discount' | 'precision'
@@ -99,7 +101,7 @@ const TRADING_UPGRADES = defineBranch('trading', [
   { id: 'trading.deal-indicators', group: 'CSWEAR tools', name: 'Credible Deal Indicators', description: 'Unlocks discount indicators only when valuation confidence is sufficient.', consumer: 'Trading research report', effectKey: 'trading.dealIndicators', effectKind: 'precision', effectPerLevel: 1, effectUnit: ' confidence tier', baseCash: 8_000, rankMultiplier: 1.4, requiredLevel: 40, maxLevel: 3, prerequisites: ['trading.price-confidence', 'trading.liquidity-analysis'] },
   { id: 'trading.listing-history', group: 'CSWEAR tools', name: 'Listing History', description: 'Adds bounded listing-history context to manual comparisons.', consumer: 'Trading research report', effectKey: 'trading.listingHistoryDays', effectKind: 'precision', effectPerLevel: 7, effectUnit: ' days of listing context', baseCash: 9_000, rankMultiplier: 1.45, requiredLevel: 42, maxLevel: 4 },
   { id: 'trading.listing-capacity', group: 'Selling', name: 'Listing Capacity', description: 'Raises the Sales Assistant active ordinary-listing ceiling.', consumer: 'Sales Assistant listing validation', effectKey: 'business.salesListingCapacity', effectKind: 'capacity', effectPerLevel: 3, effectUnit: ' active listings', baseCash: 7_000, rankMultiplier: 1.35, requiredLevel: 35, maxLevel: 5 },
-  { id: 'trading.fee-desk', group: 'Selling', name: 'Fee Desk', description: 'Reduces simulated CSWEAR seller fees within a strict safe cap.', consumer: 'Marketplace player-sale settlement', effectKey: 'trading.sellerFeeDiscount', effectKind: 'discount', effectPerLevel: 0.005, effectUnit: ' lower seller fee', baseCash: 12_000, rankMultiplier: 1.5, requiredLevel: 45, maxLevel: 5 },
+  { id: 'trading.fee-desk', group: 'Selling', name: 'Fee Desk', description: 'Each level lowers the CSWEAR seller fee by 0.1 percentage points.', consumer: 'Marketplace player-sale settlement', effectKey: 'trading.sellerFeeDiscount', effectKind: 'discount', effectPerLevel: 0.001, effectUnit: ' lower seller fee', baseCash: 12_000, rankMultiplier: 1.5, requiredLevel: 45, maxLevel: 5 },
   { id: 'trading.price-presets', group: 'Selling', name: 'Pricing Presets', description: 'Adds fair-value-relative manual listing presets.', consumer: 'Trading research tool capacity', effectKey: 'trading.pricePresets', effectKind: 'capacity', effectPerLevel: 1, effectUnit: ' pricing presets', baseCash: 5_500, rankMultiplier: 1.3, requiredLevel: 30, maxLevel: 4 },
   { id: 'trading.expiry-management', group: 'Selling', name: 'Expiry Management', description: 'Adds bounded Sales Assistant expiry and relist policy tiers.', consumer: 'Sales Assistant policy validation', effectKey: 'business.expiryPolicies', effectKind: 'capacity', effectPerLevel: 1, effectUnit: ' expiry policy tier', baseCash: 10_000, rankMultiplier: 1.45, requiredLevel: 45, maxLevel: 3 },
   { id: 'trading.seller-reputation', group: 'Negotiation research', name: 'Seller Reputation', description: 'Reveals the simulated seller reputation signal.', consumer: 'Trading research report', effectKey: 'trading.sellerReputation', effectKind: 'unlock', effectPerLevel: 1, effectUnit: ' reputation view', baseCash: 4_000, rankMultiplier: 1.25, requiredLevel: 20, maxLevel: 1 },
@@ -199,7 +201,7 @@ const PLAYER_UPGRADE_DESCRIPTIONS: Record<string, string> = {
   'trading.scout-watchlists': 'Let your Market Scout search for more skins at the same time.',
   'trading.scout-coverage': 'Let your Market Scout check more listings during each search.',
   'trading.listing-capacity': 'Allow your Sales Assistant to manage more active listings.',
-  'trading.fee-desk': 'Pay a smaller seller fee when your skins sell on CSWEAR.',
+  'trading.fee-desk': 'Lower your CSWEAR seller fee from 1% to 0.5% over five levels. Instant Sell always deducts 15%.',
   'collecting.storage-cases': 'Store more skins in your inventory.',
   'collecting.trophy-expansion': 'Display more of your favorite skins in the Trophy Room.',
   'trade-ups.specialist-throughput': 'Allow your Trade-Up Specialist to complete more eligible contracts per shift.',
@@ -405,7 +407,7 @@ export function getCareerUpgradeCurrentEffect(definition: CareerUpgradeDefinitio
   if (definition.id === 'case-opening.batch-controls') return `Maximum: ${10 + 5 * level} cases`
   if (definition.id === 'collecting.storage-cases') return `Additional inventory slots: ${50 * level}`
   if (definition.id === 'collecting.trophy-expansion') return `Trophy Room Slots: ${12 + level}`
-  if (definition.id === 'trading.fee-desk') return `CSWEAR Seller Fee: ${(5 - 0.5 * level).toFixed(1)}%`
+  if (definition.id === 'trading.fee-desk') return `CSWEAR Seller Fee: ${((CSWEAR_BASE_FEE - definition.effectPerLevel * level) * 100).toFixed(1)}%`
   if (definition.id === 'case-opening.presentation-drive' && level > 0) return [
     '',
     'Remember Skip Animations this session; 10% faster presentation',
@@ -515,5 +517,5 @@ export function getCareerTradeUpApprovalBonus(state: CareerUpgradeState) {
 }
 
 export function getCareerSellerFeeDiscount(state: CareerUpgradeState) {
-  return Math.min(0.025, getCareerUpgradeEffect(state, 'trading.sellerFeeDiscount'))
+  return Math.min(0.005, getCareerUpgradeEffect(state, 'trading.sellerFeeDiscount'))
 }

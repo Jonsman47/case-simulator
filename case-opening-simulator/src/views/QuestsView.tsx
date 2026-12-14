@@ -4,6 +4,8 @@ import { nanoid } from 'nanoid'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AssetImage } from '../components/AssetImage'
+import { AppliedStickerStrip, SkinArtwork } from '../components/SkinArtwork'
+import { getCurrentItemMarketValue } from '../utils/inventory'
 import { GlossaryTerm } from '../components/GlossaryTerm'
 import { useGame } from '../hooks/useGame'
 import { formatCurrency } from '../utils/format'
@@ -78,7 +80,9 @@ function QuestCard({ quest, highlighted = false }: { quest: QuestDefinition; hig
         <p className="flex min-w-0 items-center gap-2 text-xs text-cs-muted" data-onboarding-target={quest.id === 'story-first-crack' ? 'quest-reward' : undefined}><Gift aria-hidden="true" size={15} /><span>{rewardLabel(stage.reward)}</span></p>
         {stage.requirements.some((requirement) => requirement.type === 'deliver_item') && !progress.deliveredStageIds.includes(stage.id) ? <button className="min-h-10 border border-cs-amber px-3 text-sm font-semibold text-cs-amber hover:bg-cs-amber/10" disabled={!eligibleItems.length} onClick={() => setShowItems((value) => !value)} type="button">{eligibleItems.length ? `Choose item (${eligibleItems.length})` : 'No eligible item'}</button> : status.complete ? <button className="min-h-10 border border-cs-green px-3 text-sm font-semibold text-cs-green hover:bg-cs-green/10 disabled:cursor-not-allowed disabled:border-cs-border disabled:text-cs-muted" disabled={!status.complete} onClick={() => dispatch({ type: 'CLAIM_QUEST_STAGE', questId: quest.id, requestId: `quest:${quest.id}:${stage.id}:${nanoid()}`, now: Date.now() })} type="button">Claim stage</button> : null}
       </div>
-      {showItems ? <div className="mt-3 max-h-52 space-y-2 overflow-y-auto border border-cs-border bg-cs-surface p-2">{eligibleItems.map((item) => <button className="flex w-full items-center gap-3 border border-cs-border p-2 text-left hover:border-cs-amber" key={item.instanceId} onClick={() => { dispatch({ type: 'DELIVER_QUEST_ITEM', questId: quest.id, itemId: item.instanceId, requestId: `delivery:${quest.id}:${item.instanceId}:${nanoid()}`, now: Date.now() }); setShowItems(false) }} type="button"><AssetImage alt="" className="h-10 w-14 object-contain" src={item.image} /><span className="min-w-0 flex-1 truncate text-sm text-cs-text">{item.weapon} | {item.finish}</span><span className="text-xs text-cs-muted">{formatCurrency(item.marketValue)}</span></button>)}</div> : null}
+      {showItems ? <div className="mt-3 max-h-52 space-y-2 overflow-y-auto border border-cs-border bg-cs-surface p-2">{eligibleItems.map((item) => <button className="flex w-full items-center gap-3 border border-cs-border p-2 text-left hover:border-cs-amber" key={item.instanceId} onClick={() => { dispatch({ type: 'DELIVER_QUEST_ITEM', questId: quest.id, itemId: item.instanceId, requestId: `delivery:${quest.id}:${item.instanceId}:${nanoid()}`, now: Date.now() }); setShowItems(false) }} type="button"><span className="h-10 w-14 shrink-0"><SkinArtwork item={item} /></span><span className="min-w-0 flex-1 truncate text-sm text-cs-text">{item.weapon} | {item.finish}
+        {Boolean(item.appliedStickers?.length) && <span className="block whitespace-normal text-xs text-cs-amber"><AppliedStickerStrip item={item}/> Includes applied stickers</span>}
+      </span><span className="text-xs text-cs-muted">{formatCurrency(getCurrentItemMarketValue(item, state.marketValues))}</span></button>)}</div> : null}
       {quest.relatedCaseIds?.length ? <Link className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-rarity-special hover:underline" to={`/cases?case=${encodeURIComponent(quest.relatedCaseIds[0])}`}>Browse related case <ChevronRight size={13} /></Link> : null}
     </> : null}
   </article>

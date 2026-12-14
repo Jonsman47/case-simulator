@@ -40,6 +40,12 @@ npm run verify:release      # Lint, test, build, and verify the PWA
 npm run preview:prod        # Preview the production build locally
 ```
 
+## Sticker capsules and inspection
+
+Open **Cases → Sticker Capsules** for capsule licenses, loose stickers and the simulated market. **Inventory → Inspect in 3D** opens the model viewer and the sticker studio. CSWEAR offers read-only inspection and a stickered-only listing filter.
+
+The [catalog notes](docs/STICKER_CATALOG.md) cover the 57 capsule pools, 1,196 sticker IDs, reference prices and odds. The [studio notes](docs/SKIN_STUDIO.md) explain the embedded model, local reconstruction, valuation, save compatibility and test coverage.
+
 ## CS2 catalog and assets
 
 Runtime catalog data is generated into `src/data/generated/`. The corresponding binaries live in ignored `public/assets/cs2/` directories to avoid adding roughly 197 MiB of images to normal Git history.
@@ -73,10 +79,10 @@ Public image and sound URLs are resolved through Vite’s base path. Root hostin
 - Memory Circuit uses a deliberate flash/gap sequence so repeated pads remain distinguishable. Precision Strike and Memory Circuit stay fully visible at supported laptop and mobile sizes without page scrolling during active play.
 - Market rows open a wear/edition price table and a paginated Pattern ID explorer. Cached provider observations are labeled as active listings; unsupported combinations remain clearly labeled simulator estimates.
 - Market is the dedicated 2,092-skin price checker. CSWEAR is a separate simulated marketplace with live per-skin supply links, continuous virtualized listings, seven-day expiry, buying, negotiation, escrow, NPC offers, history, and shared acquisition reveals. Stable virtual identities, transaction state, bounded authoritative economic accounting, and bounded Career XP/rank state persist in v35 saves without storing the global offer population. Pre-v34 financial counters remain an explicitly incomplete baseline; transactions are never fabricated.
-- Instant selling is a visible 85–95% liquidity quote rather than guaranteed full fair value. Duplicate auto-sell can keep a custom number of highest-value copies while protected and exceptional items remain untouched.
+- Instant Sell pays 85% of each current estimate. CSWEAR charges a 1% seller fee on the agreed price. Career’s Fee Desk reduces it to 0.5% over five levels. Duplicate auto-sell can keep a custom number of highest-value copies while protected and exceptional items remain untouched.
 - Settings expose implemented sound effects, animation, accessibility, market, save, cloud, theme, and notification behavior. Background music and language selectors are intentionally absent; the interface is currently English-only.
 - Trade-ups validate current ten-item ordinary contracts and October 2025 five-Covert knife/glove contracts, use normalized float mapping and source-weighted outcomes, and intentionally allow value-negative attempts.
-- Batch opening begins with Open 1 and Open 10; upgrades and skills unlock larger batches.
+- Open 1, 2, 3, 5 or 10 cases by default. Career’s Larger Case Batches upgrade unlocks 15, 20, 25 and 30. Each case gets its own reel and values appear only at the reveal.
 - Optional cloud save uses Supabase when its environment variables are present and otherwise uses the local mock backend.
 
 ## Optional environment variables

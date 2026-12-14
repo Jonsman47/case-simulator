@@ -342,7 +342,7 @@ export function AutoSellRulesPanel({
         <h4 className="font-semibold text-cs-text">Preview Matching Skins</h4>
         {inventory.length > 0 ? <div className="mt-2 grid gap-2 sm:grid-cols-2">{inventory.slice(0, 8).map((item) => {
           const decision = evaluateAutoSell(item, rules, inventory)
-          const status = item.isLocked || item.isFavorited ? 'Protected' : decision.shouldSell ? 'Would Auto-Sell' : decision.matchedRule?.type === AutoSellRuleType.MinValue && typeof decision.matchedRule.valueThreshold === 'number' && item.marketValue >= decision.matchedRule.valueThreshold ? 'Value Too High' : decision.matchedRule ? 'Would Keep' : "Rule Doesn't Match"
+          const status = item.isLocked || item.isFavorited || item.appliedStickers?.length ? 'Protected' : decision.shouldSell ? 'Would Auto-Sell' : decision.matchedRule?.type === AutoSellRuleType.MinValue && typeof decision.matchedRule.valueThreshold === 'number' && item.marketValue >= decision.matchedRule.valueThreshold ? 'Value Too High' : decision.matchedRule ? 'Would Keep' : "Rule Doesn't Match"
           return <div className="flex min-w-0 justify-between gap-2 border border-cs-border p-2 text-xs" key={item.instanceId}><span className="truncate text-cs-text">{item.weapon} | {item.finish}</span><span className="shrink-0 text-cs-muted">{status}</span></div>
         })}</div> : null}
       </div>
@@ -417,14 +417,14 @@ export function AutoSellRulesPanel({
 
       {draft.type === AutoSellRuleType.SellDuplicatesKeepOne ? (
         <div className="mt-3 border-l-2 border-cs-green bg-cs-green/10 px-3 py-3 text-sm text-cs-muted">
-          <p>Keep the requested number of highest-value copies using wear, float, StatTrak, Souvenir, and Pattern premiums. Extra copies use the same discounted instant-sale quote as manual selling.</p>
+          <p>Keep the requested number of highest-value copies using wear, float, StatTrak, Souvenir, and Pattern premiums. Extra copies sell for 85% of their current estimate.</p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <SafetyToggle checked={draft.protectRarePatterns} label="Protect rare Patterns" onChange={(checked) => setDraft((current) => ({ ...current, protectRarePatterns: checked }))} />
             <SafetyToggle checked={draft.protectSpecialItems} label="Protect knives & gloves" onChange={(checked) => setDraft((current) => ({ ...current, protectSpecialItems: checked }))} />
             <SafetyToggle checked={draft.includeStatTrak} label="Allow StatTrak sales" onChange={(checked) => setDraft((current) => ({ ...current, includeStatTrak: checked }))} />
             <SafetyToggle checked={draft.includeSouvenir} label="Allow Souvenir sales" onChange={(checked) => setDraft((current) => ({ ...current, includeSouvenir: checked }))} />
           </div>
-          <p className="mt-2 text-xs">Locked and favorited items are always protected. Disable safeguards only when you explicitly want those editions included.</p>
+          <p className="mt-2 text-xs">Locked, favorited and stickered items are always protected. Disable safeguards only when you explicitly want those editions included.</p>
         </div>
       ) : null}
 

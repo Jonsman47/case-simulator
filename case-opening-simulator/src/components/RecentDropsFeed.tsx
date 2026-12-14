@@ -4,7 +4,7 @@ import { formatCurrency } from '../utils/format'
 import { getCurrentItemMarketValue } from '../utils/inventory'
 import { getSkinRarityLabel } from '../utils/itemLabels'
 import { isHighlightedRecentDrop } from '../utils/openingAnimation'
-import { AssetImage } from './AssetImage'
+import { AppliedStickerStrip, SkinArtwork } from './SkinArtwork'
 import { PatternBadge } from './PatternInfo'
 
 export interface RecentDropsFeedProps {
@@ -103,7 +103,7 @@ function RecentDropCard({
         className="grid h-20 place-items-center border bg-cs-panel"
         style={{ borderColor: rarityColor, backgroundColor: `${rarityColor}14` }}
       >
-        <AssetImage alt="" className="h-14 w-14 object-contain" draggable={false} src={item.image} />
+        <div className="h-14 w-full px-3"><SkinArtwork item={item} /></div>
       </div>
       <h3 className="mt-3 truncate text-sm font-semibold text-cs-text">
         {item.weapon} | {item.finish}
@@ -115,6 +115,7 @@ function RecentDropCard({
         <span className="font-semibold text-cs-green">{formatCurrency(marketValue)}</span>
       </div>
       <div className="mt-2"><PatternBadge compact item={item} /></div>
+      <AppliedStickerStrip item={item} />
       {!isOwned ? (
         <p className="mt-2 border border-cs-border px-2 py-1 font-mono text-[10px] uppercase text-cs-muted">
           Sold

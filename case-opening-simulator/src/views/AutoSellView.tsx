@@ -91,10 +91,10 @@ export function AutoSellView() {
       <aside className="grid gap-3 bg-cs-panel p-4 rounded-lg">
         <h2 className="font-semibold text-base">Preview · first match wins</h2>
         {draft.map((b,i)=><p key={i}><strong className={b.action==='sell'?'text-amber-300':'text-cyan-300'}>{i+1} · {b.action==='sell'?'Sell':'Keep'}</strong> if {b.tests.map(describe).join(b.join==='all'?' and ':' or ')}</p>)}
-        <p className="text-cs-muted flex gap-2"><ShieldCheck size={18} className="shrink-0 text-cs-green"/>Always keep locked items, favorites, trophies, exceptional patterns, Factory New, special items, StatTrak and Souvenirs.</p>
+        <p className="text-cs-muted flex gap-2"><ShieldCheck size={18} className="shrink-0 text-cs-green"/>Always keep locked items, favorites, stickered skins, trophies, exceptional patterns, Factory New, special items, StatTrak and Souvenirs.</p>
         {valid?<details className="border-y border-cs-border py-3"><summary className="cursor-pointer">Test on inventory · {preview.items.length} sales · {formatCurrency(preview.totalValue)}</summary>
           <p className="text-xs text-cs-muted">Each skin is tested as a new drop against the rest of your inventory.</p><div className="max-h-44 overflow-auto">{preview.items.map(s=><p key={s.instanceId}>{s.weapon} | {s.finish} · {s.floatValue.toFixed(5)}</p>)}</div></details>:<p role="alert">Add a valid rule. Use positive numbers or zero, float up to 1 and quality up to 100.</p>}
-        <p className="text-cs-muted">Only future case drops can sell. You receive the instant-sale payout. Current inventory stays untouched.</p>
+        <p className="text-cs-muted">Only future case drops can sell. You receive 85% of each estimated value after a 15% deduction. Current inventory stays untouched.</p>
         {confirm?<><p className="text-amber-300">{legacy?'Replace all classic rules? ':''}Start selling matching drops immediately?</p><button className="prime-btn" onClick={()=>save(true)}>Confirm &amp; activate</button><button onClick={()=>setConfirm(false)}>Cancel</button></>:<>
           <button disabled={!valid} className="prime-btn" onClick={()=>setConfirm(true)}>Review &amp; activate</button>
           <button disabled={!valid} onClick={()=>save(false)}>{legacy?'Replace classic rules and switch off':'Save with Auto-Sell off'}</button></>}

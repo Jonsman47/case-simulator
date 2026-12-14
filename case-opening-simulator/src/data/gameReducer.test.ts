@@ -322,7 +322,7 @@ describe('gameReducer OPEN_CASE', () => {
     )
     expect(rewardEvent).toMatchObject({
       title: 'P250 Specialist',
-      effectLabel: '+1% sell value',
+      effectLabel: '+1% CSWEAR buyer interest',
     })
     expect(
       secondOpenState.collectionRewards.filter((reward) => reward.id === 'weapon:p250'),
@@ -783,19 +783,19 @@ describe('gameReducer OPEN_CASE', () => {
     })
     const nextState = gameReducer(state, { type: 'SELL_ITEM', itemId: item.instanceId })
 
-    expect(nextState.money).toBe(234.31)
+    expect(nextState.money).toBe(228.5)
     expect(nextState.inventory).toHaveLength(0)
-    expect(nextState.statistics.moneyEarned).toBe(184.31)
-    expect(nextState.statistics.itemSaleRevenue).toBe(184.31)
+    expect(nextState.statistics.moneyEarned).toBe(178.5)
+    expect(nextState.statistics.itemSaleRevenue).toBe(178.5)
     expect(nextState.statistics.itemsSold).toBe(1)
     expect(nextState.collectionBook[0]?.timesFound).toBe(2)
     expect(findUiEvent(nextState, 'item_sold')).toMatchObject({
       type: 'item_sold',
-      salePrice: 184.31,
+      salePrice: 178.5,
     })
   })
 
-  it('applies collection sell value bonuses when selling', () => {
+  it('keeps Instant Sell at 85% with a completed collection', () => {
     const item = makeItem()
     const state = makeState({
       money: 50,
@@ -816,8 +816,8 @@ describe('gameReducer OPEN_CASE', () => {
     })
     const nextState = gameReducer(state, { type: 'SELL_ITEM', itemId: item.instanceId })
 
-    expect(nextState.money).toBe(234.51)
-    expect(nextState.statistics.moneyEarned).toBe(184.51)
+    expect(nextState.money).toBe(228.5)
+    expect(nextState.statistics.moneyEarned).toBe(178.5)
   })
 
   it('applies collection case discounts when opening cases', () => {
@@ -953,7 +953,7 @@ describe('gameReducer OPEN_CASE', () => {
     })
     const soldState = gameReducer(unlockedState, { type: 'SELL_ITEM', itemId: item.instanceId })
 
-    expect(soldState.money).toBe(234.31)
+    expect(soldState.money).toBe(228.5)
     expect(soldState.inventory).toHaveLength(0)
     expect(soldState.statistics.itemsSold).toBe(1)
   })
@@ -1018,18 +1018,18 @@ describe('gameReducer OPEN_CASE', () => {
       itemIds: [item.instanceId, lockedItem.instanceId, cheapItem.instanceId],
     })
 
-    expect(nextState.money).toBe(243.61)
+    expect(nextState.money).toBe(237.43)
     expect(nextState.inventory.map((inventoryItem) => inventoryItem.instanceId)).toEqual([
       lockedItem.instanceId,
     ])
-    expect(nextState.statistics.moneyEarned).toBe(193.61)
+    expect(nextState.statistics.moneyEarned).toBe(187.43)
     expect(nextState.statistics.itemsSold).toBe(2)
     expect(nextState.collectionBook).toEqual([collectionEntry])
     expect(nextState.lastError).toBe('1 locked item skipped.')
     expect(findUiEvent(nextState, 'items_sold')).toMatchObject({
       type: 'items_sold',
       itemCount: 2,
-      salePrice: 193.61,
+      salePrice: 187.43,
       skippedLockedCount: 1,
     })
   })
@@ -1639,7 +1639,7 @@ describe('gameReducer OPEN_CASE', () => {
     })
   })
 
-  it('Market Analyst sell bonus applies only while the module is enabled', () => {
+  it('Market Analyst does not boost Instant Sell proceeds', () => {
     const item = makeItem()
     const state = makeState({
       money: 50,
@@ -1662,8 +1662,8 @@ describe('gameReducer OPEN_CASE', () => {
     })
     const soldState = gameReducer(state, { type: 'SELL_ITEM', itemId: item.instanceId })
 
-    expect(soldState.money).toBe(142.72)
-    expect(soldState.statistics.moneyEarned).toBe(92.72)
+    expect(soldState.money).toBe(139.25)
+    expect(soldState.statistics.moneyEarned).toBe(89.25)
   })
 
   it('does not apply archived upgrade sell bonuses', () => {
@@ -1682,8 +1682,8 @@ describe('gameReducer OPEN_CASE', () => {
     })
     const soldState = gameReducer(state, { type: 'SELL_ITEM', itemId: item.instanceId })
 
-    expect(soldState.money).toBe(234.31)
-    expect(soldState.statistics.moneyEarned).toBe(184.31)
+    expect(soldState.money).toBe(228.5)
+    expect(soldState.statistics.moneyEarned).toBe(178.5)
   })
 
   it('does not apply retired prestige sale bonuses', () => {
@@ -1702,8 +1702,8 @@ describe('gameReducer OPEN_CASE', () => {
     })
     const soldState = gameReducer(state, { type: 'SELL_ITEM', itemId: item.instanceId })
 
-    expect(soldState.money).toBe(234.31)
-    expect(soldState.statistics.moneyEarned).toBe(184.31)
+    expect(soldState.money).toBe(228.5)
+    expect(soldState.statistics.moneyEarned).toBe(178.5)
   })
 
   it('does not apply archived upgrade case discounts', () => {
@@ -1846,8 +1846,8 @@ describe('gameReducer OPEN_CASE', () => {
     })
     const soldState = gameReducer(state, { type: 'SELL_ITEM', itemId: item.instanceId })
 
-    expect(soldState.money).toBe(234.31)
-    expect(soldState.statistics.moneyEarned).toBe(184.31)
+    expect(soldState.money).toBe(228.5)
+    expect(soldState.statistics.moneyEarned).toBe(178.5)
   })
 
   it('does not apply archived skill automation speed bonuses', () => {
@@ -2028,7 +2028,7 @@ describe('gameReducer OPEN_CASE', () => {
 
     expect(openedState.dailyRewards.challenges.find((challenge) => challenge.id === 'open')?.progress).toBe(1)
     expect(openedState.dailyRewards.challenges.find((challenge) => challenge.id === 'rarity')?.progress).toBe(1)
-    expect(soldState.dailyRewards.challenges.find((challenge) => challenge.id === 'sell')?.progress).toBe(9.3)
+    expect(soldState.dailyRewards.challenges.find((challenge) => challenge.id === 'sell')?.progress).toBe(8.93)
   })
 
   it('claims completed daily challenge rewards and blocks repeated claims', () => {

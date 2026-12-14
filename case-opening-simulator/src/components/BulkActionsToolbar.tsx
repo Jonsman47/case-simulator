@@ -102,7 +102,7 @@ export function BulkActionsToolbar({
             </p>
             <p className="mt-2 text-sm text-cs-muted">Skins Selected: {sellableCount}</p>
             <p className="text-sm text-cs-muted">Cash You'll Receive: {formatCurrency(selectedValue)}</p>
-            <p className="mt-1 text-xs text-cs-muted">Quotes include each instance's wear, float, edition, and Pattern, then apply the 85–95% liquidity rate.</p>
+            <p className="mt-1 text-xs text-cs-muted">Instant Sell pays 85% of each current estimate after a 15% deduction, rounded per skin.</p>
             {lockedSelectedCount > 0 ? (
               <p className="mt-2 text-sm text-cs-muted">
                 {lockedSelectedCount} locked item{lockedSelectedCount === 1 ? '' : 's'} will be skipped.

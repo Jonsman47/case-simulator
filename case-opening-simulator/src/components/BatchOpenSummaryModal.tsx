@@ -1,3 +1,4 @@
+import { getCurrentItemMarketValue } from '../utils/inventory'
 import { Repeat2, Star, X } from 'lucide-react'
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import type { GameState } from '../data/gameState'
@@ -16,6 +17,7 @@ export interface BatchOpenSummaryModalProps {
   careerXpEarned?: number
   items: SkinInstance[]
   inventory: SkinInstance[]
+  marketValues?: GameState['marketValues']
   transactions: GameState['marketplace']['transactions']
   getSelectedItemsValue: (itemIds: string[]) => number
   onSellSelected: (itemIds: string[], expectedTotal?: number) => void
@@ -70,6 +72,7 @@ export function BatchOpenSummaryModal({
   careerXpEarned = 0,
   items,
   inventory,
+  marketValues,
   transactions,
   getSelectedItemsValue,
   onSellSelected,
@@ -109,11 +112,11 @@ export function BatchOpenSummaryModal({
   const ownedIds = useMemo(() => new Set(ownedItems.map((item) => item.instanceId)), [ownedItems])
   const selectedItems = ownedItems.filter((item) => selectedIds.has(item.instanceId))
   const selectedItemIds = selectedItems.map((item) => item.instanceId)
-  const estimatedValue = selectedItems.reduce((sum, item) => sum + item.marketValue, 0)
+  const estimatedValue = selectedItems.reduce((sum, item) => sum + (marketValues ? getCurrentItemMarketValue(item, marketValues) : item.marketValue), 0)
   const netTotal = getSelectedItemsValue(selectedItemIds)
   const protectedItems = selectedItems.filter((item) => item.isLocked || item.isFavorited || (item.instantSaleAvailableAt ?? 0) > now)
   const invalidQuoteItems = selectedItems.filter((item) => !protectedItems.includes(item) && getSelectedItemsValue([item.instanceId]) <= 0)
-  const inspectItem = items.find((item) => item.instanceId === inspectId)
+  const inspectItem = ownedItems.find((item) => item.instanceId === inspectId) ?? items.find((item) => item.instanceId === inspectId)
   const newSales = pendingSale ? transactions.filter((transaction) => transaction.type === 'instant-sale' && !pendingSale.transactionIds.has(transaction.id) && pendingSale.ids.includes(transaction.item.instanceId)) : []
   const soldCount = new Set(newSales.map((sale) => sale.item.instanceId)).size
   const stillOwnedCount = pendingSale?.ids.filter((id) => inventory.some((item) => item.instanceId === id)).length ?? 0
@@ -201,8 +204,8 @@ export function BatchOpenSummaryModal({
           <button className="min-h-11 border border-cs-border px-3" onClick={() => { onClose(); navigate('/auto-sell') }} type="button">Auto-Sell</button>
           {onOpenAgain ? <button className="min-h-11 border border-rarity-special px-3 text-rarity-special" onClick={onOpenAgain} type="button"><Repeat2 className="mr-1 inline" size={16} />Open Another {openedCount}</button> : null}
         </div>
-        {confirmSell ? <div className="fixed inset-0 z-20 grid place-items-center bg-black/80 p-3"><section aria-label="Confirm instant sale" className="w-full max-w-md border border-cs-border bg-cs-panel p-5" role="alertdialog"><h3 className="text-xl font-semibold">Sell {selectedItems.length} Skins?</h3><p className="mt-2 text-sm">You'll receive {formatCurrency(netTotal)} immediately. These skins will be removed from your inventory.</p><div className="mt-4 space-y-1 text-sm"><p>Skins Selected: {selectedItems.length}</p><p>Estimated Value: {formatCurrency(estimatedValue)}</p><p>Cash You'll Receive: {formatCurrency(netTotal)}</p></div><div className="mt-5 flex gap-2"><button className="min-h-11 border border-cs-border px-3" onClick={() => setConfirmSell(false)} type="button">Cancel</button><button className="min-h-11 border border-cs-green px-3 text-cs-green" onClick={sellSelected} type="button">Sell {selectedItems.length} Skins</button></div></section></div> : null}
-        {inspectItem ? <Suspense fallback={null}><ItemDetailModal item={inspectItem} isOwned={ownedIds.has(inspectItem.instanceId)} onClose={() => setInspectId(undefined)} onSell={(id) => { setSelectedIds(new Set([id])); setInspectId(undefined); setConfirmSell(true) }} onToggleFavorite={onToggleFavorite} onToggleLock={onToggleLock} onListOnCSWear={(id) => { onClose(); navigate(`/cswear?tab=sell&item=${encodeURIComponent(id)}`) }} saleValue={getSelectedItemsValue([inspectItem.instanceId])} /></Suspense> : null}
+        {confirmSell ? <div className="fixed inset-0 z-20 grid place-items-center bg-black/80 p-3"><section aria-label="Confirm instant sale" className="w-full max-w-md border border-cs-border bg-cs-panel p-5" role="alertdialog"><h3 className="text-xl font-semibold">Sell {selectedItems.length} Skins?</h3><p className="mt-2 text-sm">You'll receive {formatCurrency(netTotal)} immediately. These skins will be removed from your inventory.</p><div className="mt-4 space-y-1 text-sm"><p>Skins Selected: {selectedItems.length}</p><p>Estimated Value: {formatCurrency(estimatedValue)}</p><p>Instant Sell deduction (15%): {formatCurrency(estimatedValue - netTotal)}</p><p>Cash You'll Receive: {formatCurrency(netTotal)}</p></div><div className="mt-5 flex gap-2"><button className="min-h-11 border border-cs-border px-3" onClick={() => setConfirmSell(false)} type="button">Cancel</button><button className="min-h-11 border border-cs-green px-3 text-cs-green" onClick={sellSelected} type="button">Sell {selectedItems.length} Skins</button></div></section></div> : null}
+        {inspectItem ? <Suspense fallback={null}><ItemDetailModal item={inspectItem} isOwned={ownedIds.has(inspectItem.instanceId)} onClose={() => setInspectId(undefined)} onSell={(id) => { setSelectedIds(new Set([id])); setInspectId(undefined); setConfirmSell(true) }} onToggleFavorite={onToggleFavorite} onToggleLock={onToggleLock} onListOnCSWear={(id) => { onClose(); navigate(`/cswear?tab=sell&item=${encodeURIComponent(id)}`) }} marketValues={marketValues} /></Suspense> : null}
       </section>
     </div>
   )

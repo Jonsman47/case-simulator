@@ -40,7 +40,7 @@ const inspectionLessons = [
   { target: 'inspection-rarity', title: 'Rarity', body: 'Rarity tells you how uncommon a skin is. Rarer skins are generally harder to obtain.' },
   { target: 'inspection-float', title: 'Skin Condition', body: "Float is a wear score from 0 to 1. Think of scratches on a phone. A 0.03 finish looks almost new. At 0.75 you’ll usually see heavy wear. Playing never changes this number." },
   { target: 'inspection-pattern', title: 'Pattern', body: "The pattern number identifies a version of the skin's design. For certain skins, unusual patterns can make them much more valuable." },
-  { target: 'inspection-value', title: 'What Is Your Skin Worth?', body: "Estimated value is a price guide. Sell Instantly shows the cash you can take now. A CSWEAR listing is what a seller asks. It may never sell." },
+  { target: 'inspection-value', title: 'What Is Your Skin Worth?', body: "Estimated value is a price guide. Sell Instantly pays 85%. On CSWEAR you set a price and pay a 1% base fee if it sells." },
 ] as const
 
 function useSpotlight(target: string | undefined, active: boolean, identity = '') {

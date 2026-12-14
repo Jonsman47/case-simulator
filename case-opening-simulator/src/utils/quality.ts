@@ -1,4 +1,5 @@
 import type { SkinInstance } from '../data/models'
+import { canCraft, craftPremium, stickerById } from '../stickers/economy'
 
 const grade = { Consumer: 0, Industrial: 3, MilSpec: 6, Restricted: 10, Classified: 15, Covert: 20, SpecialItem: 24, Contraband: 26 }
 const patternPoints = { standard: 0, notable: 5, rare: 11, exceptional: 17, iconic: 22 }
@@ -15,6 +16,12 @@ export function collectible(item: SkinInstance) {
   const rarity = grade[item.rarity]
   const edition = item.souvenir ? 9 : item.statTrak ? 6 : item.phase ? 3 : 0
   const value = Math.min(14,Math.round(4 * Math.log10(1 + Math.max(0,item.baseMarketValue ?? item.marketValue))))
-  const score = Math.min(100, condition + rarity + pattern + edition + value)
-  return { score, condition, rarity, pattern, edition, value, lo, hi }
+  // Use permanent craft value, so fluctuations in the loose-sticker market
+  // cannot move a skin across a player's quality-based Auto-Sell threshold.
+  const count = item.appliedStickers?.filter(p => stickerById.has(p.stickerId)).length
+  const craft = count && canCraft(item)
+    ? Math.min(14, count + Math.round(3 * Math.log10(1 + craftPremium(item))))
+    : 0
+  const score = Math.min(100, condition + rarity + pattern + edition + value + craft)
+  return { score, condition, rarity, pattern, edition, value, craft, lo, hi }
 }

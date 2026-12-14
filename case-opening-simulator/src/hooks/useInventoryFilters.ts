@@ -28,8 +28,11 @@ export function useInventoryFilters(
   inventory: SkinInstance[],
   filters: InventoryFilters,
   sortCriterion: SortCriterion,
+  marketValues?: Record<string, number>,
 ) {
+  const prices = sortCriterion === 'valueDesc' || sortCriterion === 'valueAsc' || sortCriterion === 'patternDesc'
+    ? marketValues : undefined
   return useMemo(() => {
-    return filterAndSortInventory(inventory, filters, sortCriterion)
-  }, [filters, inventory, sortCriterion])
+    return filterAndSortInventory(inventory, filters, sortCriterion, prices)
+  }, [filters, inventory, sortCriterion, prices])
 }

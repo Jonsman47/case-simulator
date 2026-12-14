@@ -16,7 +16,6 @@ import {
 } from '../data/cases'
 import { getCaseLicenseCost } from '../data/casePricing'
 import { calculateDropOdds } from '../data/dropLogic'
-import { getAutomationSellMultiplier } from '../utils/automation'
 import { SKIN_DEFINITIONS } from '../data/skins'
 import {
   type GameSettings,
@@ -617,27 +616,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const getSelectedItemsValue = useCallback(
-    (itemIds: string[]) => calculateSelectedItemsValue(
-      state.inventory,
-      state.marketValues,
-      itemIds,
-      state.collectionRewards,
-      state.upgrades,
-      state.prestigeBonuses,
-      state.learnedSkillNodeIds,
-      getGameEventCollectionRewardMultiplier(state.activeEvents),
-      getAutomationSellMultiplier(state.automation),
-    ),
-    [
-      state.activeEvents,
-      state.automation,
-      state.collectionRewards,
-      state.inventory,
-      state.learnedSkillNodeIds,
-      state.marketValues,
-      state.prestigeBonuses,
-      state.upgrades,
-    ],
+    (itemIds: string[]) => calculateSelectedItemsValue(state.inventory, state.marketValues, itemIds),
+    [state.inventory, state.marketValues],
   )
 
   const unlockCase = useCallback((caseId: string) => {
@@ -1336,6 +1316,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           caseName={summaryCase?.name ?? activeOpeningSummary.startedEvent.caseId}
           items={activeOpeningItems}
           inventory={state.inventory}
+          marketValues={state.marketValues}
           transactions={state.marketplace.transactions}
           getSelectedItemsValue={getSelectedItemsValue}
           onSellSelected={sellItems}

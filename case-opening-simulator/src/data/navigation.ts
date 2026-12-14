@@ -1,5 +1,5 @@
 import {
-  Ticket, LibraryBig, Gift, BadgeDollarSign, Repeat2, Award, ChartLine, Store, Shield, Crown, Medal, Gamepad2, UserRound, Milestone,
+  Sticker, Ticket, LibraryBig, Gift, BadgeDollarSign, Repeat2, Award, ChartLine, Store, Shield, Crown, Medal, Gamepad2, UserRound, Milestone,
   Backpack,
   BadgeInfo,
   BadgeCheck,
@@ -35,6 +35,7 @@ export const primaryNavigationItems: NavigationItem[] = [
     icon: PackageOpen,
     items: [
       { label: 'Case Licenses', icon: Ticket, path: '/cases' },
+      { label: 'Sticker Capsules', icon: Sticker, path: '/stickers' },
       { label: 'Collection Book', icon: LibraryBig, path: '/collection-book' },
       { label: 'Daily Rewards', icon: Gift, path: '/rewards' },
       { label: 'Quests & Collection Hunts', path: '/quests', icon: ScrollText },
