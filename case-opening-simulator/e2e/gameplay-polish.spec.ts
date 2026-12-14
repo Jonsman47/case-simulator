@@ -61,13 +61,13 @@ test('Work symbols and reward controls fit required viewports', async ({ page },
   await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
   for (const [width, height] of [[1920, 1080], [1366, 768], [1280, 720], [768, 1024], [375, 812], [320, 568]]) {
     await page.setViewportSize({ width, height })
-    await page.getByRole('button', { name: 'Play Warehouse Rush' }).click()
+    await page.getByRole('button', { name: 'Play Bunny Boulevard' }).click()
     const game = page.getByTestId('warehouseRush-game')
-    await expect(game.getByRole('button', { name: /Sort into ● red dock/ })).toBeVisible()
-    await expect(game.getByRole('button', { name: /Sort into ■ blue dock/ })).toBeVisible()
+    await expect(game.getByRole('button', { name: 'Move Left' })).toBeVisible()
+    await expect(game.getByRole('button', { name: 'Move Right' })).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.screenshot({ path: testInfo.outputPath(`warehouse-${width}.png`) })
-    await page.getByRole('button', { name: 'Close Warehouse Rush' }).click()
+    await page.getByRole('button', { name: 'Close Bunny Boulevard' }).click()
   }
 })
 

@@ -112,3 +112,23 @@ test('Inventory Select All Visible sells only matching filtered instances', asyn
   expect(after.inventory.every((item: { instanceId: string }) => !sold.has(item.instanceId))).toBe(true)
   expect(after.statistics.itemsSold - before.statistics.itemsSold).toBe(matching.length)
 })
+
+test('block rules persist and settle only unprotected drops in an opening',async({page})=>{
+  await page.goto('/auto-sell')
+  await page.getByRole('button',{name:'Skip beginner tutorial'}).click()
+  await page.getByLabel('Threshold').fill('1000000')
+  await page.getByRole('button',{name:'Review & activate'}).click()
+  await page.getByRole('button',{name:'Confirm & activate'}).click()
+  await expect.poll(async()=> (await savedState(page))?.autoSellRules[0]?.type).toBe('program')
+  await page.goto('/cases')
+  await page.getByRole('button',{name:/^Open 10$/i}).click()
+  await page.getByRole('button',{name:'Skip opening animation'}).click()
+  await expect.poll(async()=> (await savedState(page))?.statistics.casesOpened).toBe(10)
+  const state=await savedState(page)
+  const sales=state.marketplace.transactions.filter((t:{source:string})=>t.source==='auto-sell')
+  expect(sales.length+state.inventory.length).toBe(10)
+  for(const sale of sales){
+    expect(sale.item.statTrak||sale.item.souvenir||sale.item.wear==='FactoryNew'||sale.item.rarity==='SpecialItem').toBeFalsy()
+  }
+  for(const item of state.inventory) expect(item.statTrak||item.souvenir||item.wear==='FactoryNew'||['SpecialItem','Contraband'].includes(item.rarity)||['exceptional','iconic'].includes(item.pattern?.tier)).toBeTruthy()
+})

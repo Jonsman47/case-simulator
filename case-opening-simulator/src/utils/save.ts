@@ -537,6 +537,7 @@ function isSortCriterion(value: unknown): value is SortCriterion {
     value === 'wearWorst' ||
     value === 'nameAsc' ||
     value === 'nameDesc' ||
+    value === 'qualityDesc' ||
     value === 'patternDesc'
   )
 }

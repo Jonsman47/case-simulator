@@ -47,15 +47,16 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
   await expect(guide).toContainText('Inspect Your Skin', { timeout: 20_000 })
   await page.locator('[data-onboarding-target="acquired-item"]').click()
   for (const [target, lesson] of [
-    ['inspection-name', 'weapon and its skin design'],
+    ['inspection-name', 'weapon, then its skin design'],
     ['inspection-rarity', 'Rarity tells'],
-    ['inspection-float', 'float number determines'],
+    ['inspection-float', 'Float is a wear score'],
     ['inspection-pattern', 'pattern number identifies'],
-    ['inspection-value', "game's estimate"],
+    ['inspection-value', "Estimated value is a price guide"],
   ]) {
     await expect(guide).toContainText(lesson)
     await expect(page.locator(`[data-onboarding-target="${target}"]`)).toBeVisible()
     if (target === 'inspection-float') {
+      await expect(guide).toContainText(/Float 0\.\d{4}/)
       for (const size of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
         await page.setViewportSize(size)
         await page.screenshot({ path: `docs/screenshots/foundation-1/float-tutorial-${size.width}.png` })

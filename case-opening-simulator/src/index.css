@@ -566,3 +566,14 @@ a {
 .prestige-sequence-card {
   animation: prestige-card 5200ms ease-in-out both;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-toast-id][data-award] {
+    animation-name: award-departure;
+    animation-fill-mode: both;
+  }
+}
+@keyframes award-departure {
+  0%, 93% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}

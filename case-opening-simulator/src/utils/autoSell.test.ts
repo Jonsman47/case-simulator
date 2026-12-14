@@ -1,3 +1,4 @@
+import { collectible } from './quality'
 import { describe, expect, it } from 'vitest'
 import { AutoSellRuleType, Rarity, WearCondition, type SkinInstance } from '../data/models'
 import { getKeepBestDuplicateSaleCandidates, shouldAutoSell, simulateAutoSell } from './autoSell'
@@ -251,5 +252,33 @@ describe('shouldAutoSell', () => {
     expect(getKeepBestDuplicateSaleCandidates([regular, statTrak, souvenir], [safeRule])).toEqual([])
     const explicitRule = { ...safeRule, includeStatTrak: true, includeSouvenir: true }
     expect(getKeepBestDuplicateSaleCandidates([regular, statTrak, souvenir], [explicitRule]).map((item) => item.instanceId)).toEqual(['st', 'souvenir'])
+  })
+})
+
+describe('Block rules and collectible grades',()=>{
+  it('uses first match, respects protected editions and fails closed on empty fields',()=>{
+    const item=makeItem()
+    const program={id:'blocks',enabled:true,type:AutoSellRuleType.Program,branches:[
+      {action:'keep',join:'all',tests:[{field:'estimate',op:'>',value:'20'}]},
+      {action:'sell',join:'any',tests:[{field:'quality',op:'<',value:'100'}]},
+    ]} satisfies import('../data/models').AutoSellRule
+    expect(shouldAutoSell(item,[program])).toBe(false)
+    program.branches[0].tests[0].value='50'
+    expect(shouldAutoSell(item,[program])).toBe(true)
+    for(const overrides of [{isFavorited:true},{isLocked:true},{statTrak:true},{souvenir:true},{wear:WearCondition.FactoryNew},{rarity:Rarity.SpecialItem}]){
+      expect(shouldAutoSell(makeItem(overrides),[program])).toBe(false)
+    }
+    program.branches[0].tests[0].value=''
+    expect(shouldAutoSell(item,[program])).toBe(false)
+  })
+  it('scores decimals relative to the available range and rewards desirable seeds without changing value',()=>{
+    const score=(floatValue:number,minFloat=0,maxFloat=1)=>collectible(makeItem({floatValue,minFloat,maxFloat})).score
+    expect(score(.0001)).toBeGreaterThan(score(.001))
+    expect(score(.001)).toBeGreaterThan(score(.01))
+    expect(score(.201,.2,.3)).toEqual(score(.01))
+    expect(score(.2,.2,.2)).toBeLessThan(score(.2,.2,.5))
+    const gem=makeItem({pattern:{tier:'iconic',family:'case_hardened',name:'Blue',premiumMultiplier:15,referenceConfidence:'verified'}})
+    expect(collectible(gem).score).toBeGreaterThan(score(.2)+20)
+    expect(gem.marketValue).toBe(30)
   })
 })

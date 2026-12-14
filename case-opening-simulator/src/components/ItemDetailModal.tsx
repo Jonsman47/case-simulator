@@ -1,3 +1,5 @@
+import { Quality } from './Quality'
+import { isSpecialPattern } from '../utils/skinPatterns'
 import { ChevronLeft, ChevronRight, ListPlus, Lock, LockOpen, Star, Trophy, X } from 'lucide-react'
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -514,7 +516,8 @@ export function ItemDetailModal({
             </div>
             <div className="flex gap-3 text-xs text-cs-muted"><span title="An estimate of what this skin is worth, based on its condition, edition, pattern and the game's current prices. This is not a guaranteed sale price.">ⓘ Estimated Value</span><span title="The cash you'll receive if you sell this skin immediately. It is usually slightly lower than the estimated value.">ⓘ Instant Sale</span></div>
             <FloatScale value={item.floatValue} wear={item.wear} />
-            <div className="flex flex-wrap items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 text-sm" data-onboarding-target="inspection-pattern"><span>Pattern: <strong>#{item.paintSeed ?? '—'}</strong></span><PatternBadge item={item} /></div>
+            <Quality item={item} breakdown/>
+            <div className="flex flex-wrap items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 text-sm" data-onboarding-target="inspection-pattern">{isSpecialPattern(item) && <span>Pattern: <strong>#{item.paintSeed}</strong></span>}<PatternBadge item={item} /></div>
           </div>
 
           <aside className="flex min-h-0 flex-col gap-2 lg:col-span-2">

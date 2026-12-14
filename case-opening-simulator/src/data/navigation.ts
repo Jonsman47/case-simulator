@@ -1,4 +1,5 @@
 import {
+  Ticket, LibraryBig, Gift, BadgeDollarSign, Repeat2, Award, ChartLine, Store, Shield, Crown, Medal, Gamepad2, UserRound, Milestone,
   Backpack,
   BadgeInfo,
   BadgeCheck,
@@ -33,9 +34,9 @@ export const primaryNavigationItems: NavigationItem[] = [
     path: '/cases',
     icon: PackageOpen,
     items: [
-      { label: 'Case Licenses', path: '/cases' },
-      { label: 'Collection Book', path: '/collection-book' },
-      { label: 'Daily Rewards', path: '/rewards' },
+      { label: 'Case Licenses', icon: Ticket, path: '/cases' },
+      { label: 'Collection Book', icon: LibraryBig, path: '/collection-book' },
+      { label: 'Daily Rewards', icon: Gift, path: '/rewards' },
       { label: 'Quests & Collection Hunts', path: '/quests', icon: ScrollText },
     ],
   },
@@ -44,10 +45,10 @@ export const primaryNavigationItems: NavigationItem[] = [
     path: '/inventory',
     icon: Backpack,
     items: [
-      { label: 'Inventory', path: '/inventory' },
-      { label: 'Auto-Sell', path: '/auto-sell' },
-      { label: 'Trade Ups', path: '/trade-ups' },
-      { label: 'Trophy Room', path: '/trophy-room' },
+      { label: 'Inventory', icon: Backpack, path: '/inventory' },
+      { label: 'Auto-Sell', icon: BadgeDollarSign, path: '/auto-sell' },
+      { label: 'Trade Ups', icon: Repeat2, path: '/trade-ups' },
+      { label: 'Trophy Room', icon: Award, path: '/trophy-room' },
     ],
   },
   {
@@ -55,21 +56,21 @@ export const primaryNavigationItems: NavigationItem[] = [
     path: '/market',
     icon: ChartNoAxesCombined,
     items: [
-      { label: 'Price Checker', path: '/market' },
-      { label: 'CSWEAR', path: '/cswear' },
+      { label: 'Price Checker', icon: ChartLine, path: '/market' },
+      { label: 'CSWEAR', icon: Store, path: '/cswear' },
       { label: 'Events', path: '/events', icon: RadioTower },
-      { label: 'Admin Panel', path: '/admin', adminOnly: true },
+      { label: 'Admin Panel', icon: Shield, path: '/admin', adminOnly: true },
     ],
   },
   {
     label: 'Progression',
     path: '/career',
-    icon: BriefcaseBusiness,
+    icon: Milestone,
     items: [
       { label: 'Business', path: '/business', icon: BriefcaseBusiness },
       { label: 'Career & Upgrades', path: '/career', icon: BadgeCheck },
-      { label: 'Prestige', path: '/prestige' },
-      { label: 'Achievements & Stats', path: '/progress' },
+      { label: 'Prestige', icon: Crown, path: '/prestige' },
+      { label: 'Achievements & Stats', icon: Medal, path: '/progress' },
     ],
   },
   {
@@ -78,12 +79,12 @@ export const primaryNavigationItems: NavigationItem[] = [
     icon: Users,
     items: [
       { label: 'Leaderboards', path: '/leaderboards', icon: Trophy },
-      { label: 'My Profile', path: '/profile', icon: Users },
+      { label: 'My Profile', path: '/profile', icon: UserRound },
     ],
   },
   { label: 'Settings', path: '/settings', icon: Settings },
   { label: 'Help', path: '/help', icon: CircleHelp },
-  { label: 'Work', path: '/work', icon: BriefcaseBusiness },
+  { label: 'Work', path: '/work', icon: Gamepad2 },
   { label: 'Credits', path: '/credits', align: 'right', tone: 'danger', icon: BadgeInfo },
 ]
 

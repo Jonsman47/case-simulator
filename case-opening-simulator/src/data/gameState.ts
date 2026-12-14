@@ -496,7 +496,7 @@ export type GameAction =
   | { type: 'ADD_MONEY'; amount: number }
   | { type: 'COMPLETE_POOP_CLEANING'; now?: number }
   | { type: 'COMPLETE_POOP_CLEANUP_MINIGAME'; reward?: number; now?: number }
-  | { type: 'COMPLETE_WORK_MINIGAME'; gameId: WorkMiniGameId; now?: number; performance?: number }
+  | { type: 'COMPLETE_WORK_MINIGAME'; gameId: WorkMiniGameId; now?: number; performance?: number; distance?: number }
   | { type: 'SPEND_MONEY'; amount: number }
   | { type: 'ADD_ITEM'; item: InventoryItem }
   | { type: 'REMOVE_ITEM'; itemId: string }
@@ -575,6 +575,7 @@ export type GameAction =
   | { type: 'APPLY_MARKET_TICK'; tick: MarketTickResult }
   | { type: 'APPLY_OFFLINE_PROGRESS'; state: GameState }
   | { type: 'UPDATE_SETTINGS'; settings: Partial<GameSettings> }
+  | { type: 'SAVE_SELL_PROGRAM'; rule: AutoSellRule; enable: boolean }
   | { type: 'ADD_AUTO_SELL_RULE'; rule: AutoSellRule }
   | { type: 'UPDATE_AUTO_SELL_RULE'; ruleId: string; rule: Partial<AutoSellRule> }
   | { type: 'REMOVE_AUTO_SELL_RULE'; ruleId: string }

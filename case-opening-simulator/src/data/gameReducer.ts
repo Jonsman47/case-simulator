@@ -52,7 +52,7 @@ import {
 } from '../utils/inventory'
 import { getBulkSaleSummary } from '../utils/inventoryBulk'
 import { findOrderListing, getOrderReservedCash, getReservedBuyOrderCash, MAX_ACTIVE_BUY_ORDERS, MAX_BULK_PURCHASE, MAX_BUY_ORDER_QUANTITY, orderMatchesListing, resolveBuyableListing } from '../marketplace/buyOrders'
-import { getKeepBestDuplicateSaleCandidates, shouldAutoSell } from '../utils/autoSell'
+import { validBranches, getKeepBestDuplicateSaleCandidates, shouldAutoSell } from '../utils/autoSell'
 import {
   appendMarketPriceHistory,
   hydrateMarketEvent,
@@ -222,7 +222,7 @@ function normalizeOpenQuantity(quantity?: number) {
   return Math.max(1, Math.floor(quantity))
 }
 
-function getAutomationSaleValue(state: GameState, item: SkinInstance) {
+export function getAutomationSaleValue(state: GameState, item: SkinInstance) {
   const progressionMultiplier =
     getAutomationSellMultiplier(state.automation) *
     getUpgradeSellValueMultiplier(state.upgrades) *
@@ -356,6 +356,7 @@ function completeWorkMiniGame(
   gameId: WorkMiniGameId,
   now = Date.now(),
   performance?: number,
+  distance?: number,
 ): GameState {
   const definition = workMiniGamesById.get(gameId)
 
@@ -374,7 +375,7 @@ function completeWorkMiniGame(
   }
 
   const reward = roundCurrency(
-    getWorkBaseReward(gameId, performance) *
+    getWorkBaseReward(gameId, performance, distance) *
     getClickIncomeMultiplier(state.upgrades) *
     getSkillMinigameRewardMultiplier(state.learnedSkillNodeIds),
   )
@@ -945,8 +946,9 @@ function openCase(
     const activeAutoSellRules = state.settings.autoSellEnabled ? state.autoSellRules : []
     const directSaleItems = shouldAutoSell(item, activeAutoSellRules, inventory) ? [item] : []
     const duplicateSaleItems = getKeepBestDuplicateSaleCandidates(inventory, activeAutoSellRules)
+    const exhibited = trophyItemIds(state)
     const saleItemsById = new Map(
-      [...directSaleItems, ...duplicateSaleItems].map((saleItem) => [saleItem.instanceId, saleItem]),
+      [...directSaleItems, ...duplicateSaleItems].filter(copy => !exhibited.has(copy.instanceId) && (copy.instantSaleAvailableAt ?? 0) <= openedAt).map((saleItem) => [saleItem.instanceId, saleItem]),
     )
 
     if (saleItemsById.size > 0) {
@@ -3416,7 +3418,7 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
     case 'COMPLETE_POOP_CLEANUP_MINIGAME':
       return completePoopCleaning(state, action.now)
     case 'COMPLETE_WORK_MINIGAME':
-      return completeWorkMiniGame(state, action.gameId, action.now, action.performance)
+      return completeWorkMiniGame(state, action.gameId, action.now, action.performance, action.distance)
     case 'SPEND_MONEY':
       if (!Number.isFinite(action.amount) || action.amount < 0) {
         return {
@@ -3960,6 +3962,9 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
           ...action.settings,
         },
       }
+    case 'SAVE_SELL_PROGRAM':
+      if (action.rule.type !== 'program' || !validBranches(action.rule.branches)) return state
+      return { ...state, autoSellRules: [action.rule], settings: { ...state.settings, autoSellEnabled: action.enable } }
     case 'ADD_AUTO_SELL_RULE':
       return {
         ...state,

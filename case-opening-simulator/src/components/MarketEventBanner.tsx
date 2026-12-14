@@ -118,44 +118,13 @@ export function MarketEventBanner() {
   }
 
   return (
-    <aside className="border-x border-b border-rarity-special bg-rarity-special/10 px-3 py-2 text-cs-text sm:px-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center border border-rarity-special bg-cs-bg text-rarity-special">
-            {isActive ? <RadioTower aria-hidden="true" size={17} /> : <CalendarClock aria-hidden="true" size={17} />}
-          </div>
-          <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase text-rarity-special">
-              {isActive ? 'Live Event' : 'Upcoming Event'}
-            </p>
-            <h2 className="mt-1 truncate text-base font-semibold text-cs-text">
-              {'effects' in featuredEvent ? getGameEventName(featuredEvent) : getMarketEventName(featuredEvent)}
-            </h2>
-            <p className="mt-1 line-clamp-2 text-sm text-cs-muted">{description}</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          {countdown ? (
-            <span className="border border-cs-border bg-cs-panel px-3 py-2 font-mono text-xs uppercase text-cs-green">
-              {isActive ? 'Ends' : 'Starts'} {countdown}
-            </span>
-          ) : null}
-          <Link
-            className="border border-rarity-special px-3 py-2 text-sm font-semibold text-rarity-special transition-colors hover:bg-rarity-special/10"
-            to="/events"
-          >
-            View Events
-          </Link>
-          <button
-            aria-label="Dismiss event popup"
-            className="grid h-9 w-9 place-items-center border border-cs-border text-cs-muted transition-colors hover:text-cs-text"
-            onClick={dismissBanner}
-            type="button"
-          >
-            <X size={15} />
-          </button>
-        </div>
-      </div>
+    <aside className="event-strip" title={description}>
+      {isActive ? <RadioTower size={15}/> : <CalendarClock size={15}/>}
+      <span className="hidden sm:inline">{isActive ? 'Live Event' : 'Upcoming Event'}</span>
+      <h2 className="truncate font-semibold">{'effects' in featuredEvent ? getGameEventName(featuredEvent) : getMarketEventName(featuredEvent)}</h2>
+      {countdown && <span className="hidden sm:inline">{isActive ? 'Ends' : 'Starts'} {countdown}</span>}
+      <Link to="/events" className="ml-auto shrink-0 font-semibold text-rarity-special">View Events</Link>
+      <button aria-label="Dismiss event popup" className="grid h-8 w-8 shrink-0 place-items-center" onClick={dismissBanner} type="button"><X size={15}/></button>
     </aside>
   )
 }

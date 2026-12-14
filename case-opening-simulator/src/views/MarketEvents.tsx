@@ -240,7 +240,7 @@ export function MarketEvents() {
       {highlightedId && ![...activeEvents, ...sortedUpcoming, ...sortedPast, ...market.activeEvents, ...market.upcomingEvents, ...market.eventHistory].some((event) => event.id === highlightedId) ? <p className="mt-3 border border-cs-border bg-cs-panel p-3 text-sm text-cs-muted">This update is no longer available, but your progress has been saved.</p> : null}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_20rem]">
-        <div className="grid gap-4">
+        <div className="grid content-start gap-4">
           <EventSection
             emptyText="No live gameplay events right now."
             events={activeEvents}

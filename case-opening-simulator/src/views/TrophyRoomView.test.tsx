@@ -166,7 +166,9 @@ describe('TrophyRoomView', () => {
     expect(screen.getByText('0/12')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Choose Skin' })).toHaveLength(12)
 
+    fireEvent.click(screen.getAllByRole('button',{name:'Choose Skin'})[0])
     fireEvent.click(screen.getByRole('button', { name: /AK-47 \| Redline/i }))
+    fireEvent.click(screen.getByRole('button',{name:'Display Skin'}))
 
     expect(assignTrophyItem).toHaveBeenCalledWith('showcase_1', item.instanceId)
   })

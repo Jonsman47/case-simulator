@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { findShortestDeliveryRoute, generateDeliveryMap } from '../src/utils/workExpansion'
 
 const saveKey = 'case-opening-simulator:game-state'
 
@@ -216,10 +215,10 @@ test('work jobs are usable and skill jobs claim only once', async ({ page }) => 
   expect(save.state.money).toBeLessThanOrEqual(138.9)
 })
 
-test('the four expansion Work games accept real input and settle once through the shared reducer', async ({ page }) => {
+test('mining and repair settle once while a missed flight allows a retry', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0 })
   await page.goto('/work')
-  await dismissTutorial(page)
+  await page.getByRole('button',{name:'Skip beginner tutorial'}).click()
   const before = await readSave(page)
 
   await page.getByRole('button', { name: 'Play Diamond Miner' }).click()
@@ -230,32 +229,10 @@ test('the four expansion Work games accept real input and settle once through th
   await expect(page.getByText(/You earned \$\d+/)).toBeVisible()
   await page.getByRole('button', { name: 'Close Diamond Miner' }).click()
 
-  await page.getByRole('button', { name: 'Play Package Delivery' }).click()
-  await page.getByRole('button', { name: 'Start route' }).click()
-  await expect(page.getByLabel('Delivery target').first()).toBeVisible()
-  const deliveryGame = page.getByTestId('packageDelivery-game')
-  const deliverySeed = Number(await deliveryGame.getAttribute('data-map-seed'))
-  const deliveryRoute = findShortestDeliveryRoute(generateDeliveryMap(deliverySeed))
-  expect(deliveryRoute).toBeDefined()
-  await deliveryGame.press({ up: 'w', right: 'd', down: 's', left: 'a' }[deliveryRoute![0]])
-  await page.getByRole('button', { name: 'Close Package Delivery' }).click()
-  await page.reload()
-  await page.getByRole('button', { name: 'Play Package Delivery' }).click()
-  await expect(page.getByTestId('packageDelivery-game')).toHaveAttribute('data-map-seed', String(deliverySeed))
-  for (const direction of deliveryRoute!.slice(1)) await page.getByTestId('packageDelivery-game').press({ up: 'w', right: 'd', down: 's', left: 'a' }[direction])
-  await expect(page.getByText(/Score \d+%/)).toBeVisible()
-  await page.getByRole('button', { name: 'Close Package Delivery' }).click()
-
-  await page.getByRole('button', { name: 'Play Warehouse Rush' }).click()
-  await expect(page.getByTestId('warehouseRush-game')).toContainText('Pick up the box or choose a bin to begin.')
-  for (let item = 0; item < 10; item += 1) {
-    const packageImage = page.locator('[data-testid="warehouseRush-game"] img[alt$=" package"]')
-    await expect(packageImage).toBeVisible()
-    const lane = (await packageImage.getAttribute('alt'))!.replace(' package', '')
-    await page.getByRole('button', { name: `Sort into ${lane} dock` }).click()
-  }
-  await expect(page.getByText(/Score \d+%/)).toBeVisible()
-  await page.getByRole('button', { name: 'Close Warehouse Rush' }).click()
+  await page.getByRole('button', { name: 'Play Flap Finch' }).click()
+  await page.getByRole('button', { name: 'Boost', exact:true }).click()
+  await expect(page.getByText(/Try again · No cooldown/)).toBeVisible()
+  await page.getByRole('button', { name: 'Close Flap Finch' }).click()
 
   await page.getByRole('button', { name: 'Play Circuit Repair' }).click()
   await page.getByRole('button', { name: 'Start repair' }).click()
@@ -268,11 +245,11 @@ test('the four expansion Work games accept real input and settle once through th
   await expect(page.getByText('Circuit stable — output powered!')).toBeVisible()
   await expect(page.getByText(/Score \d+%/)).toBeVisible()
 
-  await page.waitForFunction(({ key, count }) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.statistics?.workJobsCompleted === count, { key: saveKey, count: before.state.statistics.workJobsCompleted + 4 })
+  await page.waitForFunction(({ key, count }) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.statistics?.workJobsCompleted === count, { key: saveKey, count: before.state.statistics.workJobsCompleted + 2 })
   const after = await readSave(page)
-  expect(after.state.statistics.workJobsCompleted - before.state.statistics.workJobsCompleted).toBe(4)
+  expect(after.state.statistics.workJobsCompleted - before.state.statistics.workJobsCompleted).toBe(2)
   expect(after.state.money).toBeGreaterThan(before.state.money)
-  for (const gameId of ['diamondMiner', 'packageDelivery', 'warehouseRush', 'circuitRepair']) expect(after.state.workMiniGameCooldowns[gameId]).toBeGreaterThan(0)
+  for (const gameId of ['diamondMiner', 'circuitRepair']) expect(after.state.workMiniGameCooldowns[gameId]).toBeGreaterThan(0)
 })
 
 test('case roulette center marker stays centered above the animated track', async ({ page }) => {
@@ -855,25 +832,23 @@ test('Trade-Up picker groups rarities by descending value and restores them afte
   await expect(picker.getByTestId('trade-up-rarity-group')).toHaveCount(3)
 })
 
-test('Warehouse Rush starts on the first drag and scores it once', async ({ page }) => {
+test('Bunny Boulevard banks a new row and starts cooldown', async ({page}) => {
   await page.goto('/work')
   await dismissTutorial(page)
-  await page.getByRole('button', { name: 'Play Warehouse Rush' }).click()
+  await page.getByRole('button', { name:'Play Bunny Boulevard' }).click()
   const game = page.getByTestId('warehouseRush-game')
-  await expect(game).toContainText('Pick up the box or choose a bin to begin.')
-  await page.waitForTimeout(1_900)
-  await expect(game).toContainText('0 correct · 0 missed')
-  const box = game.locator('img[alt$=" package"]')
-  const lane = (await box.getAttribute('alt'))!.replace(' package', '')
-  const origin = await box.boundingBox()
-  const destination = await game.getByRole('button', { name: `Sort into ${lane} dock` }).boundingBox()
-  expect(origin && destination).toBeTruthy()
-  await page.mouse.move(origin!.x + origin!.width / 2, origin!.y + origin!.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(destination!.x + destination!.width / 2, destination!.y + destination!.height / 2, { steps: 5 })
-  await page.mouse.up()
-  await expect(game).toContainText('1 correct · 0 missed')
-  await expect(game).toContainText('Package 2/10')
+  await game.getByRole('button',{name:'Move Left'}).click()
+  await expect(game.getByText(/Best row · 0/)).toBeVisible()
+  for (let attempt=0;attempt<12;attempt++) {
+    await page.waitForTimeout(170)
+    if(await game.getByText(/Cash added/).isVisible()) break
+    await page.keyboard.press('ArrowUp')
+    await page.waitForTimeout(100)
+    await game.getByText('Bank earnings').click({timeout:300}).catch(()=>{})
+  }
+  await expect(game.getByText(/Cash added/)).toBeVisible()
+  await page.getByRole('button',{name:'Close Bunny Boulevard'}).click()
+  await expect(page.getByRole('article').filter({hasText:'Bunny Boulevard'}).getByRole('button')).toBeDisabled()
 })
 
 test('multi-opening reaches its summary automatically and recovers after reload', async ({ page }) => {
@@ -982,14 +957,14 @@ test('CSWEAR navigates catalog, infinitely loads stable offers, and purchases on
   await expect(skinMarket).toBeVisible()
   await skinMarket.click()
   await expect(page.getByRole('button', { name: /Back to all skin markets/i })).toBeVisible()
-  await expect(page.getByText('Listing filters')).toBeVisible()
-  await expect(page.getByText(/offer population is never allocated in memory/i)).toBeVisible()
+  await expect(page.getByText(/Listing filters/)).toBeVisible()
+  await expect(page.getByText(/Buy multiple copies/i)).toBeVisible()
   await expect(page).toHaveURL(/\/cswear\?skin=/)
   const virtualList = page.getByTestId('cswear-infinite-list')
   await expect(virtualList).toBeVisible()
-  const initialText = await virtualList.getByText(/Loaded index:/).innerText()
+  const initialText = await virtualList.getByText(/Offers loaded/).innerText()
   await virtualList.locator('[role="list"]').evaluate((element) => { element.scrollTop = element.scrollHeight })
-  await expect.poll(async () => virtualList.getByText(/Loaded index:/).innerText()).not.toBe(initialText)
+  await expect.poll(async () => virtualList.getByText(/Offers loaded/).innerText()).not.toBe(initialText)
   const visibleOffers = virtualList.locator('article')
   const idsBefore = await visibleOffers.evaluateAll((articles) => articles.map((article) => article.textContent))
   expect(new Set(idsBefore).size).toBe(idsBefore.length)

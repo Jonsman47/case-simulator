@@ -1,8 +1,10 @@
+import { getWearLabel } from '../utils/itemLabels'
 import { ArrowLeft, ArrowRight, Pause, Play, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { FeatureId, OnboardingStepId } from '../data/gameState'
 import { getWalkthrough } from '../data/featureWalkthroughs'
+import { formatCurrency } from '../utils/format'
 import { useGame } from '../hooks/useGame'
 
 interface Step {
@@ -18,27 +20,27 @@ interface Step {
 }
 
 const steps: Step[] = [
-  { id: 'welcome', title: 'Welcome to the Case Simulator', body: "Open cases, collect skins, sell them and build your way toward becoming a successful trader. I'll show you the basics so you can start playing.", mode: 'dialog', recovery: 'Continue or skip.' },
-  { id: 'cash', title: 'Your Money', body: 'This is your cash balance. You can use it to open cases, buy skins and unlock new features. Opening Funds are extra money reserved for opening cases.', mode: 'spotlight', target: 'wallet-balance', recovery: 'Continue when you have found your balance.' },
-  { id: 'cases_nav', title: 'Open Your First Case', body: 'Cases contain random skins. Each opening gives you one of the skins shown in that case.', mode: 'spotlight', target: 'desktop-nav-cases', destination: '/cases', needsEvent: true, recovery: 'Use Go to Cases if navigation is hidden.' },
+  { id: 'welcome', title: 'Welcome to the Case Simulator', body: "I’m Kit. Let’s open one case together. You’ll get a skin, a design you can collect or sell. You decide what to do with your first one.", mode: 'dialog', recovery: 'Continue or skip.' },
+  { id: 'cash', title: 'Your Money', body: 'Keep an eye on your balance. Opening Funds cover case costs first. The rest comes out of your wallet.', mode: 'spotlight', target: 'wallet-balance', recovery: 'Continue when you have found your balance.' },
+  { id: 'cases_nav', title: 'Open Your First Case', body: 'Open Cases. We’ll find a box you can afford and look at what’s inside.', mode: 'spotlight', target: 'desktop-nav-cases', destination: '/cases', needsEvent: true, recovery: 'Use Go to Cases if navigation is hidden.' },
   { id: 'select_starter_case', title: 'Check the Price', body: 'Choose an affordable case. Make sure you have enough money before opening it.', mode: 'spotlight', target: 'starter-case', requiredRoute: '/cases', needsEvent: true, recovery: 'If no case is affordable, visit Work, then resume here.' },
-  { id: 'open_case', title: 'Ready to Open?', body: 'Click Open Case to receive a random skin. You can watch the animation or skip it to see your result.', mode: 'spotlight', target: 'open-case-controls', requiredRoute: '/cases', needsEvent: true, recovery: 'If cash is low, pause and earn more in Work.' },
-  { id: 'await_opening_result', title: 'Watch the result', body: 'The opening has been recorded. Wait for the skin reveal before moving on.', mode: 'wait', needsEvent: true, recovery: 'After a reload, you can continue from your saved opening.' },
+  { id: 'open_case', title: 'Ready to Open?', body: 'Choose Open 1. The number below it is what you’ll spend. Skipping the spin won’t change your drop.', mode: 'spotlight', target: 'open-case-controls', requiredRoute: '/cases', needsEvent: true, recovery: 'If cash is low, pause and earn more in Work.' },
+  { id: 'await_opening_result', title: 'Watch the result', body: 'Watch the center marker. That’s where your new finish will land.', mode: 'wait', needsEvent: true, recovery: 'After a reload, you can continue from your saved opening.' },
   { id: 'understand_drop', title: 'Your First Skin', body: "Your new skin is now in your inventory, where you can keep it, inspect it or sell it.", mode: 'spotlight', target: 'opening-result', recovery: 'The result may have closed; continue to Inventory.' },
-  { id: 'inventory_nav', title: 'Your Inventory', body: 'Every skin you keep is stored here. Open Inventory to see what you own.', mode: 'spotlight', target: 'desktop-nav-inventory', destination: '/inventory', needsEvent: true, recovery: 'Open Inventory to continue.' },
-  { id: 'inspect_item', title: 'Inspect Your Skin', body: 'Click your new skin to see its condition, value and selling options.', mode: 'spotlight', target: 'acquired-item', requiredRoute: '/inventory', needsEvent: true, recovery: 'Open Inventory to continue.' },
-  { id: 'selling_vs_cswear', title: 'Turn Skins Into Cash', body: 'Instant Sell gives you cash immediately. CSWEAR lets you choose a selling price and wait for a buyer. You can also keep your skin.', mode: 'spotlight', target: 'sell-instantly', requiredRoute: '/inventory', recovery: 'Open your skin in Inventory to review the sale.' },
-  { id: 'quests', title: 'Find Something to Work Toward', body: 'Quests give you goals to work toward while playing. Many rewards are collected automatically when you complete their requirements.', mode: 'spotlight', target: 'desktop-nav-quests', destination: '/quests', needsEvent: true, recovery: 'Use Go to Quests if its navigation is hidden.' },
+  { id: 'inventory_nav', title: 'Your Inventory', body: 'Open Inventory. I’ll mark the exact copy you just found so we can inspect it together.', mode: 'spotlight', target: 'desktop-nav-inventory', destination: '/inventory', needsEvent: true, recovery: 'Open Inventory to continue.' },
+  { id: 'inspect_item', title: 'Inspect Your Skin', body: 'Select your new skin to see its condition, value and selling options.', mode: 'spotlight', target: 'acquired-item', requiredRoute: '/inventory', needsEvent: true, recovery: 'Open Inventory to continue.' },
+  { id: 'selling_vs_cswear', title: 'Turn Skins Into Cash', body: 'Select Sell Instantly to see your payout before you decide. Prefer to keep this one? Choose Keep My Skin. Later, CSWEAR lets you set your own asking price.', mode: 'spotlight', target: 'sell-instantly', requiredRoute: '/inventory', recovery: 'Open your skin in Inventory to review the sale.' },
+  { id: 'quests', title: 'Find Something to Work Toward', body: 'Open Quests to see what your first case unlocked. A star keeps your next goal handy on Home.', mode: 'spotlight', target: 'desktop-nav-quests', destination: '/quests', needsEvent: true, recovery: 'Use Go to Quests if its navigation is hidden.' },
   { id: 'work', title: 'Need More Money?', body: "Work lets you earn cash by playing short minigames. It's a useful way to recover when you've spent most of your money opening cases.", mode: 'spotlight', target: 'desktop-nav-work', destination: '/work', needsEvent: true, recovery: 'Use Go to Work or Skip step.' },
-  { id: 'finish_home', title: "You're Ready", body: 'Open cases, collect skins, earn money and complete quests. New features unlock as you progress. You can revisit these guides anytime in Help.', mode: 'dialog', requiredRoute: '/', recovery: 'Go Home, then finish.' },
+  { id: 'finish_home', title: "You're Ready", body: 'Work costs nothing. Keep it in mind if your next opening leaves you short. Head home to see your progress or explore Auto-Sell first.', mode: 'dialog', requiredRoute: '/', recovery: 'Go Home, then finish.' },
 ]
 
 const inspectionLessons = [
-  { target: 'inspection-name', title: 'Your Skin', body: 'This is the weapon and its skin design.' },
+  { target: 'inspection-name', title: 'Your Skin', body: 'Read the name from left to right. First comes the weapon, then its skin design.' },
   { target: 'inspection-rarity', title: 'Rarity', body: 'Rarity tells you how uncommon a skin is. Rarer skins are generally harder to obtain.' },
-  { target: 'inspection-float', title: 'Skin Condition', body: "The float number determines the skin's wear condition. This marker shows where your skin falls between Factory New and Battle-Scarred. Lower float usually means a cleaner-looking skin." },
+  { target: 'inspection-float', title: 'Skin Condition', body: "Float is a wear score from 0 to 1. Think of scratches on a phone. A 0.03 finish looks almost new. At 0.75 you’ll usually see heavy wear. Playing never changes this number." },
   { target: 'inspection-pattern', title: 'Pattern', body: "The pattern number identifies a version of the skin's design. For certain skins, unusual patterns can make them much more valuable." },
-  { target: 'inspection-value', title: 'What Is Your Skin Worth?', body: "This is the game's estimate of your skin's value, based on its condition, edition, pattern and current prices. The amount you receive when selling may be different." },
+  { target: 'inspection-value', title: 'What Is Your Skin Worth?', body: "Estimated value is a price guide. Sell Instantly shows the cash you can take now. A CSWEAR listing is what a seller asks. It may never sell." },
 ] as const
 
 function useSpotlight(target: string | undefined, active: boolean, identity = '') {
@@ -121,7 +123,7 @@ function isOpeningDialogVisible() {
 }
 
 export function OnboardingTutorial() {
-  const { dispatch, state, updateOnboardingState } = useGame()
+  const { dispatch, state, updateOnboardingState, getSelectedItemsValue } = useGame()
   const location = useLocation()
   const navigate = useNavigate()
   const onboarding = state.ui.onboarding
@@ -170,7 +172,7 @@ export function OnboardingTutorial() {
   const featureAtRoute = featureUnlocks.unlockedIds.find((id) => `/${id}` === location.pathname || (id === 'market' && location.pathname === '/market'))
   const walkthrough = getWalkthrough(location.pathname)
   const walkthroughParams = new URLSearchParams(location.search)
-  const walkthroughOpen = !open && walkthroughParams.get('guide') === '1' && Boolean(walkthrough)
+  const walkthroughOpen = !open && (location.pathname !== '/quests' || Boolean(featureAtRoute)) && walkthroughParams.get('guide') === '1' && Boolean(walkthrough)
   const walkthroughIndex = Math.min(Math.max(Number(walkthroughParams.get('step')) || 0, 0), Math.max(0, (walkthrough?.steps.length ?? 1) - 1))
   const walkthroughStep = walkthrough?.steps[walkthroughIndex]
   const [walkthroughBlocked, setWalkthroughBlocked] = useState(false)
@@ -230,13 +232,13 @@ export function OnboardingTutorial() {
   }, [])
 
   useEffect(() => {
-    if (open || activeUnlock || !nextUnpresented || state.marketplace.pendingAcquisition || document.querySelector('[role="dialog"]')) return
+    if (open || walkthroughOpen || activeUnlock || !nextUnpresented || state.marketplace.pendingAcquisition || document.querySelector('[role="dialog"]')) return
     const timer = window.setTimeout(() => {
       setActiveUnlock(nextUnpresented)
       dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { presentedIds: [...(featureUnlocks.presentedIds ?? []), nextUnpresented] } })
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [activeUnlock, dispatch, featureUnlocks.presentedIds, nextUnpresented, open, state.marketplace.pendingAcquisition])
+  }, [activeUnlock, dispatch, featureUnlocks.presentedIds, nextUnpresented, open, walkthroughOpen, state.marketplace.pendingAcquisition])
 
   useEffect(() => {
     if (!open) return
@@ -273,20 +275,21 @@ export function OnboardingTutorial() {
   if (onboarding.isPaused && !onboarding.isDismissed) return <button className="fixed bottom-3 right-3 z-[80] inline-flex min-h-11 items-center gap-2 border border-rarity-special bg-cs-surface px-3 text-sm font-semibold text-rarity-special shadow-glow" onClick={() => updateOnboardingState({ isPaused: false, isReviewing: true })} type="button"><Play size={16} /> Resume tutorial</button>
 
   if (open) {
+    const drop = state.inventory.find(item=>item.instanceId===onboarding.openedItemId) ?? state.lastOpenedItems.find(item=>item.instanceId===onboarding.openedItemId)
     const centered = step.mode === 'dialog'
     const needsRoute = step.requiredRoute && location.pathname !== step.requiredRoute
     const targetMissing = step.mode === 'spotlight' && !targetRect
     const canContinueSaved = step.id === 'await_opening_result' && Boolean(onboarding.openedItemId && state.lastOpenedItems.some((item) => item.instanceId === onboarding.openedItemId)) && !openingDialogOpen
     const questLesson = step.id === 'quests' && location.pathname === '/quests' && beginnerQuestAvailable
       ? [undefined,
-          { title: 'A goal you can follow', body: 'This quest tells you exactly what to do. Your first case has already counted toward it.' },
-          { title: 'Watch your progress', body: 'This number shows how close you are to the current goal.' },
-          { title: 'Quest rewards', body: 'Quests give you goals to work toward while playing. Many rewards are collected automatically when you complete their requirements.' },
-          { title: 'Track a quest', body: 'Track this quest to keep it on Home. You can change tracked quests later.' },
+          { title: 'A goal you can follow', body: beginnerQuestTracked ? 'The filled star means you’ll see this goal on Home. You can unpin it any time.' : 'Your opening is on the books. Let’s pin a goal so you can pick up where you left off.' },
+          { title: 'Watch your progress', body: 'Look at the counter. Only the activity named here counts, so check the goal before you spend.' },
+          { title: 'Quest rewards', body: 'Cash goes into your wallet. Opening Funds go toward cases. New stage rewards arrive automatically.' },
+          { title: 'Track a quest', body: 'A filled star keeps the quest on Home. If the star is empty, tap it to pin the quest.' },
         ][questStage]
       : undefined
     const title = inspectionLesson?.title ?? questLesson?.title ?? step.title
-    const body = inspectionLesson?.body ?? questLesson?.body ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? "This is the cash you'll receive. Confirm Sale to sell the skin, or Cancel if you want to keep it." : step.id === 'quests' && location.pathname === '/quests' && !beginnerQuestAvailable ? 'No beginner quest is available right now.' : step.body)
+    const body = inspectionLesson?.body ?? questLesson?.body ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? "This is the cash you'll receive. Confirm Sale to sell the skin, or Cancel if you want to keep it." : step.id === 'quests' && location.pathname === '/quests' && !beginnerQuestAvailable ? 'You’ve already passed the first goal. Pick a quest with an activity you enjoy and star it for Home.' : step.body)
     const displayTitle = step.id === 'selling_vs_cswear' && saleStage === 1 ? 'Review Your Sale' : title
     const closeItem = () => document.querySelector<HTMLButtonElement>('[aria-label="Close item details"]')?.click()
     const keepSkin = () => {
@@ -323,14 +326,23 @@ export function OnboardingTutorial() {
     }
     const showContinue = (step.mode === 'dialog' && !needsRoute) || step.id === 'cash' || step.id === 'understand_drop' || canContinueSaved || (step.id === 'inspect_item' && inspectionStage > 0) || (step.id === 'quests' && location.pathname === '/quests' && (!beginnerQuestAvailable || questStage < 4 || beginnerQuestTracked))
     return <>
-      {centered ? <div className="fixed inset-0 z-[65] bg-black/75" /> : step.mode === 'wait' || (openingDialogOpen && step.id !== 'understand_drop') ? null : targetRect ? <div aria-hidden="true" className={`pointer-events-none fixed rounded border-[3px] border-white outline outline-2 outline-slate-950 ${itemDialogOpen ? 'shadow-[0_0_18px_5px_#22d3ee]' : 'shadow-[0_0_0_9999px_rgba(0,0,0,.68),0_0_20px_5px_#22d3ee]'} ${step.id === 'understand_drop' ? 'z-[100]' : 'z-[65]'}`} data-testid="onboarding-spotlight" style={{ left: Math.max(2, targetRect.left - 6), top: Math.max(2, targetRect.top - 6), width: Math.min(innerWidth - targetRect.left + 4, targetRect.width + 12), height: Math.min(innerHeight - targetRect.top + 4, targetRect.height + 12) }} /> : null}
+      {centered ? <div className="fixed inset-0 z-[65] bg-black/75" /> : step.mode === 'wait' || (openingDialogOpen && step.id !== 'understand_drop') ? null : targetRect ? <div aria-hidden="true" className={`pointer-events-none fixed rounded border-[3px] border-white outline outline-2 outline-slate-950 ${itemDialogOpen ? 'shadow-[0_0_0_4px_#020617,0_0_0_7px_#22d3ee]' : 'shadow-[0_0_0_9999px_rgba(0,0,0,.68),0_0_20px_5px_#22d3ee]'} ${step.id === 'understand_drop' ? 'z-[100]' : itemDialogOpen ? 'z-[69]' : 'z-[65]'}`} data-testid="onboarding-spotlight" style={{ left: Math.max(2, targetRect.left - 6), top: Math.max(2, targetRect.top - 6), width: Math.min(innerWidth - targetRect.left + 4, targetRect.width + 12), height: Math.min(innerHeight - targetRect.top + 4, targetRect.height + 12) }} /> : null}
       <aside aria-label="Interactive beginner tutorial" className={`fixed ${openingDialogOpen ? 'z-[110]' : 'z-[70]'} max-h-[calc(100dvh-1rem)] overflow-y-auto border border-rarity-special bg-cs-surface p-3 shadow-glow ${centered ? 'left-1/2 top-1/2 w-[min(28rem,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2' : ''}`} data-testid="onboarding-tutorial" ref={guideRef} style={centered ? undefined : getPanelStyle(targetRect, guideSize)}>
-        <div className="flex items-start gap-3"><img alt="" className="h-12 w-12 shrink-0 rounded-full border border-rarity-special bg-cs-panel" src={`${import.meta.env.BASE_URL}assets/guide-portrait.svg`} /><div className="min-w-0 flex-1"><p className="font-mono text-[10px] uppercase text-rarity-special">Guide · {index + 1}/{steps.length}</p><h2 className="mt-1 font-semibold text-cs-text">{displayTitle}</h2></div><button aria-label="Skip beginner tutorial" className="grid h-9 w-9 shrink-0 place-items-center border border-cs-border text-cs-muted" onClick={() => updateOnboardingState({ isDismissed: true, isPaused: false, isReviewing: false })} type="button"><X size={16} /></button></div>
-        <p className="mt-3 text-sm leading-5 text-cs-text">{body}</p>
+        <div className="mb-3 h-1 bg-cs-border"><div className="h-full bg-rarity-special transition-all" style={{width: ((index+1)/steps.length*100)+'%'}}/></div><div className="flex items-start gap-3"><img alt="" className="h-12 w-12 shrink-0 rounded-full border border-rarity-special bg-cs-panel" src={`${import.meta.env.BASE_URL}assets/guide-portrait.svg`} /><div className="min-w-0 flex-1"><p className="font-mono text-[10px] uppercase text-rarity-special">Kit · {index<6?'First opening':index<10?'Your collection':'Next moves'} · {index+1}/{steps.length}</p><h2 className="mt-1 font-semibold text-cs-text">{displayTitle}</h2></div><button aria-label="Skip beginner tutorial" className="grid h-9 w-9 shrink-0 place-items-center border border-cs-border text-cs-muted" onClick={() => updateOnboardingState({ isDismissed: true, isPaused: false, isReviewing: false })} type="button"><X size={16} /></button></div>
+        {inspectionLesson && <nav aria-label="Inspect this drop" className="kit-topics">
+          {['Name','Rarity','Wear','Pattern','Price'].map((topic,i)=><button type="button" aria-pressed={i===inspectionStage-1} key={topic} onClick={()=>setInspectionStage(i+1)}>{topic}</button>)}
+        </nav>}
+        {drop && (step.id==='understand_drop' || inspectionLesson?.target==='inspection-float' || inspectionLesson?.target==='inspection-value') && <div className="kit-find">
+          <img alt="" src={drop.image}/>
+          <div><strong>{drop.weapon} · {drop.finish}</strong>
+          {inspectionLesson?.target==='inspection-float' ? <><p>Float {drop.floatValue.toFixed(4)} · {getWearLabel(drop.wear)}</p><div className="kit-wear"><i style={{left:drop.floatValue*100+'%'}}/></div></> : <p>Estimate · {formatCurrency(drop.marketValue)}{inspectionLesson && <><br/>Instant sale · {formatCurrency(getSelectedItemsValue([drop.instanceId]))}</>}</p>}</div>
+        </div>}
+        <p className="mt-3 text-sm leading-5 text-cs-text">{step.id==='finish_home' && location.pathname==='/' ? 'Your balance and collection are saved. Follow a tracked quest here, or use Help to explore another feature.' : body}</p>
         {mobileInventoryMenu ? <p className="mt-2 text-xs text-cs-amber">Open the navigation menu first.</p> : null}
         {openingDialogOpen && step.id === 'inventory_nav' ? <p className="mt-2 text-xs text-cs-amber">Close the result panel, then choose Inventory.</p> : null}
         {targetMissing ? <p className="mt-2 text-xs text-cs-amber">{step.id === 'inventory_nav' ? 'Open Inventory to continue.' : step.recovery}</p> : needsRoute ? <p className="mt-2 text-xs text-cs-amber">{step.recovery}</p> : null}
-        {step.id === 'finish_home' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" to="/help">Open Help</Link> : null}
+        {step.id==='finish_home' && <Link className="mt-3 mr-3 inline-block rounded-lg bg-cs-panel p-2 text-sm text-cs-green" onClick={finish} to="/auto-sell?preview=1">Review Auto-Sell rules</Link>}
+        {step.id === 'finish_home' ? <Link className="mt-2 inline-block text-xs font-semibold text-rarity-special underline" onClick={finish} to="/help">Open Help</Link> : null}
         {step.id === 'selling_vs_cswear' ? <div className="mt-3 flex flex-wrap gap-2"><button className="min-h-10 border border-cs-border px-3 text-sm text-cs-text" onClick={keepSkin} type="button">Keep My Skin</button>{saleStage === 0 && !itemDialogOpen ? <button className="min-h-10 border border-rarity-special px-3 text-sm text-rarity-special" onClick={() => document.querySelector<HTMLElement>('[data-onboarding-target="acquired-item"] [data-testid="inventory-item-card"]')?.click()} type="button">View My Skin</button> : null}</div> : null}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><div className="flex gap-1"><button aria-label="Previous tutorial step" className="inline-flex min-h-9 items-center gap-1 border border-cs-border px-2 text-xs text-cs-muted disabled:opacity-30" disabled={index === 0} onClick={back} type="button"><ArrowLeft size={13} /> Back</button><button className="inline-flex min-h-9 items-center gap-1 border border-cs-border px-2 text-xs text-cs-muted" onClick={() => updateOnboardingState({ isPaused: true, isReviewing: false })} type="button"><Pause size={13} /> Pause</button></div><div className="flex flex-wrap gap-1">{targetMissing ? <><button className="min-h-9 border border-cs-border px-2 text-xs text-cs-text" onClick={() => { document.querySelector(`[data-onboarding-target="${target}"]`)?.scrollIntoView({ block: 'center' }); setDomRevision((value) => value + 1) }} type="button">Try Again</button><button className="min-h-9 border border-cs-border px-2 text-xs text-cs-text" onClick={() => advance(index + 1)} type="button">Skip Step</button></> : null}{!targetMissing && (step.id === 'work' || step.id === 'inspect_item' || (step.id === 'quests' && questStage > 0)) ? <button className="min-h-9 border border-cs-border px-2 text-xs text-cs-muted" onClick={() => { if (step.id === 'inspect_item') closeItem(); advance(index + 1) }} type="button">{step.id === 'inspect_item' ? 'Skip inspection' : step.id === 'quests' ? 'Skip quest lesson' : 'Skip step'}</button> : null}{needsRoute || (targetMissing && step.destination) ? <button className="min-h-9 border border-rarity-special px-2 text-xs text-rarity-special" onClick={() => navigate(step.requiredRoute ?? step.destination!)} type="button">Go to {step.requiredRoute === '/' ? 'Home' : step.requiredRoute === '/cases' ? 'Cases' : step.requiredRoute === '/inventory' ? 'Inventory' : step.destination?.slice(1)}</button> : null}{showContinue ? <button className="inline-flex min-h-9 items-center gap-1 border border-rarity-special bg-rarity-special/10 px-3 text-xs font-semibold text-rarity-special" onClick={next} type="button">{step.id === 'finish_home' ? 'Finish' : step.id === 'inspect_item' && inspectionStage > 0 ? 'Next' : 'Continue'} <ArrowRight size={13} /></button> : null}</div></div>
       </aside>
@@ -358,16 +370,16 @@ export function OnboardingTutorial() {
   if (!activeUnlock && !nextUnpresented && featureAtRoute && !featureUnlocks.introducedIds.includes(featureAtRoute)) {
     const explanations: Record<string, string> = {
       'collection-book': 'Discovered skins stay recorded here even after you sell them.',
-      quests: 'Pick a goal, follow its progress, and claim earned rewards.',
+      quests: 'Track a goal on Home. New stage rewards arrive automatically.',
       market: 'Compare estimated prices before selling or trading.',
       cswear: 'Browse simulated offers and check the full cost before buying.',
       'trade-ups': 'Ten compatible skins can be consumed for one higher-rarity result. Review the contract first.',
       business: 'Employees unlock through Career levels and require wages and budgets.',
       prestige: 'Review the exact eligibility and reset effects before committing.',
     }
-    return <aside aria-label={`${labels[featureAtRoute]} introduction`} className="pointer-events-none fixed bottom-3 left-3 z-[70] w-[min(22rem,calc(100vw-1.5rem))] border border-rarity-special bg-cs-surface p-3 shadow-glow max-sm:bottom-auto max-sm:top-3" role="status"><p className="font-mono text-[10px] uppercase text-rarity-special">First visit</p><h2 className="mt-1 font-semibold">{labels[featureAtRoute]}</h2><p className="mt-1 text-sm text-cs-muted">{explanations[featureAtRoute]}</p><div className="pointer-events-auto mt-3 flex gap-2"><button className="min-h-9 border border-rarity-special px-3 text-xs font-semibold text-rarity-special" onClick={() => navigate(`${location.pathname}?guide=1`, { replace: true })} type="button">Show me around</button><button className="min-h-9 border border-cs-border px-3 text-xs text-cs-muted" onClick={() => dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { introducedIds: [...featureUnlocks.introducedIds, featureAtRoute] } })} type="button">Maybe later</button></div></aside>
+    return <aside aria-label={`${labels[featureAtRoute]} introduction`} className="pointer-events-none fixed bottom-3 left-3 z-[70] w-[min(19rem,calc(100vw-1.5rem))] rounded-xl border border-cs-border bg-cs-surface p-3 shadow-lg" role="status"><h2 className="mt-1 font-semibold">{labels[featureAtRoute]}</h2><p className="mt-1 text-sm text-cs-muted">{explanations[featureAtRoute]}</p><div className="pointer-events-auto mt-3 flex gap-2"><button className="min-h-9 border border-rarity-special px-3 text-xs font-semibold text-rarity-special" onClick={() => navigate(`${location.pathname}?guide=1`, { replace: true })} type="button">Show me around</button><button className="min-h-9 border border-cs-border px-3 text-xs text-cs-muted" onClick={() => dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { introducedIds: [...featureUnlocks.introducedIds, featureAtRoute] } })} type="button">Maybe later</button></div></aside>
   }
   if (!activeUnlock) return null
   const acknowledge = () => { dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { acknowledgedIds: [...featureUnlocks.acknowledgedIds, activeUnlock] } }); setActiveUnlock(undefined) }
-  return <aside aria-label="Feature unlocked" className="pointer-events-none fixed bottom-3 left-3 z-[70] w-[min(22rem,calc(100vw-1.5rem))] border border-rarity-special bg-cs-surface p-3 shadow-glow max-sm:bottom-auto max-sm:top-3" role="status"><p className="font-mono text-[10px] uppercase text-rarity-special">New feature</p><h2 className="mt-1 font-semibold">{labels[activeUnlock]} Unlocked!</h2><p className="mt-1 text-sm text-cs-muted">{unlockDescriptions[activeUnlock]}</p><div className="mt-3 flex gap-2"><button className="pointer-events-auto min-h-9 border border-rarity-special px-3 text-xs font-semibold text-rarity-special" onClick={() => { acknowledge(); navigate(paths[activeUnlock]) }} type="button">Try {labels[activeUnlock]}</button><button className="pointer-events-auto min-h-9 border border-cs-border px-3 text-xs text-cs-muted" onClick={acknowledge} type="button">Maybe later</button></div></aside>
+  return <aside aria-label="Feature unlocked" className="pointer-events-none fixed bottom-3 left-3 z-[70] w-[min(19rem,calc(100vw-1.5rem))] rounded-xl border border-cs-border bg-cs-surface p-3 shadow-lg" role="status"><h2 className="mt-1 font-semibold">{labels[activeUnlock]} Unlocked!</h2><p className="mt-1 text-sm text-cs-muted">{unlockDescriptions[activeUnlock]}</p><div className="mt-3 flex gap-2"><button className="pointer-events-auto min-h-9 border border-rarity-special px-3 text-xs font-semibold text-rarity-special" onClick={() => { acknowledge(); navigate(paths[activeUnlock]) }} type="button">Try {labels[activeUnlock]}</button><button className="pointer-events-auto min-h-9 border border-cs-border px-3 text-xs text-cs-muted" onClick={acknowledge} type="button">Maybe later</button></div></aside>
 }

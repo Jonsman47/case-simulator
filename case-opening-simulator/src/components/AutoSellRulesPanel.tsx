@@ -94,6 +94,7 @@ const ruleTypeOptions = [
 ]
 
 const ruleTypeLabels: Record<AutoSellRuleType, string> = {
+  [AutoSellRuleType.Program]: 'Block rules',
   [AutoSellRuleType.MinValue]: 'Sell Skins Below a Price',
   [AutoSellRuleType.MaxRarity]: 'Sell a Rarity and Lower',
   [AutoSellRuleType.SellDuplicates]: 'Sell Extra Copies',

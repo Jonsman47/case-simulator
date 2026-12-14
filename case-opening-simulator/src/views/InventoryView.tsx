@@ -1,3 +1,4 @@
+import { getCurrentItemMarketValue } from '../utils/inventory'
 import {
   type CSSProperties,
   lazy,
@@ -33,12 +34,12 @@ const ItemDetailModal = lazy(() => (
   import('../components/ItemDetailModal').then((module) => ({ default: module.ItemDetailModal }))
 ))
 
-const CARD_ROW_HEIGHT_DESKTOP = 428
-const CARD_ROW_HEIGHT_MOBILE = 400
-const CARD_ROW_HEIGHT_LARGE_TEXT_DESKTOP = 492
-const CARD_ROW_HEIGHT_LARGE_TEXT_MOBILE = 468
-const CARD_ROW_HEIGHT_NARROW = 432
-const CARD_ROW_HEIGHT_LARGE_TEXT_NARROW = 500
+const CARD_ROW_HEIGHT_DESKTOP = 258
+const CARD_ROW_HEIGHT_MOBILE = 258
+const CARD_ROW_HEIGHT_LARGE_TEXT_DESKTOP = 310
+const CARD_ROW_HEIGHT_LARGE_TEXT_MOBILE = 310
+const CARD_ROW_HEIGHT_NARROW = 258
+const CARD_ROW_HEIGHT_LARGE_TEXT_NARROW = 310
 const MIN_GRID_HEIGHT = 320
 const MAX_GRID_HEIGHT = 700
 const GRID_SCROLLBAR_GUTTER = 16
@@ -71,23 +72,7 @@ function useElementWidth() {
 }
 
 function getColumnCount(width: number) {
-  if (width < 520) {
-    return 1
-  }
-
-  if (width < 760) {
-    return 2
-  }
-
-  if (width < 1000) {
-    return 3
-  }
-
-  if (width < 1440) {
-    return 4
-  }
-
-  return 5
+  return width >= 318 && width < 436 ? 2 : Math.max(1, Math.min(7, Math.floor(width / 218)))
 }
 
 function getCardRowHeight(width: number, largeText: boolean) {
@@ -102,6 +87,7 @@ function getCardRowHeight(width: number, largeText: boolean) {
 }
 
 interface GridCellProps {
+  marketValues:Record<string,number>
   tutorialItemId?: string
   recentItemIds: Set<string>
   bulkSelectMode: boolean
@@ -116,6 +102,7 @@ interface GridCellProps {
 }
 
 function InventoryGridCell({
+  marketValues,
   ariaAttributes,
   bulkSelectMode,
   columnCount,
@@ -156,7 +143,7 @@ function InventoryGridCell({
           isDuplicateSkin={duplicateSkinIds.has(item.id)}
           isSelected={selectedIds.has(item.instanceId)}
           isRecent={recentItemIds.has(item.instanceId)}
-          item={item}
+          item={{...item,marketValue:getCurrentItemMarketValue(item,marketValues)}}
           onOpen={onOpenItem}
           onToggleFavorite={onToggleFavorite}
           onToggleLock={onToggleLock}
@@ -296,6 +283,7 @@ export function InventoryView() {
       bulkSelectMode: selectionModeActive,
       columnCount,
       duplicateSkinIds,
+      marketValues: state.marketValues,
       items: filteredItems,
       onOpenItem: (item) => setActiveItemId(item.instanceId),
       onToggleFavorite: toggleItemFavorite,
@@ -308,6 +296,7 @@ export function InventoryView() {
     [
       columnCount,
       duplicateSkinIds,
+      state.marketValues,
       filteredItems,
       handleToggleSelect,
       selectionModeActive,
@@ -356,12 +345,11 @@ export function InventoryView() {
   return (
     <section className="w-full border border-cs-border bg-cs-surface p-3 sm:p-5">
       {requestedItemId && !state.inventory.some((item) => item.instanceId === requestedItemId) ? <p className="mb-3 border border-cs-amber p-3 text-sm text-cs-text" role="status">This update is no longer available, but your progress has been saved.</p> : null}
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+      <div className="stock-heading flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-industrial pl-4">
           <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Inventory</h1>
-          <p className="mt-1 text-sm text-cs-muted">Select skins to sell, protect or inspect.</p>
-          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">Every skin you receive appears here. Click a skin to see its condition, rarity, value and available actions.</p></details>
-          <p className="mt-2 flex flex-wrap gap-3 text-xs text-cs-muted"><GlossaryTerm term="discovery" /><GlossaryTerm term="marketValue" /><GlossaryTerm term="wear" /></p>
+          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">Inspect a skin to see its collectible quality. The gem rates condition, rarity, edition, pattern and value out of 100. It never sets prices.</p>
+          <p className="mt-2 flex flex-wrap gap-3 text-xs text-cs-muted"><GlossaryTerm term="discovery" /><GlossaryTerm term="marketValue" /><GlossaryTerm term="wear" /></p></details>
           <p className="mt-2 text-sm text-cs-muted">
             {filteredItems.length} of {state.inventory.length} items
           </p>
@@ -380,7 +368,7 @@ export function InventoryView() {
             <p className="mt-1 text-2xl font-semibold text-cs-green">
               {formatCurrency(state.inventoryValue)}
             </p>
-            <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
+            <div className="stock-actions mt-3 grid gap-2 sm:flex sm:flex-wrap">
           <button
             aria-pressed={selectionModeActive}
             className={[
@@ -418,10 +406,10 @@ export function InventoryView() {
           <button className="inline-flex min-h-10 items-center justify-center border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-special hover:text-rarity-special" onClick={() => navigate('/auto-sell')} type="button">Auto-Sell</button>
             </div>
           </div>
-          <InventoryValueChart
+          <div className="stock-trend"><InventoryValueChart
             currentValue={state.inventoryValue}
             history={state.inventoryValueHistory}
-          />
+          /></div>
         </div>
       </div>
 

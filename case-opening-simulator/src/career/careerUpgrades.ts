@@ -193,8 +193,8 @@ const ACTIVE_UPGRADE_IDS = new Set([
 ])
 
 const PLAYER_UPGRADE_DESCRIPTIONS: Record<string, string> = {
-  'case-opening.batch-controls': 'Open more cases in a single manual batch.',
-  'case-opening.operator-batching': 'Increase how many cases your Case Operator opens in each automated batch.',
+  'case-opening.batch-controls': 'Start with 10 cases per manual opening. Each level adds 5, up to 30.',
+  'case-opening.operator-batching': 'Each level adds one case per automated batch. Your manual limit stays the same.',
   'case-opening.capacity-brake': 'Let your Case Operator monitor a larger inventory reserve before pausing.',
   'trading.scout-watchlists': 'Let your Market Scout search for more skins at the same time.',
   'trading.scout-coverage': 'Let your Market Scout check more listings during each search.',

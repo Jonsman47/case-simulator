@@ -121,7 +121,7 @@ function DesktopNavGroup({
               data-onboarding-target={`desktop-nav-${subItem.path.slice(1)}`}
               title={lockedFeature(state, subItem.path)?.description}
             >
-              <span className="min-w-0 flex-1">{subItem.label}</span>
+              {subItem.icon && <subItem.icon size={16} aria-hidden="true" className="shrink-0"/>}<span className="min-w-0 flex-1">{subItem.label}</span>
               {lockedFeature(state, subItem.path) ? <LockKeyhole aria-label="Locked" size={12} /> : null}
               <NotificationBadge count={notificationsAtPaths(notifications, [subItem.path]).length} kind={badgeKind(notificationsAtPaths(notifications, [subItem.path]))} label={subItem.label} />
             </NavLink>
@@ -215,7 +215,7 @@ export function TopNav({ isAdminUser = false, state = defaultGameState, dispatch
               data-onboarding-target={`nav-${subItem.path.slice(1)}`}
               title={lockedFeature(state, subItem.path)?.description}
             >
-              <span className="min-w-0 flex-1">{subItem.label}</span>
+              {subItem.icon && <subItem.icon size={16} aria-hidden="true" className="shrink-0"/>}<span className="min-w-0 flex-1">{subItem.label}</span>
               {lockedFeature(state, subItem.path) ? <LockKeyhole aria-label="Locked" size={13} /> : null}
               <NotificationBadge count={notificationsAtPaths(notifications, [subItem.path]).length} kind={badgeKind(notificationsAtPaths(notifications, [subItem.path]))} label={subItem.label} />
             </NavLink>

@@ -250,7 +250,7 @@ export function Achievements() {
                             {achievement.isRetired ? 'Legacy record' : scope === 'currentRun' ? 'Current Run' : 'Lifetime'}
                           </p>
                           <h4 className="mt-1 text-lg font-semibold text-cs-text">
-                            {displayName}
+                            <CategoryIcon size={20} className="mr-2 inline text-rarity-special"/>{displayName}
                           </h4>
                         </div>
                         <div className="grid h-8 w-8 shrink-0 place-items-center border border-current bg-cs-surface">

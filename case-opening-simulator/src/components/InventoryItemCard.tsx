@@ -1,3 +1,4 @@
+import { Quality } from './Quality'
 import { Lock, LockOpen, Star } from 'lucide-react'
 import { memo, useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 import type { SkinInstance } from '../data/models'
@@ -136,9 +137,9 @@ export const InventoryItemCard = memo(function InventoryItemCard({
       data-layout-card="true"
       data-testid="inventory-item-card"
       className={[
-        'relative flex h-full min-h-[14.5rem] min-w-0 cursor-pointer touch-manipulation flex-col border bg-cs-panel p-2 outline-none transition-colors hover:bg-cs-panelMuted focus-visible:ring-2 focus-visible:ring-rarity-special sm:min-h-[15.25rem]',
+        'cabinet-card relative flex h-full min-w-0 cursor-pointer touch-manipulation flex-col border bg-cs-panel p-2 outline-none transition-colors hover:bg-cs-panelMuted focus-visible:ring-2 focus-visible:ring-rarity-special ',
         styles.border,
-        isDuplicateSkin ? 'shadow-glow' : '',
+        
         isSelected ? 'ring-2 ring-rarity-special' : '',
         isRecent && !isSelected ? 'ring-2 ring-cs-green' : '',
       ].join(' ')}
@@ -162,7 +163,7 @@ export const InventoryItemCard = memo(function InventoryItemCard({
       onPointerUp={clearLongPressTimer}
       tabIndex={0}
       title="Tap to inspect, long press to select"
-      style={{ borderColor: rarityColor }}
+      style={{ borderBottomColor: rarityColor, backgroundImage: `radial-gradient(ellipse at 50% 34%, ${rarityColor}28, transparent 70%)` }}
     >
       {bulkSelectMode || isSelected ? (
         <input
@@ -175,14 +176,14 @@ export const InventoryItemCard = memo(function InventoryItemCard({
         />
       ) : null}
 
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-between gap-1">{bulkSelectMode || isSelected ? <span/> : <Quality item={item}/>}
         <div className="flex gap-1">
           {isDuplicateSkin ? (
             <span
-              className="grid h-8 place-items-center border border-rarity-special bg-rarity-special/10 px-2 font-mono text-[10px] uppercase text-rarity-special"
+              className="grid h-7 place-items-center px-0.5 font-mono text-[10px] uppercase text-rarity-special"
               title="This skin has duplicate inventory copies"
             >
-              Dupe
+              ×2+
             </span>
           ) : null}
           <button
@@ -209,46 +210,15 @@ export const InventoryItemCard = memo(function InventoryItemCard({
         </div>
       </div>
 
-      <div
-        className={`mt-1.5 grid h-20 place-items-center border bg-cs-surface ${styles.border}`}
-        style={{
-          borderColor: rarityColor,
-        }}
-      >
-        <AssetImage
-          alt=""
-          className="h-14 w-14 object-contain opacity-90 sm:h-16 sm:w-16"
-          draggable={false}
-          src={item.image}
-        />
+      <div className="cabinet-art">
+        <AssetImage alt="" className="h-full w-full object-contain" draggable={false} src={item.image}/>
+        <ItemEditionBadge compact item={item}/>
       </div>
-
-      <div className="mt-2 min-w-0 flex-1">
-        <div className="mb-1.5 flex flex-wrap gap-1"><ItemEditionBadge compact item={item} /></div>
-        <h3 className="break-words text-sm font-semibold leading-5 text-cs-text">
-          {item.weapon} | {item.finish}
-        </h3>
-        <p className="mt-1 font-mono text-xs uppercase text-cs-muted">
-          {getSkinRarityLabel(item)}
-        </p>
-        <div className="mt-2"><PatternBadge compact item={item} /></div>
-      </div>
-
-      <dl className="mt-2 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 text-xs">
-        <div className="min-w-0 border border-cs-border bg-cs-surface px-2 py-1.5">
-          <dt className="font-mono text-[10px] uppercase text-cs-muted">Wear</dt>
-          <dd className="mt-1 break-words text-cs-text">{getWearLabel(item.wear)}</dd>
-        </div>
-        <div className="min-w-0 border border-cs-border bg-cs-surface px-2 py-1.5">
-          <dt className="font-mono text-[10px] uppercase text-cs-muted">Float</dt>
-          <dd className="mt-1 break-all font-mono text-cs-text">{item.floatValue.toFixed(6)}</dd>
-        </div>
-      </dl>
-
-      <div className="mt-2 border border-cs-border bg-cs-surface px-2 py-1.5">
-        <p className="font-mono text-[10px] uppercase text-cs-muted">Estimated Value · {getSkinPriceConfidence(item, item.wear, Boolean(item.statTrak), Boolean(item.souvenir)) === 'market' ? 'Market' : 'Fallback'}</p>
-        <p className="mt-1 break-words text-base font-semibold tabular-nums text-cs-green">{formatCurrency(item.marketValue)}</p>
-      </div>
+      <h3 title={item.weapon+' | '+item.finish} className="truncate text-sm font-semibold"><span className="text-cs-muted">{item.weapon} | </span>{item.finish}</h3>
+      <div className="flex flex-wrap justify-between gap-0.5 text-xs text-cs-muted"><span>{getWearLabel(item.wear)}</span><span className="font-mono">{item.floatValue.toFixed(6)}</span></div>
+      <div className="truncate text-xs"><PatternBadge compact item={item}/></div>
+      <div className="mt-auto flex items-center justify-between gap-1 text-xs"><span className="truncate" style={{color:rarityColor}}>{getSkinRarityLabel(item)}</span>
+        <span className="whitespace-nowrap text-cs-green font-semibold" title={'Estimated Value · '+(getSkinPriceConfidence(item,item.wear,!!item.statTrak,!!item.souvenir)==='market'?'Market':'Fallback')}>≈ {formatCurrency(item.marketValue)}</span></div>
     </article>
   )
 })

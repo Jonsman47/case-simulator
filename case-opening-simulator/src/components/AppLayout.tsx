@@ -214,6 +214,7 @@ export function AppLayout() {
         {location.pathname === '/' ? null : <MarketEventBanner />}
         <main
           className="app-content flex min-h-0 min-w-0 w-full flex-1 overflow-y-auto py-1.5 sm:py-2"
+          data-page={location.pathname.slice(1) || "home"}
           tabIndex={-1}
           onTouchEnd={handleMainTouchEnd}
           onTouchStart={handleMainTouchStart}

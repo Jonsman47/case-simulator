@@ -61,11 +61,13 @@ export function ToastNotifications() {
       {toastEvents.map((event) => (
         <div
           className={[
-            'pointer-events-auto w-full min-w-0 max-w-full border bg-cs-surface p-2.5 shadow-glow sm:p-3',
+            'pointer-events-auto w-full min-w-0 max-w-full border bg-cs-surface p-2.5 shadow-lg sm:p-3',
             getToastPriority(event) === 'critical' ? 'border-rarity-covert' :
               getToastPriority(event) === 'important' ? 'border-rarity-special' : 'border-cs-green',
           ].join(' ')}
           key={event.id}
+          data-award={event.type==='achievement_unlocked' || undefined}
+          style={event.type === 'achievement_unlocked' ? { animationDuration: getToastLifetime(event)+'ms' } : undefined}
           data-toast-id={event.id}
           role={getToastPriority(event) === 'critical' ? 'alert' : 'status'}
         >

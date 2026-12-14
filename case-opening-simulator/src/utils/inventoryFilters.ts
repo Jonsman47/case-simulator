@@ -1,3 +1,4 @@
+import { collectible } from './quality'
 import { Rarity, WearCondition, type SkinInstance } from '../data/models'
 import { getPatternTierRank, isSpecialPattern } from './skinPatterns'
 
@@ -12,6 +13,7 @@ export type SortCriterion =
   | 'wearWorst'
   | 'nameAsc'
   | 'nameDesc'
+  | 'qualityDesc'
   | 'patternDesc'
 
 export interface InventoryFilters {
@@ -102,6 +104,7 @@ function getSortComparator(criterion: SortCriterion) {
         return compareText(getItemName(left), getItemName(right))
       case 'nameDesc':
         return compareText(getItemName(right), getItemName(left))
+      case 'qualityDesc': return collectible(right).score - collectible(left).score
       case 'patternDesc':
         return (
           getPatternTierRank(right.pattern) - getPatternTierRank(left.pattern) ||

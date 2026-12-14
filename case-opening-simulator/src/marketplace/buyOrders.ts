@@ -1,3 +1,4 @@
+import { MARKETPLACE_SUPPLY_TICK_MS } from './marketplace'
 import type { BuyOrder, MarketplaceState, NpcMarketListing, SkinBase } from '../data/models'
 import { createVirtualListing, generateVirtualListingPage, getVirtualSkinSupply, hashVirtualMarketValue } from './virtualMarket'
 import { roundCurrency } from '../utils/safeNumbers'
@@ -38,6 +39,28 @@ export function orderMatchesListing(order: BuyOrder, listing: NpcMarketListing) 
 }
 
 export function findOrderListing(order: BuyOrder, marketplace: MarketplaceState, skin: SkinBase, marketValues: Record<string, number>, now: number) {
+  // A filtered order must be able to reach variants beyond the cheapest
+  // page. Rotate a bounded slice of the actual supply on each online tick.
+  if (order.edition || order.wear || order.patternId !== undefined) {
+    const epoch=marketplace.virtualMarketEpoch
+    const seed=marketplace.virtualMarketSeed
+    const supply=getVirtualSkinSupply(skin,marketValues[skin.id],epoch,seed)
+    const budget=Math.min(384,supply)
+    const start=Math.floor(now/MARKETPLACE_SUPPLY_TICK_MS)*budget
+    const removed=new Set(marketplace.removedVirtualListingIds)
+    const overrides=new Map(marketplace.npcListings.filter(l=>l.item.id===skin.id).map(l=>[l.id,l]))
+    let best:NpcMarketListing|undefined
+    const consider=(l:NpcMarketListing)=>{
+      if(l.expiresAt<=now || removed.has(l.id) || !orderMatchesListing(order,l))return
+      if(!best || l.askingPrice<best.askingPrice)best=l
+    }
+    overrides.forEach(consider)
+    for(let i=0;i<budget;i++){
+      const listing=createVirtualListing({skin,marketValues,epoch,seed,sourceIndex:(start+i)%supply})
+      if(!overrides.has(listing.id))consider(listing)
+    }
+    return best
+  }
   const page = generateVirtualListingPage({ skin, marketValues, epoch: marketplace.virtualMarketEpoch, seed: marketplace.virtualMarketSeed, removedListingIds: marketplace.removedVirtualListingIds, overrides: marketplace.npcListings.filter((entry) => entry.item.id === skin.id), sort: 'lowest-price', pageSize: 24, now })
   return page.listings.filter((entry) => orderMatchesListing(order, entry)).sort((a, b) => a.askingPrice - b.askingPrice || a.id.localeCompare(b.id))[0]
 }

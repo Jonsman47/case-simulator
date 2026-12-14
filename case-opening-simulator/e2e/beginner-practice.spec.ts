@@ -2,28 +2,14 @@ import { expect, test } from '@playwright/test'
 
 const saveKey = 'case-opening-simulator:game-state'
 
-test('locked beginner can complete and replay Trade-Up practice without changing the save', async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 375, height: 812 })
+test('Trade-Up guide is readable without a practice game', async ({page})=>{
+  await page.setViewportSize({width:375,height:812})
   await page.goto('/help')
-  await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
-  await page.waitForFunction((key) => Boolean(JSON.parse(localStorage.getItem(key) ?? '{}').state), saveKey)
-  const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state, saveKey)
-  await page.getByRole('link', { name: 'Practice Trade-Ups' }).click()
-  await expect(page.getByTestId('trade-up-practice')).toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath('practice-mobile.png'), fullPage: true })
-  for (let index = 1; index <= 10; index++) await page.getByRole('button', { name: new RegExp(`Blue skin ${index}\\s*\\$1`) }).click()
-  for (let index = 0; index < 3; index++) await page.getByTestId('trade-up-practice').getByRole('button', { name: 'Continue' }).click()
-  await page.getByRole('button', { name: 'Run Practice Trade-Up' }).click()
-  await expect(page.getByRole('status')).toContainText('Your real items and balances are untouched')
-  const after = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state, saveKey)
-  expect(after.inventory).toEqual(before.inventory)
-  expect(after.money).toBe(before.money)
-  expect(after.career).toEqual(before.career)
-  expect(after.quests).toEqual(before.quests)
-  expect(after.achievements).toEqual(before.achievements)
-  expect(after.statistics).toEqual(before.statistics)
-  await page.getByRole('button', { name: 'Try Again' }).click()
-  await expect(page.getByTestId('trade-up-practice')).toContainText('0/10 selected')
+  await page.getByRole('button',{name:'Skip beginner tutorial'}).click()
+  await page.getByRole('link',{name:'Trade-Up guide'}).click()
+  await expect(page.getByTestId('help-article')).toContainText('All ten inputs are consumed')
+  await page.goto('/trade-ups?practice=1')
+  await expect(page.getByText('Feature locked',{exact:true})).toBeVisible()
 })
 
 test('a player who cannot afford a case sees Work and Inventory routes', async ({ page }) => {

@@ -18,6 +18,7 @@ const sortOptions: { label: string; value: SortCriterion }[] = [
   { label: 'Wear (Worst -> Best)', value: 'wearWorst' },
   { label: 'Name (A -> Z)', value: 'nameAsc' },
   { label: 'Name (Z -> A)', value: 'nameDesc' },
+  { label: 'Collectible quality', value: 'qualityDesc' },
   { label: 'Pattern Premium', value: 'patternDesc' },
 ]
 

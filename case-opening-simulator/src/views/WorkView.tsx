@@ -1,4 +1,4 @@
-import { Box, BrainCircuit, Check, CircuitBoard, Clock3, Crosshair, Gem, Play, RotateCcw, Sparkles, Target, Trash2, Trophy, Truck, Warehouse, X } from 'lucide-react'
+import { Box, BrainCircuit, Check, CircuitBoard, Clock3, Crosshair, Gem, Play, RotateCcw, Sparkles, Target, Trash2, Trophy, Plane, TrafficCone, X } from 'lucide-react'
 import { Component, useCallback, useEffect, useRef, useState, type DragEvent, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CircuitRepairJob, DiamondMinerJob, PackageDeliveryJob, WarehouseRushJob } from '../components/WorkExpansionGames'
@@ -15,7 +15,7 @@ const poopIds = ['left', 'center', 'right'] as const
 const boxIds = ['red', 'blue', 'green', 'yellow'] as const
 const memoryPadLabels = ['Amber', 'Cyan', 'Violet', 'Green'] as const
 const precisionAttempts = 5
-const workAsset = (name: string) => `/assets/work/${name}`
+const workAsset = (name: string) => `${import.meta.env.BASE_URL}assets/work/${name}`
 type SortBoxId = (typeof boxIds)[number]
 
 const sortBoxStyles: Record<SortBoxId, { box: string; container: string; sorted: string }> = {
@@ -98,21 +98,19 @@ export function WorkView() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-l-4 border-cs-green pl-4">
         <div>
           <h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Work</h1>
-          <p className="mt-2 max-w-2xl text-sm text-cs-muted">Play short minigames to earn cash without spending money.</p>
-          <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">If you're running low on money, Work is a reliable way to earn more and return to opening cases. Each job shows its reward and cooldown before you start.</p></details>
-          <p className="mt-1 text-xs text-cs-muted">Jobs also build <GlossaryTerm term="careerXp" label="Career XP" />.</p>
+          <p className="mt-1 text-sm text-cs-muted">Earn cash and  <GlossaryTerm term="careerXp" label="Career XP" />. Each job has its own cooldown.</p>
         </div>
-        <div className="inline-flex items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 font-mono text-xs uppercase text-cs-muted"><Trophy size={15} /> Eight available jobs</div>
+        <div className="inline-flex items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 font-mono text-xs uppercase text-cs-muted"><Trophy size={15} /> 8 jobs · Free entry</div>
       </div>
       <div className="content-card-grid grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <JobOverviewCard description="Clean and dispose" gameId="poopCleaning" icon={<Trash2 size={18} />} onPlay={setActiveJob} thumbnail={workAsset('trash-can.png')} />
-        <JobOverviewCard description="Match crates and docks" gameId="sortBoxes" icon={<Box size={18} />} onPlay={setActiveJob} thumbnail={workAsset('crate-red.png')} />
-        <JobOverviewCard description="Five timing attempts" gameId="precisionStrike" icon={<Crosshair size={18} />} onPlay={setActiveJob} thumbnail={workAsset('precision-target.png')} />
-        <JobOverviewCard description="Recall growing sequences" gameId="memoryCircuit" icon={<BrainCircuit size={18} />} onPlay={setActiveJob} thumbnail={workAsset('memory-pad-blue.png')} />
+        <JobOverviewCard description="Endless flight" gameId="packageDelivery" icon={<Plane size={18} />} onPlay={setActiveJob} thumbnail={workAsset('flight.svg')} />
+        <JobOverviewCard description="Endless street run" gameId="warehouseRush" icon={<TrafficCone size={18} />} onPlay={setActiveJob} thumbnail={workAsset('crossing.svg')} />
         <JobOverviewCard description="Dig for deep ores" gameId="diamondMiner" icon={<Gem size={18} />} onPlay={setActiveJob} thumbnail={workAsset('ore-diamond.png')} />
-        <JobOverviewCard description="Plan an efficient route" gameId="packageDelivery" icon={<Truck size={18} />} onPlay={setActiveJob} thumbnail={workAsset('delivery-van.png')} />
-        <JobOverviewCard description="Sort a moving conveyor" gameId="warehouseRush" icon={<Warehouse size={18} />} onPlay={setActiveJob} thumbnail={workAsset('package.png')} />
+        <JobOverviewCard description="Recall growing sequences" gameId="memoryCircuit" icon={<BrainCircuit size={18} />} onPlay={setActiveJob} thumbnail={workAsset('memory-pad-blue.png')} />
         <JobOverviewCard description="Reconnect the power path" gameId="circuitRepair" icon={<CircuitBoard size={18} />} onPlay={setActiveJob} thumbnail={workAsset('circuit-02.png')} />
+        <JobOverviewCard description="Five timing attempts" gameId="precisionStrike" icon={<Crosshair size={18} />} onPlay={setActiveJob} thumbnail={workAsset('precision-target.png')} />
+        <JobOverviewCard description="Match crates and docks" gameId="sortBoxes" icon={<Box size={18} />} onPlay={setActiveJob} thumbnail={workAsset('crate-red.png')} />
+        <JobOverviewCard description="Clean and dispose" gameId="poopCleaning" icon={<Trash2 size={18} />} onPlay={setActiveJob} thumbnail={workAsset('trash-can.png')} />
       </div>
       {activeJob ? <WorkGameDialog gameId={activeJob} onClose={closeActiveJob} /> : null}
     </section>
@@ -125,8 +123,8 @@ const jobInstructions: Record<WorkMiniGameId, string> = {
   precisionStrike: 'Stop the moving marker inside the target. Time your click, tap or Space key to reach the bright center.',
   memoryCircuit: 'Wait until the sequence finishes playing. Then select the same buttons in the same order. Use the four buttons or number keys 1–4.',
   diamondMiner: 'Break reachable blocks to uncover valuable materials before you run out of swings.',
-  packageDelivery: 'Collect two parcels, then use the movement controls to reach the delivery beacons around obstacles.',
-  warehouseRush: 'Sort moving packages into the correct destinations before the conveyor carries them away.',
+  packageDelivery: 'Tap to lift your finch through the gaps. Each gate earns cash.',
+  warehouseRush: 'Hop across traffic. Earn cash for each new row. Rest on green islands.',
   circuitRepair: 'Rotate circuit pieces to connect the input and output and restore power.',
 }
 
@@ -166,7 +164,7 @@ function JobOverviewCard({ description, gameId, icon, onPlay, thumbnail }: { des
     <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
       <div className="min-w-0 border border-cs-border bg-cs-panel px-2 py-1.5" data-guide-target="work-reward">
         <p className="font-mono text-[10px] uppercase text-cs-muted">Reward</p>
-        <p className="mt-1 break-words font-mono text-xs font-semibold text-cs-green">+{formatWorkReward(rewardMin)}{rewardMax !== rewardMin ? `–${formatWorkReward(rewardMax)}` : ''}</p>
+        <p className="mt-1 break-words font-mono text-xs font-semibold text-cs-green">{gameId === 'warehouseRush' || gameId === 'packageDelivery' ? 'Uncapped' : <>+{formatWorkReward(rewardMin)}{rewardMax !== rewardMin ? `–${formatWorkReward(rewardMax)}` : ''}</>}</p>
       </div>
       <div className="min-w-0 border border-cs-border bg-cs-panel px-2 py-1.5 text-right" data-guide-target="work-cooldown">
         <p className="font-mono text-[10px] uppercase text-cs-muted">{isAvailable ? 'Status' : 'Available in'}</p>
@@ -206,7 +204,7 @@ function WorkGameDialog({ gameId, onClose }: { gameId: WorkMiniGameId; onClose: 
     <div className="fixed inset-0 z-[110] grid place-items-center bg-black/80 p-2 backdrop-blur-sm sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section aria-label={`${definition.name} minigame`} aria-modal="true" className="flex max-h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden border border-cs-border bg-cs-surface shadow-glow sm:max-h-[calc(100dvh-2rem)]" ref={dialogRef} role="dialog">
         <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-cs-border bg-cs-panel px-4 py-2">
-          <div className="min-w-0"><p className="font-mono text-[10px] uppercase text-cs-green">Focused job</p><h2 className="truncate text-lg font-semibold text-cs-text">{definition.name}</h2></div>
+          <div className="min-w-0"><h2 className="truncate text-lg font-semibold text-cs-text">{definition.name}</h2></div>
           <button aria-label={`Close ${definition.name}`} className="grid h-11 w-11 shrink-0 place-items-center border border-cs-border text-cs-muted transition hover:border-rarity-special hover:text-cs-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special" onClick={onClose} ref={closeButtonRef} type="button"><X size={18} /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4" data-testid="work-game-viewport">

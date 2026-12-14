@@ -1,5 +1,5 @@
 import type { ChartData, ChartOptions } from 'chart.js'
-import { History, Lock, Star } from 'lucide-react'
+import { BadgeCheck, History, Lock, Star } from 'lucide-react'
 import { memo, type TouchEvent, useCallback, useMemo, useRef, useState } from 'react'
 import { AssetImage } from '../components/AssetImage'
 import { CaseOpenControls, type CaseOpenOptions } from '../components/CaseOpenControls'
@@ -685,10 +685,11 @@ function CaseDetailPanel({
         </div>
       ) : null}
       {showLicenseSuccess ? <div aria-label="New Case Unlocked" className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-3" role="dialog">
-        <div className="w-full max-w-md border border-rarity-special bg-cs-panel p-5 text-center shadow-glow">
+        <div className="w-full max-w-md border border-rarity-special bg-cs-panel bg-[radial-gradient(ellipse_at_50%_30%,rgb(251_191_36_/_0.2),transparent_60%)] p-5 text-center shadow-glow">
+          <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-rarity-special"><BadgeCheck size={19}/> License acquired</span>
           <AssetImage alt={caseDef.name} className="mx-auto h-32 w-32 object-contain motion-safe:animate-[pulse_1s_ease-in-out_1]" src={caseDef.image} />
           <h4 className="mt-3 text-xl font-semibold text-rarity-special">New Case Unlocked!</h4>
-          <p className="mt-2 text-sm text-cs-text">You can now open {caseDef.name}.</p>
+          <p className="mt-2 text-sm text-cs-text">{caseDef.name} is ready. Each opening still costs {formatCurrency(caseDef.cost)} before credits.</p>
           <div className="mt-5 grid gap-2 sm:grid-cols-2"><button className="min-h-11 border border-rarity-special px-3 text-rarity-special" onClick={() => { setAwaitingLicense(undefined); if (awaitingLicense) onOpen(awaitingLicense.quantity, awaitingLicense.options) }} type="button">Open This Case</button><button className="min-h-11 border border-cs-border px-3 text-cs-text" onClick={() => setAwaitingLicense(undefined)} type="button">Explore Cases</button></div>
         </div>
       </div> : null}

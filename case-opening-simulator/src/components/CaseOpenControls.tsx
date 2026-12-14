@@ -69,6 +69,7 @@ export const CaseOpenControls = memo(function CaseOpenControls({
 
   return (
     <div>
+      <p className="mb-2 text-xs text-cs-muted">Manual limit · {normalizedMaxQuantity} cases per opening. Set automatic batches separately in Business → Case Operator.</p>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2">
         {openQuantities.map((quantity) => {
           const quote = getOpeningCreditQuote(caseDef.cost, openingCredits, quantity)

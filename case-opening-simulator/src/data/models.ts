@@ -159,6 +159,7 @@ export interface DailyRewardsState {
 }
 
 export enum AutoSellRuleType {
+  Program = 'program',
   MinValue = 'minValue',
   MaxRarity = 'maxRarity',
   SellDuplicates = 'sellDuplicates',
@@ -274,7 +275,18 @@ export interface CaseDefinition {
   oddsProfile?: 'standard-weapon-case' | 'custom'
 }
 
+export interface SellTest {
+  field: 'estimate' | 'float' | 'quality' | 'rarity' | 'wear' | 'copies'
+  op: '<' | '>' | '='
+  value: string
+}
+export interface SellBranch {
+  action: 'keep' | 'sell'
+  join: 'all' | 'any'
+  tests: SellTest[]
+}
 export interface AutoSellRule {
+  branches?: SellBranch[]
   id: string
   type: AutoSellRuleType
   enabled: boolean

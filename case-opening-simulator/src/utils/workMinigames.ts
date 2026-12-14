@@ -71,7 +71,7 @@ export const WORK_MINIGAMES: WorkMiniGameDefinition[] = [
   {
     cooldownMs: 15 * 60 * 1_000,
     id: 'packageDelivery',
-    name: 'Package Delivery',
+    name: 'Flap Finch',
     performanceMaxMultiplier: 1.25,
     performanceMinMultiplier: 0.65,
     reward: 14,
@@ -79,7 +79,7 @@ export const WORK_MINIGAMES: WorkMiniGameDefinition[] = [
   {
     cooldownMs: 18 * 60 * 1_000,
     id: 'warehouseRush',
-    name: 'Warehouse Rush',
+    name: 'Bunny Boulevard',
     performanceMaxMultiplier: 1.3,
     performanceMinMultiplier: 0.55,
     reward: 17,
@@ -117,7 +117,12 @@ export function getWorkPerformanceMultiplier(gameId: WorkMiniGameId, performance
     (definition.performanceMaxMultiplier - definition.performanceMinMultiplier) * normalizedPerformance
 }
 
-export function getWorkBaseReward(gameId: WorkMiniGameId, performance?: number) {
+export function getWorkBaseReward(gameId: WorkMiniGameId, performance?: number, distance?: number) {
+  if (distance !== undefined && (gameId === 'warehouseRush' || gameId === 'packageDelivery')) {
+    if (!Number.isSafeInteger(distance) || distance <= 0) return 0
+    const units = distance * (gameId === 'packageDelivery' ? 2 : 1)
+    return 3 + units * 0.45 + Math.min(units, 15) * 0.4
+  }
   const definition = workMiniGamesById.get(gameId)
 
   return definition ? definition.reward * getWorkPerformanceMultiplier(gameId, performance) : 0

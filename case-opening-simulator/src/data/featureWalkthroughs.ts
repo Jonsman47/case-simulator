@@ -15,8 +15,8 @@ export interface FeatureWalkthrough {
 export const FEATURE_WALKTHROUGHS: readonly FeatureWalkthrough[] = [
   { id: 'quests', label: 'Quests', path: '/quests', steps: [
     { title: 'Choose a section', body: 'Current Quests, Collection Hunts and Completed & Journal have separate goals and records.', target: '[data-guide-target="quest-tabs"]' },
-    { title: 'Follow a goal', body: 'The quest shows your current objective and progress. Go to Activity opens the place where you can work on it.', target: '[data-guide-target="quest-list"]' },
-    { title: 'Claim when ready', body: 'Reward Ready means the objective is complete. Use Claim stage to collect it; opening this guide does not claim anything.', target: '[data-guide-target="quest-list"]' },
+    { title: 'Follow a goal', body: 'The quest shows your current objective and progress. Go to Activity opens the place where you can work on it.', target: '[data-guide-target="quest-list"] article' },
+    { title: 'Earn your reward', body: 'Finish the objective to receive the reward automatically. Check Completed & Journal to see what you earned.', target: '[data-guide-target="quest-tabs"]' },
   ] },
   { id: 'collection-book', label: 'Collection Book', path: '/collection-book', steps: [
     { title: 'See your collection', body: 'The Collection Book records skins you discover. Open a card to see its details and progress.', target: '[data-onboarding-target="collection-book"]' },

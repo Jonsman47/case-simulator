@@ -307,7 +307,7 @@ export function refreshNpcSupply(
 }
 
 const lowballPhrases = ['nah, too low', 'That is nowhere close.', 'I cannot do that.', 'Come back with a serious offer.']
-const firmPhrases = ['Price is firm.', 'I am comfortable waiting.', 'Not moving much on this one.', 'There is not another one like it listed.']
+const firmPhrases = ['Price is firm.', 'I am comfortable waiting.', 'Not moving much on this one.', 'That’s about as far as I can go.']
 const counterPhrases = ['I could probably do {price}. Would that work?', 'Meet me at {price}?', 'Closest I can get is {price}.', 'I can move to {price}, no lower.']
 const acceptPhrases = ['Deal.', 'That works for me.', 'All right, yours.', 'We have a deal.']
 
@@ -372,9 +372,9 @@ export function negotiateNpcListing(listing: NpcMarketListing, rawOffer: number,
   const movement = (.1 + progress) * (1 - listing.scarcityScore * .65) * listing.seller.negotiationTolerance
   const counterOffer = roundCurrency(Math.max(
     listing.reservationPrice,
-    previousCounter - (previousCounter - Math.max(offer, listing.reservationPrice)) * clamp(.22 + movement * 2.5, .18, .62),
+    isRegressive ? previousCounter : previousCounter - (previousCounter - Math.max(offer, listing.reservationPrice)) * clamp(.22 + movement * 2.5, .18, .62),
   ))
-  const phrasePool = severity > .22 ? lowballPhrases : counterOffer >= listing.askingPrice * .985 ? firmPhrases : counterPhrases
+  const phrasePool = isRegressive ? ['I need a better offer. I’m still at {price}.'] : severity > .22 ? lowballPhrases : counterOffer >= listing.askingPrice * .985 ? firmPhrases : counterPhrases
 
   return {
     listing: {

@@ -1,8 +1,10 @@
+import { collectible } from './quality'
 import {
   AutoSellRuleType,
   Rarity,
   WearCondition,
   type AutoSellRule,
+  type SellTest, type SellBranch,
   type SkinInstance,
 } from '../data/models'
 import { raritySortOrder, wearSortOrder } from './inventoryFilters'
@@ -40,6 +42,9 @@ function hasFactoryNewProtection(item: SkinInstance, rules: AutoSellRule[]) {
 }
 
 function isProtectedFromAutoSell(item: SkinInstance, rules: AutoSellRule[]) {
+  if (rules.some(rule => rule.enabled && (rule.excludedIds?.includes(item.id) || rule.excludedIds?.includes(item.instanceId)))) return true
+  if (rules.some(rule => rule.enabled && rule.type === AutoSellRuleType.Program) &&
+    (isSpecialOrKnife(item) || item.statTrak || item.souvenir || item.wear === WearCondition.FactoryNew)) return true
   const duplicateRule = rules.find((rule) => rule.enabled && rule.type === AutoSellRuleType.SellDuplicatesKeepOne)
   const rarePatternProtected = duplicateRule?.protectRarePatterns !== false && isExceptionalPattern(item)
   const specialProtected = duplicateRule?.protectSpecialItems !== false && Boolean(duplicateRule) && isSpecialOrKnife(item)
@@ -109,12 +114,40 @@ function isDuplicateCopyToSell(item: SkinInstance, inventory: SkinInstance[], ke
   return !keepers.has(item.instanceId)
 }
 
+export function validBranches(branches: SellBranch[] | undefined): branches is SellBranch[] {
+  return Array.isArray(branches) && branches.length > 0 && branches.every(b =>
+    b && ['keep','sell'].includes(b.action) && ['all','any'].includes(b.join) &&
+    Array.isArray(b.tests) && b.tests.length > 0 && b.tests.every((t: SellTest) => {
+      if (!t || typeof t.value !== 'string') return false
+      if (t.field === 'rarity') return t.op === '=' && Object.values(Rarity).includes(t.value as Rarity)
+      if (t.field === 'wear') return t.op === '=' && Object.values(WearCondition).includes(t.value as WearCondition)
+      const n = Number(t.value)
+      return ['estimate','float','quality','copies'].includes(t.field) && ['<','>','='].includes(t.op)
+        && /^\d+(\.\d+)?$/.test(t.value) && Number.isFinite(n)
+        && (t.field !== 'float' || n <= 1) && (t.field !== 'quality' || n <= 100)
+        && (!['quality','copies'].includes(t.field) || Number.isSafeInteger(n))
+    }))
+}
+
+function matches(item: SkinInstance, inventory: SkinInstance[], t: SellTest) {
+  if (t.field === 'rarity' || t.field === 'wear') return item[t.field] === t.value
+  const actual = t.field === 'float' ? item.floatValue : t.field === 'quality' ? collectible(item).score :
+    t.field === 'estimate' ? item.marketValue :
+    inventory.filter(other => other.id === item.id && other.instanceId !== item.instanceId).length
+  return t.op === '<' ? actual < Number(t.value) : t.op === '>' ? actual > Number(t.value) : actual === Number(t.value)
+}
+
 function evaluateRule(
   item: SkinInstance,
   rule: AutoSellRule,
   inventory: SkinInstance[],
 ): boolean | undefined {
   switch (rule.type) {
+    case AutoSellRuleType.Program: {
+      if (!validBranches(rule.branches)) return false
+      const first = rule.branches.find(b => b.tests[b.join === 'all' ? 'every' : 'some'](t => matches(item,inventory,t)))
+      return first?.action === 'sell'
+    }
     case AutoSellRuleType.KeepFactoryNew:
       return item.wear === WearCondition.FactoryNew ? false : undefined
     case AutoSellRuleType.MinValue:
