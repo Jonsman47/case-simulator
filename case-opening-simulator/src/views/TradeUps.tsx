@@ -268,7 +268,7 @@ export function TradeUps() {
                   <div className="mt-3 max-h-[min(58dvh,38rem)] space-y-3 overflow-y-auto overscroll-contain pr-1">{visibleGroups.map((group) => <section data-testid="trade-up-rarity-group" key={group.rarity}><h3 className="mb-1.5 border-b border-cs-border pb-1 font-mono text-xs font-semibold uppercase text-cs-text">{getRarityLabel(group.rarity)} · {group.items.length}</h3><div className="contract-stock">{group.items.map((item) => { const reason = getTradeUpCompatibilityReason(item, selected); return <InventoryChoice incompatibility={reason} item={item} key={item.instanceId} onToggle={() => toggle(item)} selected={selectedIds.includes(item.instanceId)} value={getCurrentItemMarketValue(item, state.marketValues)} /> })}</div></section>)}{visibleItems.length === 0 ? <p className="border border-cs-border bg-cs-surface p-6 text-center text-sm text-cs-muted">{state.inventory.length?'No matching skins. Try changing your filters.':<>You need compatible skins. <button className="text-amber-300" onClick={()=>navigate('/cases')}>Open a case →</button></>}</p> : null}</div>
       </section>
       <aside className="min-w-0 space-y-3" data-testid="trade-up-analysis-panel">
-        <section className="contract-sheet">
+        <section className="contract-sheet" data-testid="trade-up-contract-panel">
           <div className="flex gap-2 items-center"><h2 className="font-semibold">Your Trade-Up</h2>
             <span className="ml-auto text-xs">{selected.length}/{capacity} Skins Selected</span>
             <button disabled={!selected.length} className="text-cs-muted text-xs" onClick={clearContract}>Clear</button></div>

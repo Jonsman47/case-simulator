@@ -34,14 +34,13 @@ for (const viewport of [
     await expect(page.getByRole('heading', { name: 'Precision Strike' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
     if (viewport.width <= 390) {
-      await page.getByRole('button', { name: 'Play Memory Circuit' }).click()
-      await page.getByRole('button', { name: 'Start Memory Circuit' }).click()
-      const gameBox = await page.getByTestId('memoryCircuit-game').boundingBox()
+      await page.getByRole('button', { name: 'Play Which Skin Costs More?' }).click()
+      const gameBox = await page.getByTestId('priceQuiz-game').boundingBox()
       expect(gameBox).not.toBeNull()
       expect(gameBox!.y).toBeGreaterThanOrEqual(0)
       expect(gameBox!.y + gameBox!.height).toBeLessThanOrEqual(viewport.height)
-      await expect(page.getByRole('button', { name: /Memory pad 1/i })).toBeInViewport()
-      await page.getByRole('button', { name: 'Close Memory Circuit' }).click()
+      await expect(page.locator('[data-pick]').last()).toBeInViewport()
+      await page.getByRole('button', { name: 'Close Which Skin Costs More?' }).click()
     }
 
     await page.goto('/')
@@ -60,7 +59,8 @@ for (const viewport of [
       expect(pickerBox).not.toBeNull()
       expect(contractBox).not.toBeNull()
       expect(pickerBox!.x).toBeLessThan(contractBox!.x)
-      expect(pickerBox!.width).toBeLessThan(contractBox!.width)
+      expect(pickerBox!.width).toBeGreaterThan(contractBox!.width)
+      expect(pickerBox!.x + pickerBox!.width).toBeLessThanOrEqual(contractBox!.x)
       await page.getByRole('button', { name: /Review Contract/ }).scrollIntoViewIfNeeded()
       await expect(page.getByRole('button', { name: /Review Contract/ })).toBeInViewport()
     }

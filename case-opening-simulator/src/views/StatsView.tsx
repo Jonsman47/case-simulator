@@ -566,6 +566,12 @@ export function StatsView() {
         </div>
       </div>
 
+      {state.statistics.bestMemoryScore > 0 && <p className="mt-3 text-sm text-cs-muted">Memory Circuit · <span>Past record</span> {Math.round(state.statistics.bestMemoryScore*100)}%</p>}
+      {state.statistics.priceQuizGames > 0 && <div className="mt-4 flex flex-wrap items-center gap-3 border-l-2 border-rarity-special pl-3 text-sm">
+        <strong>Which Skin Costs More?</strong><span>Games played · {state.statistics.priceQuizGames}</span>
+        <span>Correct picks · {state.statistics.priceQuizCorrect}/{5 * state.statistics.priceQuizGames}</span>
+        <span>Best score · {state.statistics.priceQuizBest}/5</span>
+      </div>}
       <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           icon={Package}

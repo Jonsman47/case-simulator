@@ -80,12 +80,12 @@ function MultiSelectDropdown<T extends string>({
   const selectedSet = useMemo(() => new Set(selected), [selected])
 
   return (
-    <details className="relative border border-cs-border bg-cs-panel">
+    <details className="inventory-facet relative border border-cs-border bg-cs-panel" onKeyDown={e=>{ if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary")?.focus()} }} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false}}>
       <summary className="min-h-11 cursor-pointer px-3 py-2 text-sm font-medium text-cs-text">
         {label}
         <span className="ml-2 font-mono text-xs text-cs-muted">{selected.length}</span>
       </summary>
-      <div className="fixed inset-x-3 top-24 z-30 max-h-[calc(100dvh-7rem)] overflow-y-auto border border-cs-border bg-cs-surface p-2 shadow-glow sm:absolute sm:left-0 sm:top-full sm:mt-1 sm:w-56">
+      <div className="absolute left-0 top-full z-30 w-48 max-h-[min(48dvh,21rem)] overflow-y-auto border border-cs-border bg-cs-surface p-2 shadow-glow sm:absolute sm:left-0 sm:top-full sm:mt-1 sm:w-56">
         <div className="space-y-1">
           {options.map((option) => (
             <label
@@ -164,7 +164,9 @@ export function InventoryFilterBar({
 }) {
   const [searchDraft, setSearchDraft] = useState(filters.search)
   const searchDebounceRef = useRef<number | undefined>(undefined)
-  const canReset = hasActiveFilters(filters, sortCriterion)
+  const canReset = hasActiveFilters(filters, sortCriterion) || !!searchDraft
+  const [expanded,setExpanded] = useState(false)
+  const count = filters.rarities.length + filters.wearConditions.length + [filters.lockedOnly,filters.favoritedOnly,filters.duplicatesOnly,filters.specialPatternsOnly,filters.looseOnly,filters.stickeredOnly].filter(Boolean).length
 
   useEffect(() => {
     return () => {
@@ -196,8 +198,8 @@ export function InventoryFilterBar({
   }
 
   return (
-    <div className="mt-5 border border-cs-border bg-cs-bg p-3" data-swipe-ignore="true">
-      <div className="grid gap-3 lg:grid-cols-[minmax(16rem,1fr)_18rem_auto]">
+    <div className="inventory-query mt-3 border border-cs-border bg-cs-bg p-2" data-swipe-ignore="true">
+      <div className="grid gap-2 lg:grid-cols-[minmax(12rem,1fr)_16rem_auto_auto]">
         <label className="relative block">
           <span className="sr-only">Search inventory</span>
           <Search
@@ -232,18 +234,20 @@ export function InventoryFilterBar({
           </select>
         </label>
 
+        <button className="min-h-11 border border-cs-border px-3 text-sm" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>Filters {count||""}</button>
         <button
           className="inline-flex min-h-11 items-center justify-center gap-2 border border-cs-border px-3 py-2 text-sm font-medium text-cs-muted transition-colors hover:text-cs-text disabled:cursor-not-allowed disabled:opacity-50"
+          aria-label="Reset Filters"
           disabled={!canReset}
           onClick={handleReset}
           type="button"
         >
           <RotateCcw size={16} />
-          Reset Filters
+          <span className="hidden sm:inline">Reset Filters</span>
         </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      {expanded && <div className="mt-3 flex flex-wrap gap-2">
         <MultiSelectDropdown
           label="Rarity"
           onChange={(rarities) => onFiltersChange({ rarities })}
@@ -296,7 +300,7 @@ export function InventoryFilterBar({
           <Sparkles size={15} />
           Special Patterns
         </button>
-      </div>
+      </div>}
 
       {filters.duplicatesOnly ? (
         <p className="mt-3 text-xs text-cs-muted">

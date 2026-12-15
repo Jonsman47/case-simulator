@@ -109,12 +109,11 @@ await mark('warehouse-drag-80')
 for (let index = 0; index < 9; index += 1) { await page.keyboard.press(String(index % 4 + 1)); await page.waitForTimeout(120) }
 await mark('warehouse-10')
 await page.getByRole('button', { name: 'Close Warehouse Rush' }).click()
-await page.getByRole('button', { name: 'Play Memory Circuit' }).click()
-await page.getByRole('button', { name: 'Start Memory Circuit' }).click()
-await page.getByText('YOUR TURN').waitFor({ timeout: 15_000 })
-await page.getByRole('button', { name: /Memory pad 1:/ }).click()
-await mark('memory-first-input')
-await page.getByRole('button', { name: 'Close Memory Circuit' }).click()
+await page.getByRole('button', { name: 'Play Which Skin Costs More?' }).click()
+await page.getByTestId('priceQuiz-game').locator('[data-pick="0"]').click()
+await page.getByRole('button', { name: 'Next round' }).waitFor()
+await mark('price-quiz-first-input')
+await page.getByRole('button', { name: 'Close Which Skin Costs More?' }).click()
 for (const path of ['/', '/cases', '/inventory', '/work', '/', '/cases', '/inventory']) {
   const target = path === '/' ? 'a[href="/"]' : `a[href="${path}"]`
   await page.locator(`nav[aria-label="Primary navigation"] ${target}`).first().click()

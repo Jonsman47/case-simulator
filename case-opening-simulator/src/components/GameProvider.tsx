@@ -1,3 +1,4 @@
+import { playCue } from '../utils/collectibleSound'
 import { useLanguage } from '../i18n/language'
 import { Fragment } from 'react'
 import {
@@ -101,6 +102,7 @@ const cloudBackend: CloudBackend = createCloudBackend()
 const cloudSyncDebounceMs = 2_500
 
 interface OpeningUiSession {
+  previousStickers?: string[]
   id: string
   skipAnimations: boolean
   items?: InventoryItem[]
@@ -122,12 +124,12 @@ function cacheBatch(value?: unknown) {
 
 function recoverBatchSession(state: GameState): OpeningUiSession | undefined {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(pendingBatchKey) ?? 'null') as { id?: string; skipAnimations?: boolean; summary?: LatestCaseOpeningSummary; itemIds?: string[] } | null
+    const saved = JSON.parse(sessionStorage.getItem(pendingBatchKey) ?? 'null') as { id?: string; skipAnimations?: boolean; summary?: LatestCaseOpeningSummary; previousStickers?: string[]; itemIds?: string[] } | null
     if (!saved?.id) return undefined
     const sameItems = saved.itemIds?.length === state.lastOpenedItems.length && saved.itemIds?.every((id, index) => state.lastOpenedItems[index]?.instanceId === id)
     const summary = getLatestCaseOpeningSummary(state, saved.id) ?? (sameItems ? saved.summary : undefined)
     if (!summary || summary.startedEvent.quantity <= 1) return undefined
-    return { id: saved.id, skipAnimations: Boolean(saved.skipAnimations), items: state.lastOpenedItems, summary, shouldAnimate: false, completedEventId: saved.id }
+    return { id: saved.id, previousStickers: Array.isArray(saved.previousStickers)?saved.previousStickers:undefined, skipAnimations: Boolean(saved.skipAnimations), items: state.lastOpenedItems, summary, shouldAnimate: false, completedEventId: saved.id }
   } catch { return undefined }
 }
 
@@ -244,14 +246,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const activeOpeningSummary = openingSession?.summary ?? latestOpeningSummary
   const activeOpeningItems = openingSession?.items ?? state.lastOpenedItems
   const openingDiscoveryItemIds = useMemo(() => {
-    const seenSkinIds = new Set<string>()
-    return activeOpeningItems.flatMap((item) => {
-      const entry = state.collectionBook.find((candidate) => candidate.skinId === item.id)
-      if (!entry || entry.firstFoundAt !== item.discoveredAt || seenSkinIds.has(item.id)) return []
-      seenSkinIds.add(item.id)
+    if (!activeOpeningItems.length || !openingSession) return []
+    const firstFound = new Map(state.collectionBook.map(entry => [entry.skinId, entry.firstFoundAt]))
+    const seen = new Set(openingSession.previousStickers)
+    return activeOpeningItems.flatMap(item => {
+      if (seen.has(item.id)) return []
+      if (item.stickerGrade ? !openingSession.previousStickers : firstFound.get(item.id) !== item.discoveredAt) return []
+      seen.add(item.id)
       return [item.instanceId]
     })
-  }, [activeOpeningItems, state.collectionBook])
+  }, [activeOpeningItems, state.collectionBook, openingSession])
   const openingCareerXp = useMemo(() => {
     if (!openingSession) return 0
     const prefix = `case-session:${openingSession.id}:`
@@ -289,7 +293,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     openingSessionRef.current = openingSession
     if (openingSession?.summary?.startedEvent.quantity && openingSession.summary.startedEvent.quantity > 1) {
-      cacheBatch({ id: openingSession.id, skipAnimations: openingSession.skipAnimations, summary: openingSession.summary, itemIds: openingSession.items?.map((item) => item.instanceId) ?? [] })
+      cacheBatch({ id: openingSession.id, previousStickers: openingSession.previousStickers, skipAnimations: openingSession.skipAnimations, summary: openingSession.summary, itemIds: openingSession.items?.map((item) => item.instanceId) ?? [] })
     }
   }, [openingSession])
 
@@ -664,6 +668,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const sessionId = nanoid()
     const session = {
       id: sessionId,
+      previousStickers: stateRef.current.stickerBook.seen ?? [],
       skipAnimations: Boolean(options?.skipAnimations),
     }
 
@@ -1354,6 +1359,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           lastError={state.lastError}
           careerXpEarned={openingCareerXp}
           newDiscoveryItemIds={openingDiscoveryItemIds}
+          onDiscover={()=>playCue(state.settings,'new')}
           onClose={dismissOpeningSummary}
           onOpenAgain={repeatOpening}
           openedCount={activeOpeningSummary.startedEvent.quantity}
@@ -1363,7 +1369,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           settlement={state.openingReceipt?.id===activeOpeningSummary.startedEvent.id?state.openingReceipt:undefined}
           cashSpent={activeOpeningSummary.startedEvent.cashCost}
           saleValue={activeOpeningSummary.autoSoldEvent?.salePrice ?? 0}
-          skipAnimations={openingSession.skipAnimations}
+          skipAnimations={openingSession.skipAnimations || state.settings.animationSpeed==='skip' || !state.settings.animationsEnabled || state.settings.simplifiedAnimations}
           canListOnMarket={isFeatureUnlocked(state, 'cswear')}
         />
       ) : null}

@@ -8,9 +8,11 @@ import {
   type CollectionRewardType,
   type SkinBase,
   type SkinInstance,
+  type WearCondition,
 } from '../data/models'
 import { SKIN_DEFINITIONS } from '../data/skins'
-import { rarityCollectionOrder, wearConditionOrder } from './collectionBook'
+import { getPossibleWearFloatRangesForSkin } from './wear'
+import { rarityCollectionOrder } from './collectionBook'
 
 export const WEAPON_SELL_BONUS = 0.01
 export const CASE_COLLECTION_DISCOUNT = 0.05
@@ -98,7 +100,7 @@ export function getCollectionRewardDefinitions(
     type: 'FullGamePrestigeBonus' as const,
     targetId: 'all-skins-all-wears',
     title: 'Full Wear Archive',
-    description: 'Discover every catalog skin in every wear condition.',
+    description: 'Find every available wear for each skin.',
     effectLabel: '+1 permanent prestige bonus',
     bonus: FULL_GAME_PRESTIGE_BONUS,
     carriesOver: true,
@@ -129,22 +131,29 @@ function getTargetSkinIds(
   }
 }
 
+const wearCache = new WeakMap<SkinBase, WearCondition[]>()
+function availableWears(skin: SkinBase) {
+  const cached = wearCache.get(skin)
+  if(cached) return cached
+  const wears = Object.keys(getPossibleWearFloatRangesForSkin(skin)) as WearCondition[]
+  wearCache.set(skin, wears)
+  return wears
+}
+
 function getRewardStatus(
   definition: CollectionRewardDefinition,
-  collectionBook: CollectionEntry[],
+  entryMap: Map<string, CollectionEntry>,
   unlockedRewardIds: Set<string>,
   skins: SkinBase[],
   caseDefinitions: CaseDefinition[],
 ): CollectionRewardStatus {
-  const entryMap = getEntryMap(collectionBook)
   const targetSkinIds = getTargetSkinIds(definition, skins, caseDefinitions)
 
   if (definition.type === 'FullGamePrestigeBonus') {
-    const total = targetSkinIds.length * wearConditionOrder.length
-    const discovered = targetSkinIds.reduce((count, skinId) => {
-      const foundWearConditions = new Set(entryMap.get(skinId)?.foundWearConditions ?? [])
-
-      return count + wearConditionOrder.filter((wear) => foundWearConditions.has(wear)).length
+    const total = skins.reduce((sum, skin) => sum + availableWears(skin).length, 0)
+    const discovered = skins.reduce((count, skin) => {
+      const found = entryMap.get(skin.id)?.foundWearConditions
+      return found ? count + availableWears(skin).filter(wear => found.includes(wear)).length : count
     }, 0)
 
     return {
@@ -181,8 +190,9 @@ export function getCollectionRewardStatuses({
 }) {
   const unlockedRewardIds = new Set(collectionRewards.map((reward) => reward.id))
 
+  const entries = getEntryMap(collectionBook)
   return getCollectionRewardDefinitions(skins, caseDefinitions).map((definition) =>
-    getRewardStatus(definition, collectionBook, unlockedRewardIds, skins, caseDefinitions),
+    getRewardStatus(definition, entries, unlockedRewardIds, skins, caseDefinitions),
   )
 }
 

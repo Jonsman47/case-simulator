@@ -1,3 +1,4 @@
+import { translate as localText } from '../i18n/language'
 import { marketCatalog } from '../stickers/items'
 import { ArrowRight, BookOpen, BriefcaseBusiness, Boxes, ClipboardList, Gift, LockKeyhole, PackageOpen, ShoppingBag, Sparkles, Trophy, Wrench, type LucideIcon } from 'lucide-react'
 import { nanoid } from 'nanoid'
@@ -17,7 +18,7 @@ import { canOpenCaseFromSelection } from '../utils/caseSelection'
 import { formatCurrency } from '../utils/format'
 
 function rewardLabel(reward: { money?: number; openingCredits?: number; careerXp?: number }) {
-  return [reward.money ? formatCurrency(reward.money) : '', reward.openingCredits ? `${formatCurrency(reward.openingCredits)} opening credits` : '', reward.careerXp ? `${reward.careerXp} XP` : ''].filter(Boolean).join(' · ') || 'Progress reward'
+  return [reward.money ? formatCurrency(reward.money) : '', reward.openingCredits ? `${formatCurrency(reward.openingCredits)} ${localText('opening credits')}` : '', reward.careerXp ? `${reward.careerXp} XP` : ''].filter(Boolean).join(' · ') || 'Progress reward'
 }
 
 export function Main() {

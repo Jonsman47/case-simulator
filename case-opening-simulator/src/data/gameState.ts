@@ -140,6 +140,9 @@ export interface GameStatistics {
   workJobsCompleted: number
   bestPrecisionScore: number
   bestMemoryScore: number
+  priceQuizBest: number
+  priceQuizGames: number
+  priceQuizCorrect: number
   dropsByRarity: DropRarityCounts
 }
 
@@ -676,6 +679,9 @@ export const defaultGameState: GameState = {
     workJobsCompleted: 0,
     bestPrecisionScore: 0,
     bestMemoryScore: 0,
+    priceQuizBest: 0,
+    priceQuizGames: 0,
+    priceQuizCorrect: 0,
     dropsByRarity: defaultDropsByRarity,
   },
   achievementLifetime: { casesOpened: 0, moneySpent: 0, tradeUpsCompleted: 0, auctionPurchases: 0, dropsByRarity: { ...defaultDropsByRarity } },

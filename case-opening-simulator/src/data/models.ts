@@ -630,6 +630,9 @@ export interface PlayerState {
     workJobsCompleted: number
     bestPrecisionScore: number
     bestMemoryScore: number
+    priceQuizBest: number
+    priceQuizGames: number
+    priceQuizCorrect: number
     marketPurchases: number
     marketSales: number
     dropsByRarity: Record<Rarity, number>

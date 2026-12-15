@@ -2,8 +2,8 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom/vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CaseStatus, type CaseDefinition } from '../data/models'
 import { CaseOpenControls } from './CaseOpenControls'
 
@@ -17,6 +17,7 @@ const caseDef: CaseDefinition = {
 }
 
 describe('CaseOpenControls', () => {
+  afterEach(cleanup)
   beforeEach(() => {
     sessionStorage.clear()
     localStorage.clear()
@@ -35,6 +36,17 @@ describe('CaseOpenControls', () => {
     fireEvent.click(screen.getByRole('button', { name: /^open 10$/i }))
 
     expect(onOpen).toHaveBeenCalledWith(10, { skipAnimations: false })
+  })
+
+  it('separates the missing cash from the spending limit, even with credits', () => {
+    render(<CaseOpenControls canOpen caseDef={caseDef} money={1} openingCredits={2} onOpen={vi.fn()} />)
+    const two = screen.getByRole('button', { name: 'Open 2' })
+    expect(two).toHaveAttribute('title', 'Short by $2.30')
+    const one = screen.getByRole('button', { name: 'Open 1' })
+    expect(one).toBeEnabled()
+    fireEvent.change(screen.getByPlaceholderText('No limit'), { target: { value:'2' } })
+    expect(one).toBeDisabled()
+    expect(one).toHaveTextContent('Over spending limit')
   })
 
   it('keeps all earned five-case steps when max quantity increases', () => {

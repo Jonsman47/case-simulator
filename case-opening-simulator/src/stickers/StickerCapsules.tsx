@@ -90,7 +90,7 @@ export default function StickerCapsules() {
     (!q || c.name.toLowerCase().includes(q) || c.stickers.some(s => s.name.toLowerCase().includes(q))))
   return <section className="st-page">
     <div className="st-between st-heading">
-      <div><h2>Sticker Capsules</h2><Link className="text-rarity-special underline" to="/album">Sticker album & designs</Link><p>{capsules.filter(c=>licenses.includes(c.id)).length} of {capsules.length} licensed · {state.stickerBook.opened} opened</p>
+      <div><h2>Sticker Capsules</h2><Link className="text-rarity-special underline" to="/album?stickers">Sticker album</Link><p>{capsules.filter(c=>licenses.includes(c.id)).length} of {capsules.length} licensed · {state.stickerBook.opened} opened</p>
         <p>Open a capsule, then select a sticker or a skin in Inventory to try a design for free.</p></div>
       <Link to="/inventory" className="st-secondary">Inventory</Link>
     </div>
@@ -105,7 +105,7 @@ export default function StickerCapsules() {
       return <button className="st-tile" key={c.id} onClick={() => setCapsule(c)}>
         <span className={'st-license ' + (owned ? 'is-owned' : '')}>{owned ? <BadgeCheck size={14}/> : <LockKeyhole size={13}/>}{owned ? 'Licensed' : cash(careerLicensePrice(licenseCost(c),state.careerUpgrades))}</span>
         <AssetImage src={c.image} alt="" decoding="async" loading="lazy"/>
-        <strong>{c.name}</strong><span className="st-between"><small>{c.stickers.length} stickers</small><b>{cash(applyDailyCaseDiscountToCase(capsuleCases.get(c.id)!, state.dailyRewards, now).cost)} / open</b></span>
+        <strong>{c.name}</strong><span className="st-between"><small>{c.stickers.length} stickers</small><b>{cash(applyDailyCaseDiscountToCase(capsuleCases.get(c.id)!, state.dailyRewards, now).cost)} / <span>opening</span></b></span>
       </button>
     })}</div>
     {!sets.length && <div className="st-empty">No matches. Try a broader search.</div>}

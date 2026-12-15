@@ -1,8 +1,11 @@
 import { AlertTriangle, CircleDollarSign, X } from 'lucide-react'
-import { useState } from 'react'
+import { message } from '../i18n/language'
+import { useDialogFocus } from '../hooks/useDialogFocus'
+import { useRef, useState } from 'react'
 import { formatCurrency } from '../utils/format'
 
 export function BulkActionsToolbar({
+  protectedCount = 0,
   lockedSelectedCount,
   heldSelectedCount,
   canListOnMarket = true,
@@ -15,6 +18,7 @@ export function BulkActionsToolbar({
   selectedValue,
   sellableCount,
 }: {
+  protectedCount?: number
   lockedSelectedCount: number
   heldSelectedCount: number
   canListOnMarket?: boolean
@@ -28,7 +32,9 @@ export function BulkActionsToolbar({
   sellableCount: number
 }) {
   const [isConfirming, setIsConfirming] = useState(false)
-  const hasSellableItems = sellableCount > 0 && selectedValue > 0 && invalidSelectedCount === 0
+  const confirmRef = useRef<HTMLElement>(null)
+  useDialogFocus({containerRef:confirmRef, isActive:isConfirming, onEscape:()=>setIsConfirming(false)})
+  const hasSellableItems = !protectedCount && sellableCount > 0 && selectedValue > 0 && invalidSelectedCount === 0
 
   function confirmSale() {
     onSellSelected()
@@ -37,13 +43,14 @@ export function BulkActionsToolbar({
 
   return (
     <>
-      <div className="fixed inset-x-3 bottom-3 z-40 flex flex-col gap-3 border border-rarity-special bg-cs-surface p-3 shadow-glow sm:sticky sm:inset-x-auto sm:top-3 sm:bottom-auto lg:flex-row lg:items-center lg:justify-between">
+      <div className="bulk-stock-tools fixed inset-x-3 bottom-3 z-40 flex flex-col gap-3 border border-rarity-special bg-cs-surface p-3 shadow-glow sm:sticky sm:inset-x-auto sm:top-3 sm:bottom-auto lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="font-mono text-sm uppercase text-rarity-special">Manage Skins · {selectedCount} selected</p>
+          <p className="font-mono text-sm uppercase text-rarity-special">{message('Selected items · {0}',selectedCount)}</p>
           <p className="mt-1 text-sm text-cs-muted">
             Instant Sale Total:{' '}
             <span className="font-semibold text-cs-green">{formatCurrency(selectedValue)}</span>
           </p>
+          {protectedCount>0 && <p className="text-sm text-cs-amber">Deselect pinned or displayed items before selling.</p>}
           {lockedSelectedCount > 0 ? (
             <p className="mt-1 inline-flex items-center gap-2 text-xs text-cs-muted">
               <AlertTriangle size={14} />
@@ -91,18 +98,19 @@ export function BulkActionsToolbar({
       {isConfirming ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-0 backdrop-blur-sm sm:p-4">
           <section
+            ref={confirmRef}
             aria-label="Confirm bulk sale"
             aria-modal="true"
-            className="flex min-h-dvh w-full max-w-none flex-col justify-center border border-rarity-covert bg-cs-surface p-5 shadow-glow sm:min-h-0 sm:max-w-md"
+            className="flex max-h-dvh w-full max-w-none flex-col overflow-y-auto border border-rarity-covert bg-cs-surface p-5 shadow-glow sm:min-h-0 sm:max-w-md"
             role="dialog"
           >
-            <h3 className="text-xl font-semibold text-cs-text">Sell {sellableCount} Skins?</h3>
+            <h3 className="text-xl font-semibold text-cs-text">Confirm bulk sale</h3>
             <p className="mt-3 text-sm text-cs-muted">
-              You'll receive {formatCurrency(selectedValue)} immediately. These skins will be removed from your inventory.
+              Sold items leave your inventory immediately.
             </p>
-            <p className="mt-2 text-sm text-cs-muted">Skins Selected: {sellableCount}</p>
+            <p className="mt-2 text-sm text-cs-muted">Items selected · {sellableCount}</p>
             <p className="text-sm text-cs-muted">Cash You'll Receive: {formatCurrency(selectedValue)}</p>
-            <p className="mt-1 text-xs text-cs-muted">Instant Sell pays 85% of each current estimate after a 15% deduction, rounded per skin.</p>
+            <p className="mt-1 text-xs text-cs-muted">Instant sale pays 85% of each estimate, rounded per item.</p>
             {lockedSelectedCount > 0 ? (
               <p className="mt-2 text-sm text-cs-muted">
                 {lockedSelectedCount} locked item{lockedSelectedCount === 1 ? '' : 's'} will be skipped.
@@ -122,7 +130,7 @@ export function BulkActionsToolbar({
                 onClick={confirmSale}
                 type="button"
               >
-                Sell {sellableCount} Skins
+                {message('Sell items ({0})',sellableCount)}
               </button>
             </div>
           </section>

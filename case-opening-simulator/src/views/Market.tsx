@@ -115,7 +115,7 @@ function MarketRow({
             draggable={false}
             src={row.skin.image}
           />
-          <span className="min-w-0 truncate">{row.skin.weapon} | {row.skin.finish}</span>
+          <span translate="no" className="min-w-0 truncate">{row.skin.weapon} | {row.skin.finish}</span>
         </div>
         <div
           className="truncate border-r border-cs-border px-2 py-1.5 text-cs-text"

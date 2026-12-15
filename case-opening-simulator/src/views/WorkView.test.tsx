@@ -10,6 +10,11 @@ import { defaultGameState, type GameState } from '../data/gameState'
 import { POOP_CLEANUP_LAST_COMPLETED_KEY } from '../utils/poopCleanupMinigame'
 import { WorkView } from './WorkView'
 
+vi.mock('../data/skins', async importOriginal => ({
+  ...await importOriginal<typeof import('../data/skins')>(),
+  SKIN_DEFINITIONS: (await import('../data/skinPrices')).applyExternalSkinPrices((await import('../data/generated/skins.generated')).SKIN_DEFINITIONS),
+}))
+
 const sortColors = ['Red', 'Blue', 'Green', 'Yellow'] as const
 
 function installStorageMocks() {
@@ -92,42 +97,13 @@ describe('WorkView', () => {
     vi.useRealTimers()
   })
 
-  it('uses the matching pad note during playback and input, and creates no audio when muted', async () => {
-    const played: number[] = []
-    const contexts: number[] = []
-    class TestAudioContext {
-      currentTime = 0
-      destination = {}
-      state = 'running'
-      constructor() { contexts.push(1) }
-      createOscillator() {
-        const frequency = { value: 0 }
-        return { frequency, type: 'sine', connect: () => {}, start: () => played.push(frequency.value), stop: () => {} }
-      }
-      createGain() { return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: () => {} } }
-      close() { return Promise.resolve() }
-      resume() { return Promise.resolve() }
-    }
-    vi.stubGlobal('AudioContext', TestAudioContext)
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0)
-    renderWork()
-    openJob('Memory Circuit')
-    fireEvent.click(screen.getByRole('button', { name: 'Start Memory Circuit' }))
-    expect(contexts).toHaveLength(1)
-    for (let count = 0; count < 3; count += 1) await act(async () => { vi.advanceTimersByTime(650) })
-    expect(played[0]).toBe(392)
-    for (let count = 0; count < 3; count += 1) {
-      await act(async () => { vi.advanceTimersByTime(480) })
-      await act(async () => { vi.advanceTimersByTime(260) })
-    }
-    fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
-    expect(played.at(-1)).toBe(392)
-    cleanup()
+  it('creates no quiz audio when muted', () => {
+    const audio = vi.fn()
+    vi.stubGlobal('AudioContext', audio)
     renderWork({ settings: { ...defaultGameState.settings, soundEnabled: false } })
-    openJob('Memory Circuit')
-    fireEvent.click(screen.getByRole('button', { name: 'Start Memory Circuit' }))
-    expect(contexts).toHaveLength(1)
-    random.mockRestore()
+    openJob('Which Skin Costs More?')
+    fireEvent.click(document.querySelector('[data-pick]')!)
+    expect(audio).not.toHaveBeenCalled()
   })
 
   it('shows all eight Work games with compact visual launch cards', () => {
@@ -136,7 +112,7 @@ describe('WorkView', () => {
     expect(screen.getByText('Poop Cleaning')).toBeInTheDocument()
     expect(screen.getByText('Sort Boxes')).toBeInTheDocument()
     expect(screen.getByText('Precision Strike')).toBeInTheDocument()
-    expect(screen.getByText('Memory Circuit')).toBeInTheDocument()
+    expect(screen.getByText('Which Skin Costs More?')).toBeInTheDocument()
     expect(screen.getByText('Diamond Miner')).toBeInTheDocument()
     expect(screen.getByText('Flap Finch')).toBeInTheDocument()
     expect(screen.getByText('Bunny Boulevard')).toBeInTheDocument()
@@ -252,7 +228,7 @@ describe('WorkView', () => {
         poopCleaning: Date.now(),
         sortBoxes: Date.now(),
         precisionStrike: Date.now(),
-        memoryCircuit: Date.now(),
+        priceQuiz: Date.now(),
       },
     })
 
@@ -333,10 +309,9 @@ describe('WorkView', () => {
     expect(screen.getByRole('button', { name: 'Stop precision marker' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Close Precision Strike' }))
-    openJob('Memory Circuit')
-    fireEvent.click(screen.getByRole('button', { name: 'Start Memory Circuit' }))
-    expect(screen.getByRole('button', { name: /Memory pad 1/i })).toBeDisabled()
-    expect(screen.getByText('Starting in 3')).toBeInTheDocument()
+    openJob('Which Skin Costs More?')
+    expect(screen.getByText('WHICH SKIN COSTS MORE?')).toBeVisible()
+    expect(document.querySelectorAll('[data-pick]')).toHaveLength(2)
   })
 
   it('launches all four expansion games with genuine interactive controls', () => {
@@ -359,49 +334,22 @@ describe('WorkView', () => {
     expect(screen.getByRole('button', { name: 'Hint' })).toBeEnabled()
   })
 
-  it('separates repeated Memory Circuit flashes and rewards a completed game once', async () => {
-    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0)
+  it('reveals both prices and settles the five picks once', () => {
     const { dispatch } = renderWork()
-
-    openJob('Memory Circuit')
-    fireEvent.click(screen.getByRole('button', { name: 'Start Memory Circuit' }))
-
-    const watchSequence = async (length: number) => {
-      for (let count = 0; count < 3; count += 1) {
-        await act(async () => { vi.advanceTimersByTime(650) })
-      }
-      for (let index = 0; index < length; index += 1) {
-        expect(screen.getByRole('button', { name: /Memory pad 1/i })).toHaveAttribute('data-active', 'true')
-        await act(async () => { vi.advanceTimersByTime(480) })
-        expect(screen.getByRole('button', { name: /Memory pad 1/i })).toHaveAttribute('data-active', 'false')
-        await act(async () => { vi.advanceTimersByTime(260) })
-      }
+    openJob('Which Skin Costs More?')
+    let score = 0
+    for (let i = 0; i < 5; i++) {
+      const a = document.querySelector('[data-pick]')!
+      expect(document.querySelectorAll('[data-pick] b')).toHaveLength(0)
+      fireEvent.click(a)
+      expect(a).toBeDisabled()
+      expect(document.querySelectorAll('[data-pick] b')).toHaveLength(2)
+      if (a.getAttribute('data-result') === 'true') score++
+      fireEvent.click(a)
+      if (i < 4) fireEvent.click(screen.getByRole('button', { name: /Next round/ }))
     }
-
-    await watchSequence(3)
-    expect(screen.getByText('Your turn! Repeat the same order.')).toBeInTheDocument()
-    for (let index = 0; index < 3; index += 1) fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
-
-    await act(async () => { vi.advanceTimersByTime(700) })
-    await watchSequence(4)
-    for (let index = 0; index < 4; index += 1) fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
-
-    await act(async () => { vi.advanceTimersByTime(700) })
-    await watchSequence(5)
-    for (let index = 0; index < 5; index += 1) fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
-    fireEvent.click(screen.getByRole('button', { name: /Memory pad 1/i }))
-
-    expect(screen.getByText('Job Complete!')).toBeInTheDocument()
-    expect(screen.queryByText('Correct! One more input has been added.')).not.toBeInTheDocument()
     expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(dispatch).toHaveBeenCalledWith({
-      type: 'COMPLETE_WORK_MINIGAME',
-      gameId: 'memoryCircuit',
-      now: Date.now(),
-      performance: 1,
-    })
-    expect(screen.getByText(/Score 100%/)).toBeInTheDocument()
-    randomSpy.mockRestore()
+    expect(dispatch).toHaveBeenCalledWith({type: 'COMPLETE_WORK_MINIGAME', gameId: 'priceQuiz', performance: score / 5})
   })
 
   it('traps focus in a focused job, closes with Escape, and restores the launch button', () => {

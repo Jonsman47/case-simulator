@@ -6,7 +6,7 @@ import { getCurrentItemMarketValue } from '../utils/inventory'
 import { getInstantProceeds } from '../marketplace/sellingFees'
 import { getWearLabel } from '../utils/itemLabels'
 import { ArrowLeft, ArrowRight, Pause, Play, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { FeatureId, OnboardingStepId } from '../data/gameState'
 import { getWalkthrough } from '../data/featureWalkthroughs'
@@ -106,7 +106,7 @@ function useSpotlight(target: string | undefined, active: boolean, identity = ''
 
 function getPanelStyle(rect: DOMRect | undefined, guide: { width: number; height: number }): CSSProperties {
   const viewportWidth = document.documentElement.clientWidth
-  const width = Math.min(360, viewportWidth - 16)
+  const width = Math.max(0,Math.min(360, viewportWidth - 16))
   if (!rect) return { right: 8, bottom: 8, width: 'min(360px, calc(100% - 16px))' }
   const gap = 12
   const height = guide.height || 300
@@ -117,7 +117,8 @@ function getPanelStyle(rect: DOMRect | undefined, guide: { width: number; height
   if (rect.left - gap - width > 0) return { left: Math.min(viewportWidth - width - 8, rect.left - gap - width), top: Math.max(8, Math.min(window.innerHeight - height - 8, rect.top)), width }
   if (below >= height + gap) return { left, top: rect.bottom + gap, width }
   if (above >= height + gap) return { left, top: rect.top - height - gap, width }
-  return { left: 8, bottom: 8, width }
+  const maxHeight = Math.max(112, Math.min(window.innerHeight - 16, Math.max(above,below)-gap-8))
+  return above>below ? {left,top:8,width,maxHeight} : {left,bottom:8,width,maxHeight}
 }
 
 function isOpeningDialogVisible() {
@@ -126,6 +127,20 @@ function isOpeningDialogVisible() {
     const style = getComputedStyle(element)
     return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0' && element.getAttribute('aria-hidden') !== 'true'
   })
+}
+
+// Keep a hint visible during its first visit. Navigating away counts as
+// seeing it, and the guide remains available from Help and Settings.
+function RouteHint({id, children}: {id:FeatureId; children:ReactNode}) {
+  const {state,dispatch} = useGame()
+  const presented = state.ui.featureUnlocks.presentedIds
+  const [visible] = useState(()=>!presented?.includes(id))
+  useEffect(()=>{
+    if (visible && !presented?.includes(id)) {
+      dispatch({type:'UPDATE_FEATURE_UNLOCK_STATE',featureUnlocks:{presentedIds:[...(presented ?? []),id]}})
+    }
+  },[dispatch,id,presented,visible])
+  return visible ? children : null
 }
 
 export function OnboardingTutorial() {
@@ -141,32 +156,6 @@ export function OnboardingTutorial() {
   const [guess, setGuess] = useState<number>()
   const [saleStage, setSaleStage] = useState(0)
   const guideRef = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const guide = guideRef.current
-    if (!guide || !open || step.mode === 'wait') return
-    const previous = document.activeElement
-    const focusables = () => {
-      const target = document.querySelector<HTMLElement>('[data-onboarding-target="'+step.target+'"]')
-      const selector = 'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled)'
-      const active = step.mode === 'spotlight' && target ? target.matches(selector) ? [target] : [...target.querySelectorAll<HTMLElement>(selector)] : []
-      return [...active, ...guide.querySelectorAll<HTMLElement>(selector)].filter(el => el.getClientRects().length > 0)
-    }
-    const trap = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab' || document.querySelector('dialog[open]')) return
-      const list = focusables()
-      if (!list.length) return
-      const at = list.indexOf(document.activeElement as HTMLElement)
-      e.preventDefault()
-      e.stopPropagation()
-      list[(at + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus()
-    }
-    guide.querySelector<HTMLElement>('.lesson-main, header button')?.focus({preventScroll:true})
-    document.addEventListener('keydown', trap, true)
-    return () => {
-      document.removeEventListener('keydown', trap, true)
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true})
-    }
-  }, [open, step, inspectionStage, saleStage])
   const walkthroughGuideRef = useRef<HTMLElement>(null)
   const [guideSize, setGuideSize] = useState({ width: 360, height: 300 })
   const [walkthroughGuideSize, setWalkthroughGuideSize] = useState({ width: 360, height: 240 })
@@ -180,22 +169,53 @@ export function OnboardingTutorial() {
   }, [open, step.id, inspectionStage, saleStage])
   const [openingDialogOpen, setOpeningDialogOpen] = useState(isOpeningDialogVisible)
   useEffect(() => {
+    if (!open) return
     const check = () => setOpeningDialogOpen(isOpeningDialogVisible())
     const observer = new MutationObserver(check)
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'] })
     check()
     return () => observer.disconnect()
-  }, [])
+  }, [open])
   const itemDialogOpen = Boolean(document.querySelector('[data-onboarding-target="item-details"]'))
   const inspectionLesson = step.id === 'inspect_item' && inspectionStage > 0 ? inspectionLessons[inspectionStage - 1] : undefined
   const mobileInventoryMenu = step.id === 'inventory_nav' && window.innerWidth < 1024 && !document.querySelector('[data-onboarding-target="mobile-nav-inventory"]')
   const target = mobileInventoryMenu ? 'mobile-menu' : step.id === 'inventory_nav' && window.innerWidth < 1024 ? 'mobile-nav-inventory' : inspectionLesson?.target ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? 'sale-confirmation' : undefined) ?? step.target
   const targetRect = useSpotlight(target, open && step.mode === 'spotlight' && (!openingDialogOpen || step.id === 'understand_drop'), `${step.id}:${location.pathname}:${onboarding.openedItemId ?? ''}:${inspectionStage}:${saleStage}`)
   useEffect(() => {
+    const guide = guideRef.current
+    if (!guide || !open || step.mode === 'wait') return
+    const previous = document.activeElement
+    const focusables = () => {
+      const selectorTarget = target?.startsWith('[') ? target : '[data-onboarding-target="'+target+'"]'
+      const anchor = [...document.querySelectorAll<HTMLElement>(selectorTarget)].find(node=>node.getClientRects().length)
+      const selector = 'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled)'
+      const active = step.mode === 'spotlight' && anchor ? anchor.matches(selector) ? [anchor] : [...anchor.querySelectorAll<HTMLElement>(selector)] : []
+      return [...active, ...guide.querySelectorAll<HTMLElement>(selector)].filter(el => el.getClientRects().length > 0)
+    }
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || document.querySelector('dialog[open]')) return
+      const list = focusables()
+      if (!list.length) return
+      const at = list.indexOf(document.activeElement as HTMLElement)
+      e.preventDefault()
+      e.stopPropagation()
+      list[(at + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus()
+    }
+    guide.scrollTop = 0
+    const primary = guide.querySelector<HTMLElement>('.lesson-main')
+    const focus = primary ?? focusables()[0] ?? guide.querySelector<HTMLElement>('header button')
+    focus?.focus({preventScroll:true})
+    document.addEventListener('keydown', trap, true)
+    return () => {
+      document.removeEventListener('keydown', trap, true)
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true})
+    }
+  }, [open, step, inspectionStage, saleStage, target])
+  useEffect(() => {
     if (!open || !target || step.mode !== 'spotlight') return
     const selector = target.startsWith('[') ? target : '[data-onboarding-target="'+target+'"]'
     const timer = window.setTimeout(()=>{
-      const el = document.querySelector(selector)
+      const el = [...document.querySelectorAll(selector)].find(node=>node.getClientRects().length)
       const box = el?.getBoundingClientRect()
       if (box && box.height && (box.top < 0 || box.bottom > innerHeight - 80)) el?.scrollIntoView?.({block:'center',behavior:'instant'})
     },180)
@@ -204,19 +224,19 @@ export function OnboardingTutorial() {
   const [selectedCaseEvent, setSelectedCaseEvent] = useState(0)
   const selectedCaseBaseline = useRef(0)
   const [announced, setAnnounced] = useState<FeatureId[]>([])
-  const activeUnlock = announced[0]
+  const activeUnlock = announced.find(id=>!state.ui.featureUnlocks.introducedIds.includes(id))
   const featureUnlocks = state.ui.featureUnlocks
-  const newFeatures = useMemo(() => location.pathname === '/' ? featureUnlocks.unlockedIds.filter(id => !featureUnlocks.presentedIds?.includes(id) && !featureUnlocks.introducedIds.includes(id)) : [], [featureUnlocks, location.pathname])
+  const newFeatures = useMemo(() => location.pathname === '/' ? featureUnlocks.unlockedIds.filter(id => !featureUnlocks.acknowledgedIds?.includes(id) && !featureUnlocks.presentedIds?.includes(id) && !featureUnlocks.introducedIds.includes(id)) : [], [featureUnlocks, location.pathname])
   const featureAtRoute = featureUnlocks.unlockedIds.find((id) => `/${id}` === location.pathname || (id === 'market' && location.pathname === '/market'))
   const walkthrough = getWalkthrough(location.pathname)
   const walkthroughParams = new URLSearchParams(location.search)
   const walkthroughOpen = !open && (!['/market','/cswear','/trade-ups','/quests','/business','/prestige','/collection-book'].includes(location.pathname) || Boolean(featureAtRoute)) && walkthroughParams.get('guide') === '1' && Boolean(walkthrough)
-  const walkthroughIndex = Math.min(Math.max(Number(walkthroughParams.get('step')) || 0, 0), Math.max(0, (walkthrough?.steps.length ?? 1) - 1))
+  const walkthroughIndex = Math.min(Math.max(Math.floor(Number(walkthroughParams.get('step')) || 0), 0), Math.max(0, (walkthrough?.steps.length ?? 1) - 1))
   const walkthroughStep = walkthrough?.steps[walkthroughIndex]
   const [walkthroughBlocked, setWalkthroughBlocked] = useState(false)
   useEffect(() => {
     if (!walkthroughOpen) return
-    const check = () => setWalkthroughBlocked(Boolean(document.querySelector('[data-ui-label="Case opening animation"], [data-ui-label="Trade-Up reveal"], [data-ui-label$="minigame"], .deal-chat, .st-dialog[open]')))
+    const check = () => setWalkthroughBlocked(Boolean(document.querySelector('[data-ui-label="Case opening animation"], [data-ui-label="Trade-Up reveal"], [data-ui-label$="minigame"], .deal-chat, .folio-inspect, .st-dialog[open]')))
     const observer = new MutationObserver(check)
     observer.observe(document.body, { childList: true, subtree: true })
     check()
@@ -296,13 +316,17 @@ export function OnboardingTutorial() {
   }, [])
 
   useEffect(() => {
+    if (activeUnlock && location.pathname !== '/') {
+      const timer = window.setTimeout(()=>setAnnounced([]),0)
+      return ()=>window.clearTimeout(timer)
+    }
     if (open || walkthroughOpen || activeUnlock || !newFeatures.length || state.marketplace.pendingAcquisition || document.querySelector('[role="dialog"]')) return
     const timer = window.setTimeout(() => {
       setAnnounced(newFeatures)
       dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { presentedIds: [...(featureUnlocks.presentedIds ?? []), ...newFeatures] } })
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [activeUnlock, dispatch, featureUnlocks.presentedIds, newFeatures, open, walkthroughOpen, state.marketplace.pendingAcquisition])
+  }, [activeUnlock, dispatch, featureUnlocks.presentedIds, location.pathname, newFeatures, open, walkthroughOpen, state.marketplace.pendingAcquisition])
 
   useEffect(() => {
     if (!open) return
@@ -388,8 +412,8 @@ export function OnboardingTutorial() {
     const chapter = index < 3 ? 'Learn the basics' : index < 7 ? 'Open a case' : index < 10 ? 'Explore your drop' : 'Your next move'
     return <>
       {centered ? <div className="fixed inset-0 z-[65] bg-black/75" /> : step.mode === 'wait' || (openingDialogOpen && step.id !== 'understand_drop') ? null : targetRect ? <div aria-hidden="true" className={`pointer-events-none fixed rounded border-[3px] border-white outline outline-2 outline-slate-950 ${itemDialogOpen ? 'shadow-[0_0_0_4px_#020617,0_0_0_7px_#22d3ee]' : 'shadow-[0_0_0_9999px_rgba(0,0,0,.68),0_0_20px_5px_#22d3ee]'} ${step.id === 'understand_drop' ? 'z-[100]' : itemDialogOpen ? 'z-[69]' : 'z-[65]'}`} data-testid="onboarding-spotlight" style={{ left: Math.max(2, targetRect.left - 6), top: Math.max(2, targetRect.top - 6), width: Math.min(innerWidth - targetRect.left + 4, targetRect.width + 12), height: Math.min(innerHeight - targetRect.top + 4, targetRect.height + 12) }} /> : null}
-      <aside aria-label="Interactive beginner tutorial" className={`lesson fixed ${openingDialogOpen ? 'z-[110]' : 'z-[70]'} ${centered ? 'left-1/2 top-1/2 w-[min(28rem,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2' : ''}`} data-testid="onboarding-tutorial" ref={guideRef} style={centered ? undefined : getPanelStyle(targetRect,guideSize)}>
-        <div className="lesson-progress"><i style={{width:Math.min(100,(index+1)*9.1)+'%'}}/></div>
+      <aside aria-label="Interactive beginner tutorial" role={centered?"dialog":"region"} aria-modal={centered || undefined} data-skip={state.settings.animationSpeed==="skip"} className={`lesson fixed ${openingDialogOpen ? 'z-[110]' : 'z-[100]'} ${centered ? 'left-1/2 top-1/2 w-[min(28rem,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2' : ''}`} data-testid="onboarding-tutorial" ref={guideRef} style={centered ? undefined : getPanelStyle(targetRect,guideSize)}>
+        <div className="lesson-progress"><i style={{width:Math.min(100,(index+1)*100/steps.length)+'%'}}/></div>
         <header><span>{chapter}</span>
           <button type="button" aria-label="Skip beginner tutorial" onClick={()=>{confirmLanguage();updateOnboardingState({isDismissed:true,isPaused:false,isReviewing:false})}}><X size={16}/> Skip</button>
         </header>
@@ -404,8 +428,8 @@ export function OnboardingTutorial() {
           {step.id==='welcome' && starter && <div className="lesson-hero">
             <img src={starter.image} alt=""/><div><b>{starter.name}</b><span>{formatCurrency(cost)} · 1 random skin</span></div>
           </div>}
-          <h2>{displayTitle}</h2>
-          <p>{body}</p>
+          <h2 aria-live="polite">{displayTitle}</h2>
+          <p>{mobileInventoryMenu ? 'Open the navigation menu first.' : body}</p>
           {step.id==='cash' && starter && <div className="lesson-quote">
             <span>Wallet<b>{formatCurrency(state.money)}</b></span><ArrowRight size={14}/>
             <span>First case<b>−{formatCurrency(cash)}</b></span><ArrowRight size={14}/>
@@ -421,7 +445,7 @@ export function OnboardingTutorial() {
                 <p>Estimate {formatCurrency(estimate)}{(step.id==='understand_drop'||step.id==='selling_vs_cswear'||inspectionLesson?.target==='inspection-value') && <> · Sell now {formatCurrency(instant)}</>}</p>}
             </div>
           </div>}
-          {step.id==='understand_drop' && <p className="lesson-earned">✓ Saved to Inventory</p>}
+          {step.id==='understand_drop' && <p className="lesson-earned">{state.inventory.some(i=>i.instanceId===onboarding.openedItemId) ? "✓ Saved to Inventory" : "Recorded in Collection Book"}</p>}
           {step.id==='understand_drop' && <div className="flex flex-wrap gap-2"><button onClick={()=>{ next(); choose('/stickers') }}>Try a design</button><button onClick={()=>{ next(); choose('/inventory') }}>Keep or sell</button></div>}
           {inspectionLesson?.target==='inspection-float' && <div className="lesson-check">
             <p>Which copy shows less wear?</p>
@@ -444,7 +468,7 @@ export function OnboardingTutorial() {
           {index>0 && step.mode!=='wait' && <button aria-label="Previous tutorial step" onClick={back}><ArrowLeft size={14}/> Back</button>}
           <button onClick={()=>updateOnboardingState({isPaused:true,isReviewing:false})}><Pause size={13}/> Pause</button>
           {targetMissing && !needsRoute && <button onClick={()=>advance(index+1)}>Skip Step</button>}
-          {needsRoute || step.destination ? <button className="lesson-main" onClick={()=>navigate(step.requiredRoute ?? step.destination!)}>Go to {(step.requiredRoute ?? step.destination!).slice(1)}</button> : null}
+          {needsRoute || step.destination ? <button className="lesson-main" onClick={()=>navigate(step.requiredRoute ?? step.destination!)}>{(step.requiredRoute ?? step.destination) === "/work" ? "Go to Work" : (step.requiredRoute ?? step.destination) === "/inventory" ? "Go to Inventory" : "Go to Cases"}</button> : null}
           {inspectionLesson && inspectionStage<inspectionLessons.length && <button onClick={()=>advance(index+1)}>Keep or sell</button>}
           {showContinue && <button className="lesson-main" onClick={choice ? ()=>choose('/') : next}>
             {choice ? 'Go Home' : step.id==='finish_home' ? 'Finish' : inspectionLesson ? 'Next' : 'Continue'} <ArrowRight size={14}/>
@@ -472,7 +496,7 @@ export function OnboardingTutorial() {
   const labels: Record<string, string> = { 'collection-book': 'Collection Book', quests: 'Quests', market: 'Market Price Checker', cswear: 'CSWEAR', 'trade-ups': 'Trade-Ups', business: 'Business', prestige: 'Prestige' }
   const paths: Record<string, string> = { 'collection-book': '/collection-book', quests: '/quests', market: '/market', cswear: '/cswear', 'trade-ups': '/trade-ups', business: '/business', prestige: '/prestige' }
   const unlockDescriptions: Record<string, string> = { 'collection-book': 'Your first skin discovery is recorded. Explore what you have found.', quests: 'You’ve started a goal. Star one to see it on Home. Rewards arrive automatically.', market: 'Compare values for your skins and stickers before selling.', cswear: 'Make offers on skins and stickers and list your own items for sale.', 'trade-ups': 'You have a matching set. Preview what you could get before you trade.', business: 'Career level 15 opens your first employee roles.', prestige: 'See how close you are to earning permanent bonuses.' }
-  if (featureAtRoute && !featureUnlocks.introducedIds.includes(featureAtRoute)) {
+  if (featureAtRoute && !featureUnlocks.acknowledgedIds?.includes(featureAtRoute) && !featureUnlocks.introducedIds.includes(featureAtRoute)) {
     const explanations: Record<string, string> = {
       'collection-book': 'Discovered skins stay recorded here even after you sell them.',
       quests: 'Track a goal on Home. New stage rewards arrive automatically.',
@@ -482,7 +506,7 @@ export function OnboardingTutorial() {
       business: 'Try the Sales Assistant for spare copies or the Case Operator for batches. Hire once, set a spending limit and fund the role before starting.',
       prestige: 'Review the exact eligibility and reset effects before committing.',
     }
-    return <aside aria-label={`${labels[featureAtRoute]} introduction`} className="lesson-note pointer-events-none fixed bottom-3 left-3 z-[70] w-[min(19rem,calc(100vw-1.5rem))] rounded-xl border border-cs-border bg-cs-surface p-3 shadow-lg" role="status"><h2 className="mt-1 font-semibold">{labels[featureAtRoute]}</h2><p className="mt-1 text-sm text-cs-muted">{explanations[featureAtRoute]}</p><div className="pointer-events-auto mt-3 flex gap-2"><button className="min-h-9 border border-rarity-special px-3 text-xs font-semibold text-rarity-special" onClick={() => navigate({ pathname:location.pathname, search:location.search+(location.search?'&':'?')+'guide=1'+(featureAtRoute==='cswear' && walkthroughParams.has('skin') ? '&step=2' : '') }, { replace: true })} type="button">Show me around</button><button className="min-h-9 border border-cs-border px-3 text-xs text-cs-muted" onClick={() => dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { introducedIds: [...featureUnlocks.introducedIds, featureAtRoute] } })} type="button">Maybe later</button></div></aside>
+    return <RouteHint key={featureAtRoute} id={featureAtRoute}><aside aria-label={`${labels[featureAtRoute]} introduction`} className="lesson-note pointer-events-none fixed bottom-3 left-3 z-[70] w-[min(19rem,calc(100vw-1.5rem))] rounded-xl border border-cs-border bg-cs-surface p-3 shadow-lg" role="status"><h2 className="mt-1 font-semibold">{labels[featureAtRoute]}</h2><p className="mt-1 text-sm text-cs-muted">{explanations[featureAtRoute]}</p><div className="pointer-events-auto mt-3 flex gap-2"><button className="min-h-9 border border-rarity-special px-3 text-xs font-semibold text-rarity-special" onClick={() => navigate({ pathname:location.pathname, search:location.search+(location.search?'&':'?')+'guide=1'+(featureAtRoute==='cswear' && walkthroughParams.has('skin') ? '&step=2' : '') }, { replace: true })} type="button">Show me around</button><button className="min-h-9 border border-cs-border px-3 text-xs text-cs-muted" onClick={() => dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { introducedIds: [...featureUnlocks.introducedIds, featureAtRoute] } })} type="button">Maybe later</button></div></aside></RouteHint>
   }
   if (!activeUnlock || location.pathname !== '/') return null
   const acknowledge = () => { dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { acknowledgedIds: [...new Set([...featureUnlocks.acknowledgedIds, ...announced])] } }); setAnnounced([]) }

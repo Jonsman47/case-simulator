@@ -1,3 +1,4 @@
+import { translate as localText } from '../i18n/language'
 import { Link } from 'react-router-dom'
 import {
   CalendarDays,
@@ -31,7 +32,7 @@ function formatCountdown(ms: number) {
 }
 
 function formatDailyReward(reward: DailyRewardDefinition) {
-  const creditText = reward.openingCredits ? ` + ${formatCurrency(reward.openingCredits)} in opening credits` : ''
+  const creditText = reward.openingCredits ? ` + ${formatCurrency(reward.openingCredits)} ${localText('opening credits')}` : ''
   if (reward.kind === DailyRewardKind.Money) {
     return `${formatCurrency(reward.money ?? 0)}${creditText}`
   }
@@ -52,7 +53,7 @@ function formatChallengeReward(challenge: DailyChallenge) {
 
   return [
     reward.money ? formatCurrency(reward.money) : undefined,
-    reward.openingCredits ? `${formatCurrency(reward.openingCredits)} toward opening cases` : undefined,
+    reward.openingCredits ? `${formatCurrency(reward.openingCredits)} ${localText('opening credits')}` : undefined,
     reward.caseDiscountPercent ? `${Math.round(reward.caseDiscountPercent * 100)}% case discount` : undefined,
   ]
     .filter(Boolean)
@@ -135,13 +136,10 @@ export function RewardsView() {
             <Link to="/quests">Quests</Link><Link to="/progress?tab=achievements">Achievements</Link><Link to="/album">My collection</Link>
             <button type="button" className="border border-cs-border px-3 py-2" onClick={()=>dispatch({type:'COLLECT_AVAILABLE_REWARDS',now:Date.now()})}>Collect available</button>
           </div>
-          <p className="mt-2 text-sm text-cs-muted">New milestones pay automatically. Collect also settles ready stages they unlock. Login gifts and item deliveries stay separate.</p>
-          <p className="mt-2 max-w-2xl text-sm text-cs-muted">
-            Claim a daily streak reward, clear today&apos;s tasks, and build your bankroll.
-          </p>
+          <p className="mt-2 text-sm text-cs-muted">Milestones pay automatically. Claim login gifts and deliveries separately.</p>
         </div>
         <div className="grid gap-2 border border-cs-border bg-cs-panel p-3 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryPill label="Streak" value={`${state.dailyRewards.streak} day${state.dailyRewards.streak === 1 ? '' : 's'}`} />
+          <SummaryPill label="Daily streak" value={String(state.dailyRewards.streak)} />
           <SummaryPill label="Reset" value={formatCountdown(nextResetAt - now)} />
           <SummaryPill label="Case Opening Funds" value={formatCurrency(state.dailyRewards.openingCredits)} />
           <SummaryPill label="Rerolls" value={`${rerollsRemaining}/${DAILY_FREE_REROLLS}`} />
@@ -195,8 +193,7 @@ export function RewardsView() {
               Case Opening Funds
             </div>
             <p className="mt-1">
-              Opening credits pay for cases and sticker capsules first. Space left · {formatCurrency(Math.max(0,20-state.dailyRewards.openingCredits))}.
-              They pay first; your wallet covers any remaining cost.
+              Opening credits are used before cash. <span>Space left</span> · {formatCurrency(Math.max(0,20-state.dailyRewards.openingCredits))}
             </p>
           </div>
 

@@ -6,7 +6,7 @@ import { getClickIncomeMultiplier, getUpgradeAutomationIntervalMultiplier, getUp
 import { CASE_FARM_INTERVAL_MS, getAuctionHouseDealCount, getAuctionHouseDiscount, getAuctionHouseRefreshMs, getCaseFarmIncomePerTick, getMarketAnalystSellBonus } from './automation'
 import { getWorkBaseReward, workMiniGamesById, type WorkMiniGameId } from './workMinigames'
 
-const workIds: WorkMiniGameId[] = ['poopCleaning', 'sortBoxes', 'precisionStrike', 'memoryCircuit', 'diamondMiner', 'packageDelivery', 'warehouseRush', 'circuitRepair']
+const workIds: WorkMiniGameId[] = ['poopCleaning', 'sortBoxes', 'precisionStrike', 'priceQuiz', 'diamondMiner', 'packageDelivery', 'warehouseRush', 'circuitRepair']
 
 function workIncomePerHour(upgrades: UpgradeLevels, skills: SkillNodeId[], performance: number) {
   const multiplier = getClickIncomeMultiplier(upgrades) * getSkillMinigameRewardMultiplier(skills)

@@ -1,5 +1,5 @@
 import { getWorkPayMultiplier } from '../career/careerProgress'
-import { Box, BrainCircuit, Check, CircuitBoard, Clock3, Crosshair, Gem, Play, RotateCcw, Sparkles, Target, Trash2, Trophy, Plane, TrafficCone, X } from 'lucide-react'
+import { Box, Tags, Check, CircuitBoard, Clock3, Crosshair, Gem, Play, RotateCcw, Target, Trash2, Trophy, Plane, TrafficCone, X } from 'lucide-react'
 import { Component, useCallback, useEffect, useRef, useState, type DragEvent, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CircuitRepairJob, DiamondMinerJob, PackageDeliveryJob, WarehouseRushJob } from '../components/WorkExpansionGames'
@@ -8,13 +8,14 @@ import { getSkillMinigameRewardMultiplier } from '../data/skills'
 import { getClickIncomeMultiplier } from '../data/upgrades'
 import { useGame } from '../hooks/useGame'
 import { formatCurrency } from '../utils/format'
-import { createMemorySequence, getMemoryRoundSequence, memoryPadFrequencies, memoryRoundLengths } from '../utils/memoryCircuit'
+import { PriceQuiz } from '../components/PriceQuiz'
+import { SKIN_DEFINITIONS } from '../data/skins'
+import { resolvePublicAssetUrl } from '../utils/publicAsset'
 import { writePoopCleanupLastCompleted } from '../utils/poopCleanupMinigame'
 import { formatWorkCooldown, getPrecisionHitResult, getWorkBaseReward, getWorkMiniGameCooldownRemaining, workMiniGamesById, type WorkMiniGameId } from '../utils/workMinigames'
 
 const poopIds = ['left', 'center', 'right'] as const
 const boxIds = ['red', 'blue', 'green', 'yellow'] as const
-const memoryPadLabels = ['Amber', 'Cyan', 'Violet', 'Green'] as const
 const precisionAttempts = 5
 const workAsset = (name: string) => `${import.meta.env.BASE_URL}assets/work/${name}`
 type SortBoxId = (typeof boxIds)[number]
@@ -40,20 +41,6 @@ const sortDockImages: Record<SortBoxId, string> = {
   yellow: workAsset('sorting-dock-yellow.png'),
 }
 
-const memoryPadStyles = [
-  'border-amber-300 bg-amber-400/15 text-amber-100',
-  'border-cyan-300 bg-cyan-400/15 text-cyan-100',
-  'border-violet-300 bg-violet-400/15 text-violet-100',
-  'border-emerald-300 bg-emerald-400/15 text-emerald-100',
-] as const
-
-const memoryPadImages = [
-  workAsset('memory-pad-yellow.png'),
-  workAsset('memory-pad-blue.png'),
-  workAsset('memory-pad-red.png'),
-  workAsset('memory-pad-green.png'),
-] as const
-
 function getRewardMultiplier(upgrades: Parameters<typeof getClickIncomeMultiplier>[0], learnedSkillNodeIds: Parameters<typeof getSkillMinigameRewardMultiplier>[0]) {
   return getClickIncomeMultiplier(upgrades) * getSkillMinigameRewardMultiplier(learnedSkillNodeIds)
 }
@@ -76,13 +63,13 @@ function shuffle<T>(values: readonly T[]) {
 }
 
 function playWorkTone(enabled: boolean, volume: number, kind: 'good' | 'perfect' | 'miss') {
-  if (!enabled || typeof AudioContext === 'undefined') return
+  if (!enabled || volume <= 0 || typeof AudioContext === 'undefined') return
   try {
     const context = new AudioContext()
     const oscillator = context.createOscillator()
     const gain = context.createGain()
     oscillator.frequency.value = kind === 'perfect' ? 880 : kind === 'good' ? 620 : 180
-    gain.gain.value = Math.min(0.12, Math.max(0.02, volume * 0.1))
+    gain.gain.value = Math.min(0.12, volume * 0.1)
     oscillator.connect(gain); gain.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + (kind === 'miss' ? 0.12 : 0.08))
     oscillator.addEventListener('ended', () => void context.close(), { once: true })
   } catch {
@@ -100,15 +87,15 @@ export function WorkView() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-l-4 border-cs-green pl-4">
         <div>
           <h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Work</h1>
-          <p className="mt-1 text-sm text-cs-muted">Play for cash and <GlossaryTerm term="careerXp" label="Career XP" />. Your level pays {getWorkPayMultiplier(state.career).toFixed(2)}× base pay. Try another job while one cools down.</p>
+          <p className="mt-1 text-sm text-cs-muted">Earn cash and <GlossaryTerm term="careerXp" label="Career XP" /> · <span>Level multiplier</span> {getWorkPayMultiplier(state.career).toFixed(2)}×</p>
         </div>
-        <div className="inline-flex items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 font-mono text-xs uppercase text-cs-muted"><Trophy size={15} /> 8 jobs · Free entry</div>
+        <div className="inline-flex items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 font-mono text-xs uppercase text-cs-muted"><Trophy size={15} /> 8 <span>jobs</span> · <span>Free entry</span></div>
       </div>
       <div className="content-card-grid grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <JobOverviewCard description="Endless flight" gameId="packageDelivery" icon={<Plane size={18} />} onPlay={setActiveJob} thumbnail={workAsset('flight.svg')} />
         <JobOverviewCard description="Endless street run" gameId="warehouseRush" icon={<TrafficCone size={18} />} onPlay={setActiveJob} thumbnail={workAsset('crossing.svg')} />
         <JobOverviewCard description="Dig for deep ores" gameId="diamondMiner" icon={<Gem size={18} />} onPlay={setActiveJob} thumbnail={workAsset('ore-diamond.png')} />
-        <JobOverviewCard description="Recall growing sequences" gameId="memoryCircuit" icon={<BrainCircuit size={18} />} onPlay={setActiveJob} thumbnail={workAsset('memory-pad-blue.png')} />
+        <JobOverviewCard description="Five price comparisons" gameId="priceQuiz" icon={<Tags size={18} />} onPlay={setActiveJob} thumbnail={resolvePublicAssetUrl(SKIN_DEFINITIONS.find(skin => skin.weapon === 'AK-47')?.image ?? '/assets/placeholder.png')} />
         <JobOverviewCard description="Reconnect the power path" gameId="circuitRepair" icon={<CircuitBoard size={18} />} onPlay={setActiveJob} thumbnail={workAsset('circuit-02.png')} />
         <JobOverviewCard description="Five timing attempts" gameId="precisionStrike" icon={<Crosshair size={18} />} onPlay={setActiveJob} thumbnail={workAsset('precision-target.png')} />
         <JobOverviewCard description="Match crates and docks" gameId="sortBoxes" icon={<Box size={18} />} onPlay={setActiveJob} thumbnail={workAsset('crate-red.png')} />
@@ -123,10 +110,10 @@ const jobInstructions: Record<WorkMiniGameId, string> = {
   poopCleaning: 'Clear each marked pile. Large targets make the rescue job comfortable with mouse, touch, or keyboard.',
   sortBoxes: 'Drag a crate to its matching dock, or select a crate and activate a dock. The orders change each run.',
   precisionStrike: 'Stop the moving marker inside the target. Time your click, tap or Space key to reach the bright center.',
-  memoryCircuit: 'Wait until the sequence finishes playing. Then select the same buttons in the same order. Use the four buttons or number keys 1–4.',
-  diamondMiner: 'Break reachable blocks to uncover valuable materials before you run out of swings.',
-  packageDelivery: 'Tap to lift your finch through the gaps. Fly the daily course for a personal best.',
-  warehouseRush: 'Hop across traffic. Rest on teal medians.',
+  priceQuiz: 'Pick the pricier finish to reveal both market prices. Each correct pick earns more.',
+  diamondMiner: 'Dig for gems before you run out of swings.',
+  packageDelivery: 'Tap to fly through the gaps.',
+  warehouseRush: 'Cross the road. Rest on the middle islands.',
   circuitRepair: 'Rotate circuit pieces to connect the input and output and restore power.',
 }
 
@@ -154,7 +141,7 @@ function JobOverviewCard({ description, gameId, icon, onPlay, thumbnail }: { des
   const rewardMax = getWorkBaseReward(gameId, 1) * economyMultiplier
   const isAvailable = cooldownRemaining <= 0
 
-  return <article className="group flex h-full min-h-0 min-w-0 flex-col border border-cs-border bg-cs-surface p-2.5 shadow-[0_10px_28px_rgb(0_0_0_/_0.16)] transition hover:-translate-y-0.5 hover:border-rarity-special/60" data-guide-target="work-job-card" data-layout-card="true">
+  return <article className="group flex h-full min-h-0 min-w-0 flex-col border border-cs-border bg-cs-surface p-2.5 shadow-[0_10px_28px_rgb(0_0_0_/_0.16)] transition hover:-translate-y-0.5 hover:border-rarity-special/60" data-guide-target="work-job-card" data-job={gameId} data-layout-card="true">
     <div className="flex min-w-0 items-start gap-3">
       <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden border border-cs-border bg-[radial-gradient(circle,rgb(var(--cs-panel-muted)),rgb(var(--cs-bg)))]"><img alt={definition.name} className="h-10 w-10 object-contain transition group-hover:scale-105 [image-rendering:pixelated]" loading="lazy" src={thumbnail} /><i className="absolute bottom-1 right-1 grid h-5 w-5 place-items-center bg-cs-bg/90 text-rarity-special">{icon}</i></span>
       <div className="min-w-0">
@@ -166,7 +153,7 @@ function JobOverviewCard({ description, gameId, icon, onPlay, thumbnail }: { des
     <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
       <div className="min-w-0 border border-cs-border bg-cs-panel px-2 py-1.5" data-guide-target="work-reward">
         <p className="font-mono text-[10px] uppercase text-cs-muted">Reward</p>
-        <p className="mt-1 break-words font-mono text-xs font-semibold text-cs-green">{gameId === 'warehouseRush' || gameId === 'packageDelivery' ? 'Score · up to ' + formatWorkReward(24 * economyMultiplier) : <>+{formatWorkReward(rewardMin)}{rewardMax !== rewardMin ? `–${formatWorkReward(rewardMax)}` : ''}</>}</p>
+        <p className="mt-1 break-words font-mono text-xs font-semibold text-cs-green">{gameId === 'warehouseRush' || gameId === 'packageDelivery' ? <>Up to {formatWorkReward(24 * economyMultiplier)}</> : <>+{formatWorkReward(rewardMin)}{rewardMax !== rewardMin ? `–${formatWorkReward(rewardMax)}` : ''}</>}</p>
       </div>
       <div className="min-w-0 border border-cs-border bg-cs-panel px-2 py-1.5 text-right" data-guide-target="work-cooldown">
         <p className="font-mono text-[10px] uppercase text-cs-muted">{isAvailable ? 'Status' : 'Available in'}</p>
@@ -198,7 +185,10 @@ function WorkGameDialog({ gameId, onClose }: { gameId: WorkMiniGameId; onClose: 
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = previousOverflow; previousFocus?.focus() }
+    return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = previousOverflow; if (previousFocus?.matches(':disabled')) {
+        const card = previousFocus.closest('article')
+        if(card){card.tabIndex=-1;card.focus({preventScroll:true})}
+      } else previousFocus?.focus() }
   }, [onClose])
 
   if (!definition) return null
@@ -206,7 +196,7 @@ function WorkGameDialog({ gameId, onClose }: { gameId: WorkMiniGameId; onClose: 
     <div className="fixed inset-0 z-[110] grid place-items-center bg-black/80 p-2 backdrop-blur-sm sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section aria-label={`${definition.name} minigame`} aria-modal="true" className="flex max-h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden border border-cs-border bg-cs-surface shadow-glow sm:max-h-[calc(100dvh-2rem)]" ref={dialogRef} role="dialog">
         <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-cs-border bg-cs-panel px-4 py-2">
-          <div className="min-w-0"><h2 className="truncate text-lg font-semibold text-cs-text">{definition.name}</h2></div>
+          <div className="min-w-0"><h2 className="truncate text-lg font-semibold text-cs-text">{gameId === 'priceQuiz' ? 'Work' : definition.name}</h2></div>
           <button aria-label={`Close ${definition.name}`} className="grid h-11 w-11 shrink-0 place-items-center border border-cs-border text-cs-muted transition hover:border-rarity-special hover:text-cs-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special" onClick={onClose} ref={closeButtonRef} type="button"><X size={18} /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4" data-testid="work-game-viewport">
@@ -214,7 +204,7 @@ function WorkGameDialog({ gameId, onClose }: { gameId: WorkMiniGameId; onClose: 
             {gameId === 'poopCleaning' ? <PoopCleaningJob /> : null}
             {gameId === 'sortBoxes' ? <SortBoxesJob /> : null}
             {gameId === 'precisionStrike' ? <PrecisionStrikeJob /> : null}
-            {gameId === 'memoryCircuit' ? <MemoryCircuitJob /> : null}
+            {gameId === 'priceQuiz' ? <PriceQuiz onClose={onClose} /> : null}
             {gameId === 'diamondMiner' ? <DiamondMinerJob /> : null}
             {gameId === 'packageDelivery' ? <PackageDeliveryJob /> : null}
             {gameId === 'warehouseRush' ? <WarehouseRushJob /> : null}
@@ -360,83 +350,6 @@ function PrecisionStrikeJob() {
   const performanceScore = scores.length ? scores.reduce((sum, value) => sum + value, 0) / precisionAttempts : 0
   const reward = state.workSettlement?.id === 'precisionStrike' ? state.workSettlement.paid : getWorkBaseReward('precisionStrike', performanceScore) * getWorkPayMultiplier(state.career) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
   return <JobFrame description="Reflex timing · 8 minute cooldown" gameId="precisionStrike" icon={<Crosshair size={20} />} instructions="Stop near the center. Bullseye (≤0.75%) earns 100%, Perfect (≤3%) earns 88%, and Good (≤10%) earns 62%. Five attempts set the payout." onReset={reset} title="Precision Strike">{() => status === 'idle' ? <StartPanel action="Start Precision Strike" icon={<Target size={16} />} onStart={start} text="Press Space, click, or tap. Target positions change each attempt; only measured timing accuracy affects the score." /> : <div className="mt-3 flex min-h-56 flex-col justify-center border border-cs-border bg-cs-bg p-3 sm:p-4"><div className="flex min-h-8 flex-wrap items-center justify-between gap-2 font-mono text-xs uppercase text-cs-muted"><span>Attempt {Math.min(attempt + 1, precisionAttempts)} / {precisionAttempts}</span><span aria-live="assertive" className={feedback.startsWith('Bullseye') ? 'font-semibold text-rarity-special' : feedback ? 'font-semibold text-cs-green' : ''} role="status">{feedback || 'Track the marker'}</span></div><div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] uppercase text-cs-muted"><span className="inline-flex items-center gap-1"><i className="h-2 w-3 bg-white" /> Bullseye ≤0.75%</span><span className="inline-flex items-center gap-1"><i className="h-2 w-3 bg-rarity-special/70" /> Perfect ≤3%</span><span className="inline-flex items-center gap-1"><i className="h-2 w-3 bg-cs-green/40" /> Good ≤10%</span></div><button aria-label="Stop precision marker" className="relative mt-3 block h-24 w-full touch-manipulation overflow-hidden border border-cs-border bg-[linear-gradient(90deg,rgb(var(--cs-panel)),rgb(var(--cs-surface)),rgb(var(--cs-panel)))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special" disabled={status === 'finished'} onClick={finishAttempt} type="button"><span className="absolute inset-y-0 w-[20%] -translate-x-1/2 bg-cs-green/20" style={{ left: `${target}%` }} /><span className="absolute inset-y-0 w-[6%] -translate-x-1/2 bg-rarity-special/40 shadow-glow" style={{ left: `${target}%` }} /><img alt="" className="pointer-events-none absolute top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 object-contain opacity-80" src={workAsset('precision-target.png')} style={{ left: `${target}%` }} /><span className="absolute inset-y-0 w-1 -translate-x-1/2 bg-white shadow-[0_0_12px_white]" style={{ left: `${indicator}%` }} /></button><div className="mt-4 flex flex-wrap items-center justify-between gap-3"><div className="flex gap-1" aria-label="Precision attempt scores">{Array.from({ length: precisionAttempts }, (_, index) => <span aria-label={accuracies[index] === undefined ? `Attempt ${index + 1} pending` : `Attempt ${index + 1}: ${accuracies[index].toFixed(2)} percent from center`} className={`h-2 w-10 max-w-[16vw] ${scores[index] === undefined ? 'bg-cs-border' : scores[index] >= 1 ? 'bg-white shadow-glow' : scores[index] >= 0.88 ? 'bg-rarity-special' : scores[index] >= 0.62 ? 'bg-cs-green' : 'bg-rarity-covert'}`} key={index} />)}</div>{status === 'finished' ? <p className="font-mono text-sm font-semibold text-cs-green">Score {Math.round(performanceScore * 100)}% · +{formatWorkReward(reward)}</p> : <span className="text-xs text-cs-muted">Space / click / tap</span>}</div></div>}</JobFrame>
-}
-
-function MemoryCircuitJob() {
-  const { dispatch, state } = useGame()
-  const [phase, setPhase] = useState<'idle' | 'countdown' | 'showing' | 'input' | 'transition' | 'finished'>('idle')
-  const [countdown, setCountdown] = useState(3); const [round, setRound] = useState(0); const [sequence, setSequence] = useState<number[]>([]); const [displayIndex, setDisplayIndex] = useState(0); const [isFlashOn, setIsFlashOn] = useState(false); const [inputIndex, setInputIndex] = useState(0); const [litPad, setLitPad] = useState<number>(); const [earnedSteps, setEarnedSteps] = useState(0); const [feedback, setFeedback] = useState(''); const completedRef = useRef(false)
-  const fullSequenceRef = useRef<number[]>([])
-  const audioRef = useRef<AudioContext | null>(null)
-  const transitionTimerRef = useRef<number | undefined>(undefined)
-  const flashTimerRef = useRef<number | undefined>(undefined)
-  const totalSteps = memoryRoundLengths.reduce((sum, value) => sum + value, 0)
-  const playPad = useCallback((pad: number) => {
-    if (!state.settings.soundEnabled || state.settings.soundVolume <= 0 || typeof AudioContext === 'undefined') return
-    try {
-      const context = audioRef.current
-      if (!context) return
-      if (context.state === 'suspended') void context.resume()
-      const oscillator = context.createOscillator()
-      const gain = context.createGain()
-      const at = context.currentTime
-      oscillator.type = 'sine'
-      oscillator.frequency.value = memoryPadFrequencies[pad]
-      gain.gain.setValueAtTime(Math.min(0.11, state.settings.soundVolume * 0.11), at)
-      gain.gain.exponentialRampToValueAtTime(0.001, at + 0.18)
-      oscillator.connect(gain); gain.connect(context.destination)
-      oscillator.start(at); oscillator.stop(at + 0.18)
-    } catch { /* Sound is optional; visual playback remains authoritative. */ }
-  }, [state.settings.soundEnabled, state.settings.soundVolume])
-  useEffect(() => () => {
-    window.clearTimeout(transitionTimerRef.current)
-    window.clearTimeout(flashTimerRef.current)
-    if (audioRef.current) void audioRef.current.close()
-  }, [])
-  const reset = useCallback(() => { window.clearTimeout(transitionTimerRef.current); window.clearTimeout(flashTimerRef.current); completedRef.current = false; fullSequenceRef.current = []; setPhase('idle'); setCountdown(3); setRound(0); setSequence([]); setDisplayIndex(0); setIsFlashOn(false); setInputIndex(0); setLitPad(undefined); setEarnedSteps(0); setFeedback('') }, [])
-  const beginRound = useCallback((nextRound: number) => { setRound(nextRound); setSequence(getMemoryRoundSequence(fullSequenceRef.current, nextRound)); setDisplayIndex(0); setInputIndex(0); setLitPad(undefined); setIsFlashOn(false); setCountdown(3); setFeedback('Get ready'); setPhase('countdown') }, [])
-  useEffect(() => {
-    if (phase !== 'countdown') return
-    const timeout = window.setTimeout(() => {
-      if (countdown > 1) { setCountdown((value) => value - 1); return }
-      setFeedback('Watch the sequence.'); setDisplayIndex(0); setLitPad(sequence[0]); playPad(sequence[0]); setIsFlashOn(true); setPhase('showing')
-    }, 650)
-    return () => window.clearTimeout(timeout)
-  }, [countdown, phase, playPad, sequence])
-  useEffect(() => {
-    if (phase !== 'showing' || sequence.length === 0) return
-    const timeout = window.setTimeout(() => {
-      if (isFlashOn) { setLitPad(undefined); setIsFlashOn(false); return }
-      const nextIndex = displayIndex + 1
-      if (nextIndex >= sequence.length) { setFeedback('Your turn! Repeat the same order.'); setPhase('input'); return }
-      setDisplayIndex(nextIndex); setLitPad(sequence[nextIndex]); playPad(sequence[nextIndex]); setIsFlashOn(true)
-    }, isFlashOn ? 480 : 260)
-    return () => window.clearTimeout(timeout)
-  }, [displayIndex, isFlashOn, phase, playPad, sequence])
-  const finishGame = useCallback((finalSteps: number) => { if (completedRef.current) return; const performance = finalSteps / totalSteps; completedRef.current = true; setPhase('finished'); setFeedback('Job Complete!'); dispatch({ type: 'COMPLETE_WORK_MINIGAME', gameId: 'memoryCircuit', now: getCurrentTimestamp(), performance }) }, [dispatch, totalSteps])
-  const choosePad = useCallback((pad: number) => {
-    if (phase !== 'input' || completedRef.current) return
-    playPad(pad); setLitPad(pad); window.clearTimeout(flashTimerRef.current); flashTimerRef.current = window.setTimeout(() => setLitPad(undefined), 140)
-    if (pad !== sequence[inputIndex]) { setFeedback(`Not quite. The sequence was ${sequence.map((value) => memoryPadLabels[value]).join(' — ')}.`); setPhase('transition'); if (round + 1 >= memoryRoundLengths.length) finishGame(earnedSteps); else transitionTimerRef.current = window.setTimeout(() => beginRound(round + 1), 1200); return }
-    const nextSteps = earnedSteps + 1; setEarnedSteps(nextSteps)
-    if (inputIndex + 1 >= sequence.length) { if (round + 1 >= memoryRoundLengths.length) finishGame(nextSteps); else { setFeedback('Correct! One more input has been added.'); setPhase('transition'); transitionTimerRef.current = window.setTimeout(() => beginRound(round + 1), 700) } } else { setFeedback(`Correct · ${inputIndex + 1}/${sequence.length}`); setInputIndex((value) => value + 1) }
-  }, [beginRound, earnedSteps, finishGame, inputIndex, phase, playPad, round, sequence])
-  useEffect(() => { if (phase !== 'input') return; const onKeyDown = (event: KeyboardEvent) => { const pad = Number(event.key) - 1; if (pad >= 0 && pad < 4) choosePad(pad) }; window.addEventListener('keydown', onKeyDown); return () => window.removeEventListener('keydown', onKeyDown) }, [choosePad, phase])
-  const performanceScore = earnedSteps / totalSteps
-  const reward = state.workSettlement?.id === 'memoryCircuit' ? state.workSettlement.paid : getWorkBaseReward('memoryCircuit', performanceScore) * getWorkPayMultiplier(state.career) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
-  return <JobFrame description="Memory sequence · 15 minute cooldown" gameId="memoryCircuit" icon={<BrainCircuit size={20} />} instructions="Watch the lights, remember the order and repeat the sequence." onReset={reset} title="Memory Circuit">{() => phase === 'idle' ? <StartPanel action="Start Memory Circuit" icon={<Sparkles size={16} />} onStart={() => { completedRef.current = false; setEarnedSteps(0); fullSequenceRef.current = createMemorySequence(); if (state.settings.soundEnabled && typeof AudioContext !== 'undefined') { try { audioRef.current ??= new AudioContext(); if (audioRef.current.state === 'suspended') void audioRef.current.resume() } catch { /* Browser audio permission is optional. */ } } beginRound(0) }} text="Watch the lights, remember the order and repeat the sequence." /> : (
-    <div className="relative mt-3 flex min-h-[18rem] flex-col border border-cs-border bg-cs-bg p-3 sm:p-4">
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 font-mono text-xs uppercase text-cs-muted"><span>Round {round + 1} of {memoryRoundLengths.length} · Signal {phase === 'showing' ? Math.min(displayIndex + 1, sequence.length) : Math.min(inputIndex + 1, sequence.length)} / {sequence.length}</span><span aria-live="assertive" className={`font-semibold ${phase === 'input' ? 'text-cs-green' : phase === 'showing' || phase === 'countdown' ? 'text-rarity-special' : 'text-cs-muted'}`} role="status">{phase === 'countdown' ? `Starting in ${countdown}` : feedback}</span></div>
-      {phase === 'countdown' ? <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-cs-bg/75"><span className="grid h-24 w-24 place-items-center border-2 border-rarity-special bg-cs-surface font-mono text-5xl font-bold text-rarity-special shadow-glow">{countdown}</span></div> : null}
-      <div aria-label="Memory Circuit controls" className="mt-3 grid flex-1 grid-cols-2 gap-2 sm:gap-3">
-        {memoryPadLabels.map((label, index) => <button aria-label={`Memory pad ${index + 1}: ${label}`} aria-pressed={litPad === index} data-active={litPad === index ? 'true' : 'false'} className={`relative min-h-20 overflow-hidden border-2 font-mono text-xs font-bold uppercase transition-[background-color,box-shadow,transform,border-color] ${memoryPadStyles[index]} ${litPad === index ? 'z-10 scale-[1.035] border-white bg-white/70 text-slate-950 shadow-[0_0_38px_rgb(255_255_255_/_0.85)] ring-4 ring-white/90' : 'opacity-80'} ${phase !== 'input' ? 'cursor-default' : 'hover:opacity-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white'}`} disabled={phase !== 'input'} key={label} onClick={() => choosePad(index)} type="button">
-          <img alt="" className={`absolute inset-0 h-full w-full object-fill transition ${litPad === index ? 'brightness-150 saturate-150' : 'opacity-55'}`} src={memoryPadImages[index]} />
-          <span className="relative z-[1] block text-lg">{index + 1}</span><span className="relative z-[1]">{label}</span>
-        </button>)}
-      </div>
-      <div className="mt-3 flex min-h-8 flex-wrap items-center justify-between gap-3"><span className="font-mono text-xs uppercase text-cs-muted">Recall {earnedSteps}/{totalSteps}</span>{phase === 'finished' ? <span className="font-mono text-sm font-semibold text-cs-green">Score {Math.round(performanceScore * 100)}% · +{formatWorkReward(reward)}</span> : <span className="text-xs text-cs-muted">Keyboard 1–4 / tap · input locked while watching</span>}</div>
-    </div>
-  )}</JobFrame>
 }
 
 function StartPanel({ action, icon, onStart, text }: { action: string; icon: ReactNode; onStart: () => void; text: string }) {

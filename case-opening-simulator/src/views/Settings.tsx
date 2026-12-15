@@ -486,7 +486,7 @@ export function Settings() {
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <a className="inline-flex min-h-10 items-center gap-2 border border-cs-border px-3 text-sm text-cs-muted hover:text-cs-text" href="/help"><BookOpen size={16} /> Open Help Center</a>
-              <button className="min-h-10 border border-cs-border px-3 text-sm text-cs-muted hover:text-cs-text" onClick={() => dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { introducedIds: [] } })} type="button">Replay all feature guides</button>
+              <button className="min-h-10 border border-cs-border px-3 text-sm text-cs-muted hover:text-cs-text" onClick={() => dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { introducedIds: [], presentedIds: [], acknowledgedIds: [] } })} type="button">Replay all feature guides</button>
             </div>
           </div>
           <div className="mt-4 border border-cs-border bg-cs-surface p-4">

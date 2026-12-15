@@ -2,7 +2,7 @@ export type WorkMiniGameId =
   | 'poopCleaning'
   | 'sortBoxes'
   | 'precisionStrike'
-  | 'memoryCircuit'
+  | 'priceQuiz'
   | 'diamondMiner'
   | 'packageDelivery'
   | 'warehouseRush'
@@ -54,8 +54,8 @@ export const WORK_MINIGAMES: WorkMiniGameDefinition[] = [
   },
   {
     cooldownMs: 15 * 60 * 1_000,
-    id: 'memoryCircuit',
-    name: 'Memory Circuit',
+    id: 'priceQuiz',
+    name: 'Which Skin Costs More?',
     performanceMaxMultiplier: 1.3,
     performanceMinMultiplier: 0.7,
     reward: 18,

@@ -169,7 +169,8 @@ export function InventoryView() {
     try {
       const key = 'inventory:shown-acquisitions'
       const seen = new Set<string>(JSON.parse(sessionStorage.getItem(key) ?? '[]') as string[])
-      const recent = state.lastOpenedItems.filter((item) => state.inventory.some((owned) => owned.instanceId === item.instanceId) && Date.now() - item.discoveredAt < 30_000 && !seen.has(item.instanceId)).map((item) => item.instanceId)
+      const owned = new Set(state.inventory.map(item => item.instanceId))
+      const recent = state.lastOpenedItems.filter((item) => owned.has(item.instanceId) && Date.now() - item.discoveredAt < 30_000 && !seen.has(item.instanceId)).map((item) => item.instanceId)
       sessionStorage.setItem(key, JSON.stringify([...seen, ...recent].slice(-100)))
       return new Set(recent)
     } catch { return new Set<string>() }
@@ -179,6 +180,7 @@ export function InventoryView() {
     const timer = window.setTimeout(() => setRecentItemIds(new Set()), 2_000)
     return () => window.clearTimeout(timer)
   }, [recentItemIds])
+  const [moreActions,setMoreActions] = useState(false)
   const [bulkSelectMode, setBulkSelectMode] = useState(false)
   useEffect(() => {
     if (location.hash === '#auto-sell') navigate('/auto-sell', { replace: true })
@@ -205,9 +207,15 @@ export function InventoryView() {
   const inventoryCapacity = getInventoryCapacity(state)
   const freeSlots = getInventoryFreeSlots(state)
   const skinCounts = useMemo(() => getSkinCounts(state.inventory), [state.inventory])
+  const protectedIds = useMemo(()=>{
+    const pins = new Set(state.stickerBook.page)
+    const ids = new Set(Object.values(state.trophyAssignments).map(slot=>slot?.itemId))
+    for (const i of state.inventory) if(pins.has(i.id)) ids.add(i.instanceId)
+    return ids
+  },[state.stickerBook.page,state.trophyAssignments,state.inventory])
   const duplicateQuickSelectIds = useMemo(
-    () => selectDuplicates(state.inventory, state.marketValues, state.autoSellRules),
-    [state.autoSellRules, state.inventory, state.marketValues],
+    () => selectDuplicates(state.inventory, state.marketValues, state.autoSellRules).filter(id=>!protectedIds.has(id)),
+    [state.autoSellRules, state.inventory, state.marketValues, protectedIds],
   )
   const selectedIdList = useMemo(() => Array.from(selectedIds), [selectedIds])
   const selectedItems = useMemo(() => {
@@ -311,10 +319,11 @@ export function InventoryView() {
 
   function selectAllVisible() {
     setBulkSelectMode(true)
-    setSelectedIds(new Set(filteredItems.filter((item) => !item.isLocked && !item.isFavorited && (item.instantSaleAvailableAt ?? 0) <= Date.now() && getInstantSaleQuote(item, state.marketValues).value > 0).map((item) => item.instanceId)))
+    setSelectedIds(new Set(filteredItems.filter((item) => !protectedIds.has(item.instanceId) && !item.isLocked && !item.isFavorited && (item.instantSaleAvailableAt ?? 0) <= Date.now() && getInstantSaleQuote(item, state.marketValues).value > 0).map((item) => item.instanceId)))
   }
 
   function sellSelectedItems() {
+    if (selectedItems.some(item=>protectedIds.has(item.instanceId))) return
     sellItems(selectedIdList, selectedSaleValue)
     clearSelection()
     setBulkSelectMode(false)
@@ -357,7 +366,7 @@ export function InventoryView() {
             <p className="mt-1 text-2xl font-semibold text-cs-green">
               {formatCurrency(state.inventoryValue)}
             </p>
-            <div className="stock-actions mt-3 grid gap-2 sm:flex sm:flex-wrap">
+            <div data-more={moreActions} className="stock-actions mt-3 grid gap-2 sm:flex sm:flex-wrap">
           <button
             aria-pressed={selectionModeActive}
             className={[
@@ -377,9 +386,10 @@ export function InventoryView() {
             type="button"
           >
             <CheckSquare size={16} />
-            Select Skins
+            {selectionModeActive ? 'Cancel' : 'Select items'}
           </button>
-          <button className="min-h-11 border border-cs-border px-3 text-sm text-cs-text" onClick={selectAllVisible} type="button">Select All Visible</button>
+          <button className="min-h-11 border border-cs-border px-3 text-sm text-cs-text" disabled={!filteredItems.length} onClick={selectAllVisible} type="button">Select All Visible</button>
+          <button className="stock-more border border-cs-border" aria-expanded={moreActions} onClick={()=>setMoreActions(!moreActions)}>{moreActions?"Less":"More"}</button>
           <button
             className="inline-flex min-h-11 items-center justify-center gap-2 border border-cs-border px-3 py-2 text-sm font-medium text-cs-muted transition-colors hover:text-cs-text disabled:cursor-not-allowed disabled:opacity-50"
             disabled={duplicateQuickSelectIds.length === 0}
@@ -388,7 +398,7 @@ export function InventoryView() {
             type="button"
           >
             <Copy size={16} />
-            Sell Duplicates
+            Select duplicates
           </button>
           <button className="inline-flex min-h-10 items-center justify-center gap-2 border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-restricted hover:text-rarity-restricted" onClick={() => navigate('/trade-ups')} type="button"><Repeat2 size={15} /> Trade-Ups</button>
           <button className="inline-flex min-h-10 items-center justify-center gap-2 border border-cs-border px-3 text-xs font-semibold text-cs-muted hover:border-rarity-special hover:text-rarity-special" onClick={() => navigate('/cswear?tab=sell')} type="button"><Tags size={15} /> List on CSWEAR</button>
@@ -419,6 +429,7 @@ export function InventoryView() {
       {selectedCount > 0 ? (
         <div className="sticky top-2 z-20 mt-3 shadow-2xl">
           <BulkActionsToolbar
+            protectedCount={selectedItems.filter(i=>protectedIds.has(i.instanceId)).length}
             canListOnMarket={isFeatureUnlocked(state, 'cswear')}
             lockedSelectedCount={lockedSelectedCount}
             heldSelectedCount={heldSelectedCount}

@@ -1,5 +1,6 @@
 import { getCurrentItemMarketValue } from '../utils/inventory'
-import { Repeat2, Star, X } from 'lucide-react'
+import { message } from '../i18n/language'
+import { BookOpen, Repeat2, Star, X } from 'lucide-react'
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import type { GameState } from '../data/gameState'
 import { Rarity, type SkinInstance } from '../data/models'
@@ -25,6 +26,7 @@ export interface BatchOpenSummaryModalProps {
   onToggleFavorite: (itemId: string) => void
   onToggleLock: (itemId: string) => void
   lastError?: string
+  onDiscover?: () => void
   newDiscoveryItemIds?: string[]
   onClose: () => void
   onOpenAgain?: () => void
@@ -82,6 +84,7 @@ export function BatchOpenSummaryModal({
   onToggleFavorite,
   onToggleLock,
   lastError,
+  onDiscover,
   newDiscoveryItemIds = [],
   onClose,
   onOpenAgain,
@@ -97,16 +100,19 @@ export function BatchOpenSummaryModal({
   const navigate = (path: string) => { window.history.pushState(null, '', path); window.dispatchEvent(new PopStateEvent('popstate')) }
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [inspectId, setInspectId] = useState<string>()
+  const [more,setMore] = useState(false)
   const [confirmSell, setConfirmSell] = useState(false)
   const [pendingSale, setPendingSale] = useState<{ ids: string[]; transactionIds: Set<string>; initialError?: string }>()
   const [now] = useState(() => Date.now())
   const modalRef = useRef<HTMLElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
-  useDialogFocus({ containerRef: modalRef, initialFocusRef: closeButtonRef, isActive: items.length > 0, onEscape: onClose })
+  const confirmRef = useRef<HTMLElement>(null)
+  useDialogFocus({ containerRef: modalRef, initialFocusRef: closeButtonRef, isActive: items.length > 0 && !inspectId && !confirmSell, onEscape: onClose })
+  useDialogFocus({ containerRef: confirmRef, isActive: confirmSell, onEscape: ()=>setConfirmSell(false) })
 
-  const sortedItems = groupItemsByRarity(items).flatMap((group) => group.items)
+  const discoveries = useMemo(()=>new Set(newDiscoveryItemIds),[newDiscoveryItemIds])
+  const sortedItems = useMemo(()=>groupItemsByRarity(items).flatMap(group => group.items),[items])
   const totalValue = items.reduce((total, item) => total + item.marketValue, 0)
-  void skipAnimations
   const capsules = !!items[0]?.stickerGrade
   const repeats = items.length - new Set(items.map(item=>item.id)).size
   const openingNumbers = new Map(items.map((item, index) => [item.instanceId, index + 1]))
@@ -116,15 +122,19 @@ export function BatchOpenSummaryModal({
   }, [inventory, items])
   const ownedIds = useMemo(() => new Set(ownedItems.map((item) => item.instanceId)), [ownedItems])
   const unavailable = new Set(protectedIds)
-  const best = new Map<string,SkinInstance>()
-  const value = (item: SkinInstance) => marketValues ? getCurrentItemMarketValue(item,marketValues) : item.marketValue
-  for (const item of inventory) {
-    const current = best.get(item.id)
-    if (!current || value(item)>value(current)) best.set(item.id,item)
-  }
+  const best = useMemo(()=>{
+    const result = new Map<string,{id:string;price:number}>()
+    const opened = new Set(items.map(i=>i.id))
+    for (const item of inventory) {
+      if(!opened.has(item.id)) continue
+      const price = marketValues ? getCurrentItemMarketValue(item,marketValues) : item.marketValue
+      if(price>(result.get(item.id)?.price ?? -1)) result.set(item.id,{id:item.instanceId,price})
+    }
+    return result
+  },[inventory,items,marketValues])
   const eligible = ownedItems.filter(item=>!unavailable.has(item.instanceId) && !item.isLocked && !item.isFavorited &&
     (item.instantSaleAvailableAt ?? 0)<=now && getSelectedItemsValue([item.instanceId])>0)
-  const spares = eligible.filter(item=>best.get(item.id)?.instanceId!==item.instanceId && !item.appliedStickers?.length)
+  const spares = eligible.filter(item=>best.get(item.id)?.id!==item.instanceId && !item.appliedStickers?.length)
   const selectedItems = ownedItems.filter((item) => selectedIds.has(item.instanceId))
   const selectedItemIds = selectedItems.map((item) => item.instanceId)
   const estimatedValue = selectedItems.reduce((sum, item) => sum + (marketValues ? getCurrentItemMarketValue(item, marketValues) : item.marketValue), 0)
@@ -138,8 +148,9 @@ export function BatchOpenSummaryModal({
   const saleSettled = Boolean(pendingSale && (soldCount > 0 || stillOwnedCount < pendingSale.ids.length || (lastError && lastError !== pendingSale.initialError)))
   const actualAmount = newSales.reduce((sum, sale) => sum + sale.price, 0)
   const saleReport = !pendingSale || !saleSettled ? undefined : soldCount === pendingSale.ids.length
-    ? `Sold ${soldCount} skins for ${formatCurrency(actualAmount)}.`
-    : soldCount > 0 ? `Sold ${soldCount} of ${pendingSale.ids.length} skins for ${formatCurrency(actualAmount)}. ${pendingSale.ids.length - soldCount} could not be sold.` : lastError ?? 'No skins were sold.'
+    ? soldCount === 1 ? message('Sold one item for {0}.', formatCurrency(actualAmount))
+      : message('Sold {0} items for {1}.', soldCount, formatCurrency(actualAmount))
+    : soldCount > 0 ? message('Sold {0} of {1} items for {2}.', soldCount, pendingSale.ids.length, formatCurrency(actualAmount)) : lastError ?? 'No items were sold.'
 
   function sellSelected() {
     setPendingSale({ ids: selectedItemIds, transactionIds: new Set(transactions.map((transaction) => transaction.id)), initialError: lastError })
@@ -160,11 +171,11 @@ export function BatchOpenSummaryModal({
         tabIndex={-1}
       >
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="font-mono text-xs uppercase text-rarity-special">{caseName}</p>
             <h2 className="text-xl font-semibold text-cs-text">{capsules?'Your Capsule Results':'Your Case Results'}</h2>
-            <p className="mt-1 text-sm text-cs-muted">{!capsules && <>New discoveries · {newDiscoveryItemIds.length} · </>}Repeats in this batch · {repeats}</p>
+            <p className="mt-1 text-sm text-cs-muted">{repeats>0 && <>Repeats in this batch · {repeats}</>}</p>
             <div className="mt-2 flex flex-wrap gap-1">
               <SummaryPill label={capsules?'Capsules Opened':'Cases Opened'} value={openedCount.toLocaleString()} />
               <SummaryPill label="Estimated Drop Value" value={formatCurrency(totalValue)} tone="green" />
@@ -175,7 +186,7 @@ export function BatchOpenSummaryModal({
               {careerXpEarned > 0 ? <SummaryPill label="Career XP" value={`+${careerXpEarned}`} /> : null}
             </div>
           </div>
-          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               aria-label="Close opening summary"
               className="grid h-11 w-11 shrink-0 place-items-center border border-cs-border text-cs-muted transition-colors hover:text-cs-text"
@@ -190,14 +201,16 @@ export function BatchOpenSummaryModal({
         </div>
 
         <div className="mt-2 text-sm">
-          {protectedItems.length > 0 ? <p className="mt-1 text-xs text-cs-amber">{protectedItems.length} selected skin{protectedItems.length === 1 ? '' : 's'} cannot be sold while protected or resale-held.</p> : null}
-          {invalidQuoteItems.length > 0 ? <p className="mt-1 text-xs text-cs-amber">{invalidQuoteItems.length} skins can't be sold right now. No valid Instant Sale quote.</p> : null}
+          {protectedItems.length > 0 ? <p className="mt-1 text-xs text-cs-amber">{message('Protected or on resale hold · {0}', protectedItems.length)}</p> : null}
+          {invalidQuoteItems.length > 0 ? <p className="mt-1 text-xs text-cs-amber">{message('No instant sale offer · {0}', invalidQuoteItems.length)}</p> : null}
         </div>
         {saleReport ? <p className="mt-3 border border-cs-green p-3 text-sm" role="status">{saleReport}</p> : null}
 
         <div className="mt-2 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
                   {sortedItems.map((item) => (
                     <DropSummaryCard
+                      onDiscovery={discoveries.has(item.instanceId) ? ()=>{onDiscover?.();onClose();navigate('/album?card='+encodeURIComponent(item.id))} : undefined}
+                      skipAnimations={skipAnimations}
                       isHighlighted={isExcitingDrop(item)}
                       item={item}
                       openingNumber={openingNumbers.get(item.instanceId)}
@@ -210,18 +223,19 @@ export function BatchOpenSummaryModal({
                   ))}
         </div>
         </div>
-        <div className="z-10 flex shrink-0 flex-wrap gap-2 border-t border-cs-border bg-cs-surface p-3 text-sm">
-          <p className="w-full text-xs text-cs-muted"><span>{selectedItems.length} of {ownedItems.length} Selected</span> · <span>Instant Sale Total: {formatCurrency(netTotal)}</span></p>
-          <button className="min-h-9 border border-cs-border px-2" onClick={() => setSelectedIds(new Set(eligible.map(item=>item.instanceId)))} type="button">Select All</button>
-          <button className="min-h-9 border border-cs-border px-2" onClick={() => setSelectedIds(new Set())} type="button">Clear Selection</button>
+        <div data-expanded={more} className="result-tools z-10 flex shrink-0 flex-wrap gap-2 border-t border-cs-border bg-cs-surface p-3 text-sm">
+          <p className="w-full text-xs text-cs-muted"><span>{message('{0} of {1} Selected',selectedItems.length,ownedItems.length)}</span> · <span>Instant Sale Total: {formatCurrency(netTotal)}</span></p>
+          <button className="result-more min-h-11 border border-cs-border px-3" aria-expanded={more} onClick={()=>setMore(!more)}>{more?"Less":"More"}</button>
+          <button className="result-extra min-h-9 border border-cs-border px-2" onClick={() => setSelectedIds(new Set(eligible.map(item=>item.instanceId)))} type="button">Select All</button>
+          <button className="result-extra min-h-9 border border-cs-border px-2" onClick={() => setSelectedIds(new Set())} type="button">Clear Selection</button>
           <button className="min-h-11 border border-cs-green px-3 font-semibold text-cs-green disabled:opacity-40" disabled={selectedItems.length === 0 || netTotal <= 0 || protectedItems.length > 0 || invalidQuoteItems.length > 0 || Boolean(pendingSale && !saleSettled)} onClick={() => setConfirmSell(true)} type="button">Sell Selected</button>
-          <button className="min-h-11 border border-cs-border px-3 disabled:opacity-40" disabled={selectedItems.length === 0 || !canListOnMarket} onClick={() => { onClose(); navigate(`/cswear?tab=sell&items=${encodeURIComponent(selectedItemIds.join(','))}`) }} title={canListOnMarket ? undefined : 'Reach Career level 3 to unlock CSWEAR'} type="button">List on CSWEAR</button>
-          {spares.length>0 && <button className="min-h-11 border border-cs-border px-3" onClick={()=>setSelectedIds(new Set(spares.map(i=>i.instanceId)))} type="button">Select spares · {spares.length}</button>}
+          <button className="result-extra min-h-11 border border-cs-border px-3 disabled:opacity-40" disabled={selectedItems.length === 0 || !canListOnMarket} onClick={() => { onClose(); navigate(`/cswear?tab=sell&items=${encodeURIComponent(selectedItemIds.join(','))}`) }} title={canListOnMarket ? undefined : 'Reach Career level 3 to unlock CSWEAR'} type="button">List on CSWEAR</button>
+          {spares.length>0 && <button className="result-extra min-h-11 border border-cs-border px-3" onClick={()=>setSelectedIds(new Set(spares.map(i=>i.instanceId)))} type="button">Select spares · {spares.length}</button>}
           <button className="min-h-11 border border-cs-border px-3" onClick={onClose} type="button">Close</button>
-          <button className="min-h-11 border border-cs-border px-3" onClick={() => { onClose(); navigate('/auto-sell') }} type="button">Auto-Sell</button>
+          <button className="result-extra min-h-11 border border-cs-border px-3" onClick={() => { onClose(); navigate('/auto-sell') }} type="button">Auto-Sell</button>
           {onOpenAgain ? <button className="min-h-11 border border-rarity-special px-3 text-rarity-special" onClick={onOpenAgain} type="button"><Repeat2 className="mr-1 inline" size={16} />Open Another {openedCount}</button> : null}
         </div>
-        {confirmSell ? <div className="fixed inset-0 z-20 grid place-items-center bg-black/80 p-3"><section aria-label="Confirm instant sale" className="w-full max-w-md border border-cs-border bg-cs-panel p-5" role="alertdialog"><h3 className="text-xl font-semibold">Sell {selectedItems.length} Skins?</h3><p className="mt-2 text-sm">You'll receive {formatCurrency(netTotal)} immediately. These skins will be removed from your inventory.</p><div className="mt-4 space-y-1 text-sm"><p>Skins Selected: {selectedItems.length}</p><p>Estimated Value: {formatCurrency(estimatedValue)}</p><p>Instant Sell deduction (15%): {formatCurrency(estimatedValue - netTotal)}</p><p>Cash You'll Receive: {formatCurrency(netTotal)}</p></div><div className="mt-5 flex gap-2"><button className="min-h-11 border border-cs-border px-3" onClick={() => setConfirmSell(false)} type="button">Cancel</button><button className="min-h-11 border border-cs-green px-3 text-cs-green" onClick={sellSelected} type="button">Sell {selectedItems.length} Skins</button></div></section></div> : null}
+        {confirmSell ? <div className="fixed inset-0 z-20 grid place-items-center bg-black/80 p-3"><section ref={confirmRef} aria-modal="true" aria-label="Confirm instant sale" className="max-h-[94dvh] w-full overflow-y-auto max-w-md border border-cs-border bg-cs-panel p-5" role="alertdialog"><h3 className="text-xl font-semibold">Confirm instant sale</h3><p className="mt-2 text-sm">Sold items leave your inventory immediately.</p><div className="mt-4 space-y-1 text-sm"><p>Items selected · {selectedItems.length}</p><p>Estimated Value: {formatCurrency(estimatedValue)}</p><p>Instant Sell deduction (15%): {formatCurrency(estimatedValue - netTotal)}</p><p>Cash You'll Receive: {formatCurrency(netTotal)}</p></div><div className="mt-5 flex gap-2"><button className="min-h-11 border border-cs-border px-3" onClick={() => setConfirmSell(false)} type="button">Cancel</button><button className="min-h-11 border border-cs-green px-3 text-cs-green" onClick={sellSelected} type="button">{message('Sell items ({0})',selectedItems.length)}</button></div></section></div> : null}
         {inspectItem ? <Suspense fallback={null}><ItemDetailModal item={inspectItem} isOwned={ownedIds.has(inspectItem.instanceId)} onClose={() => setInspectId(undefined)} onSell={(id) => { setSelectedIds(new Set([id])); setInspectId(undefined); setConfirmSell(true) }} onToggleFavorite={onToggleFavorite} onToggleLock={onToggleLock} onListOnCSWear={(id) => { onClose(); navigate(`/cswear?tab=sell&item=${encodeURIComponent(id)}`) }} marketValues={marketValues} /></Suspense> : null}
       </section>
     </div>
@@ -249,6 +263,8 @@ function SummaryPill({
 }
 
 function DropSummaryCard({
+  onDiscovery,
+  skipAnimations,
   isCompact = false,
   isHighlighted = false,
   item,
@@ -258,6 +274,8 @@ function DropSummaryCard({
   onSelect,
   onInspect,
 }: {
+  onDiscovery?: () => void
+  skipAnimations?: boolean
   isCompact?: boolean
   isHighlighted?: boolean
   item: SkinInstance
@@ -277,7 +295,7 @@ function DropSummaryCard({
       ].join(' ')}
       style={{ borderColor: rarityColor }}
     >
-      <div className="mb-1 flex items-center justify-between gap-1 text-[10px]"><span className="font-mono text-rarity-special">{item.stickerGrade?'Capsule':'Case'} {String(openingNumber ?? 1).padStart(2, '0')}</span>{onSelect && owned ? <label className="flex items-center gap-1"><input aria-label={`Select ${item.weapon} | ${item.finish}, ${item.stickerGrade?'capsule':'case'} ${openingNumber}`} checked={selected} onChange={onSelect} type="checkbox" />{selected ? 'Selected' : 'Select'}</label> : <span className="text-cs-muted">Auto-sold</span>}</div>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs"><span className="font-mono text-rarity-special">{item.stickerGrade?'Capsule':'Case'} {String(openingNumber ?? 1).padStart(2, '0')}</span>{onSelect && owned ? <label className="flex min-h-10 items-center gap-2"><input className="h-5 w-5" aria-label={message(item.stickerGrade ? 'Select {0}, capsule {1}' : 'Select {0}, case {1}', item.weapon+' | '+item.finish, openingNumber ?? 1)} checked={selected} onChange={onSelect} type="checkbox" />{selected ? 'Selected' : 'Select'}</label> : <span className="text-cs-muted">No longer held</span>}</div>
       <div className="flex items-center gap-2">
         {onInspect ? <button aria-label={`Inspect ${item.weapon} | ${item.finish}`} onClick={onInspect} type="button"><AssetImage alt="" className={isCompact ? 'h-10 w-10 object-contain' : 'h-12 w-12 object-contain'} draggable={false} src={item.image} /></button> : <AssetImage alt="" className={isCompact ? 'h-10 w-10 object-contain' : 'h-12 w-12 object-contain'} draggable={false} src={item.image} />}
         <div className="min-w-0">
@@ -298,6 +316,7 @@ function DropSummaryCard({
           {formatCurrency(item.marketValue)}
         </span>
       </div>
+      {onDiscovery && <button className="discovery-stamp" data-skip={skipAnimations} onClick={onDiscovery}><BookOpen size={16}/>New in your book</button>}
       {onInspect ? <button className="mt-1 min-h-8 border border-cs-border px-2 text-xs" onClick={onInspect} type="button">Inspect</button> : null}
     </article>
   )

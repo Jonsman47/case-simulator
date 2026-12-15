@@ -66,6 +66,21 @@ describe('OnboardingTutorial', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { acknowledgedIds: ['quests'] } })
   })
 
+  it('records a route hint just once while keeping the guide replayable', () => {
+    const ui = { ...defaultGameState.ui, onboarding: { ...defaultGameState.ui.onboarding, isDismissed: true },
+      featureUnlocks: { unlockedIds: ['market' as const], acknowledgedIds: [], introducedIds: [] } }
+    const { dispatch } = renderTutorial({ui}, '/market')
+    expect(screen.getByText('Show me around')).toBeInTheDocument()
+    expect(dispatch).toHaveBeenCalledWith({type:'UPDATE_FEATURE_UNLOCK_STATE',featureUnlocks:{presentedIds:['market']}})
+    cleanup()
+    const seen = { ...ui, featureUnlocks: {...ui.featureUnlocks, presentedIds:['market' as const]} }
+    renderTutorial({ui:seen}, '/market')
+    expect(screen.queryByText('Show me around')).toBeNull()
+    cleanup()
+    renderTutorial({ui:seen}, '/market?guide=1')
+    expect(screen.getByTestId('feature-walkthrough')).toBeInTheDocument()
+  })
+
   it('resumes an optional page walkthrough at the URL step and allows back or skip without gameplay', () => {
     const dismissed = { ...defaultGameState.ui, onboarding: { ...defaultGameState.ui.onboarding, isDismissed: true } }
     const { dispatch } = renderTutorial({ ui: dismissed }, '/work?guide=1&step=1')
@@ -83,7 +98,8 @@ it('moves from a real price search to reading a result without buying anything',
     featureUnlocks: { unlockedIds: ['market' as const], acknowledgedIds: [], introducedIds: [] } }
   const { dispatch } = renderTutorial({ ui }, '/market?guide=1')
   const search = document.createElement('input')
-  search.placeholder = 'Search skins, stickers or rarity'
+  search.placeholder = 'Rechercher'
+  search.dataset.uiPlaceholder = 'Search skins, stickers or rarity'
   document.body.append(search)
   try {
     fireEvent.input(search, { target: { value: 'Sticker' } })

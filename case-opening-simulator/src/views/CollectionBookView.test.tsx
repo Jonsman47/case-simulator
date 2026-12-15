@@ -58,7 +58,7 @@ describe('CollectionBookView', () => {
   it('renders eight collection cards per page and supports next page navigation', () => {
     renderCollectionBook()
 
-    expect(screen.getByLabelText('Hide Undiscovered')).toBeChecked()
+    expect(screen.getByRole('progressbar',{name:'Overall Completion'})).toHaveValue(16)
     expect(screen.getAllByTestId('collection-card')).toHaveLength(8)
 
     fireEvent.click(screen.getByRole('button', { name: /next collection page/i }))
@@ -77,12 +77,20 @@ describe('CollectionBookView', () => {
     const expectedSkin = SKIN_DEFINITIONS[3]
     const firstCard = screen.getAllByTestId('collection-card')[0]
 
-    expect(within(firstCard).getByText(`${expectedSkin.weapon} | ${expectedSkin.finish}`)).toBeInTheDocument()
+    expect(within(firstCard).getByText(expectedSkin.finish)).toBeInTheDocument()
+    fireEvent.click(firstCard)
+    expect(screen.getByRole('dialog')).toHaveTextContent(expectedSkin.finish)
+    expect(screen.getByRole('dialog')).toHaveTextContent('999,999.00')
+    fireEvent.keyDown(document,{key:'Escape'})
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('shows an empty-state message when filters hide every entry', () => {
     renderCollectionBook(makeState({ collectionBook: [] }))
 
+    expect(screen.getAllByText('Undiscovered')).toHaveLength(8)
+    fireEvent.click(screen.getByRole('button',{name:'Filters'}))
+    fireEvent.change(screen.getByLabelText('Album progress'),{target:{value:'seen'}})
     expect(screen.queryAllByTestId('collection-card')).toHaveLength(0)
     expect(screen.getByText('No collection entries match')).toBeInTheDocument()
   })

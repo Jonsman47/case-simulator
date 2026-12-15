@@ -433,6 +433,9 @@ function normalizeStatistics(value: unknown): GameStatistics | null {
     workJobsCompleted: Math.max(0, Math.floor(normalizeNumber(value.workJobsCompleted, 0))),
     bestPrecisionScore: Math.min(1, Math.max(0, normalizeNumber(value.bestPrecisionScore, 0))),
     bestMemoryScore: Math.min(1, Math.max(0, normalizeNumber(value.bestMemoryScore, 0))),
+    priceQuizBest: Math.min(5, Math.max(0, Math.floor(normalizeNumber(value.priceQuizBest, 0)))),
+    priceQuizGames: Math.max(0, Math.floor(normalizeNumber(value.priceQuizGames, 0))),
+    priceQuizCorrect: Math.max(0, Math.floor(normalizeNumber(value.priceQuizCorrect, 0))),
     dropsByRarity: normalizeDropsByRarity(value.dropsByRarity),
   }
 }
@@ -519,7 +522,8 @@ function normalizeWorkMiniGameCooldowns(value: unknown, lastPoopCleaningAt = 0):
   const source = isRecord(value) ? value : {}
 
   return WORK_MINIGAMES.reduce<WorkMiniGameCooldowns>((cooldowns, game) => {
-    const fallback = game.id === 'poopCleaning' ? lastPoopCleaningAt : 0
+    const fallback = game.id === 'poopCleaning' ? lastPoopCleaningAt
+      : game.id === 'priceQuiz' ? normalizeNumber(source.memoryCircuit, 0) : 0
     const timestamp = normalizeNumber(source[game.id], fallback)
 
     if (timestamp > 0) {
@@ -1691,6 +1695,9 @@ function migrateV29ToV30(value: unknown): unknown {
       workJobsCompleted: normalizeNumber(statistics.workJobsCompleted, 0),
       bestPrecisionScore: normalizeNumber(statistics.bestPrecisionScore, 0),
       bestMemoryScore: normalizeNumber(statistics.bestMemoryScore, 0),
+      priceQuizBest: normalizeNumber(statistics.priceQuizBest, 0),
+      priceQuizGames: normalizeNumber(statistics.priceQuizGames, 0),
+      priceQuizCorrect: normalizeNumber(statistics.priceQuizCorrect, 0),
     },
   }
 }

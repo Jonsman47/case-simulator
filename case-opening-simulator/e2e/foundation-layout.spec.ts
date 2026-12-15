@@ -112,9 +112,8 @@ test('other Work boards expose their controls without scrolling', async ({ page 
   await expect(page.getByRole('button', { name: /Rotate circuit tile row 3, column 4/ })).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Hint' })).toBeInViewport()
   await page.getByRole('button', { name: 'Close Circuit Repair' }).click()
-  await page.getByRole('button', { name: 'Play Memory Circuit' }).click()
-  await page.getByRole('button', { name: 'Start Memory Circuit' }).click()
-  await expect(page.getByRole('button', { name: /Memory pad 4/ })).toBeInViewport()
+  await page.getByRole('button', { name: 'Play Which Skin Costs More?' }).click()
+  await expect(page.locator('[data-pick]').last()).toBeInViewport()
 })
 
 test('cancelling the tutorial sale keeps the exact skin', async ({ page }) => {

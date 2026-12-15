@@ -1,3 +1,4 @@
+import { message } from '../i18n/language'
 import { openingBenchmarks } from '../data/openingBenchmarks'
 import { Lock, PackageOpen, Ticket } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
@@ -80,28 +81,32 @@ export const CaseOpenControls = memo(function CaseOpenControls({
         {openQuantities.map((quantity) => {
           const quote = getOpeningCreditQuote(caseDef.cost, openingCredits, quantity)
           const canAffordQuantity = money >= quote.cashCost
-          const disabled = (!canOpen && !requiresLicense) || !canAffordQuantity || (cap!=='' && quote.fullCost>Number(cap))
+          const overLimit = cap !== '' && quote.fullCost > Number(cap)
+          const disabled = (!canOpen && !requiresLicense) || !canAffordQuantity || overLimit
+          const payment = quote.creditUsed > 0
+            ? message('{0} cash + {1} credit', formatCurrency(quote.cashCost), formatCurrency(quote.creditUsed))
+            : message('{0} cash', formatCurrency(quote.cashCost))
+          const reason = !canOpen && !requiresLicense ? 'Case unavailable'
+            : overLimit ? 'Over spending limit'
+            : !canAffordQuantity ? message('Short by {0}', formatCurrency(quote.cashCost - money))
+            : requiresLicense ? 'License required' : undefined
 
           return (
             <button
               aria-label={`Open ${quantity}`}
+              aria-description={payment}
               data-guide-target={quantity === 1 ? 'open-one-button' : undefined}
               aria-pressed={effectiveLastQuantity === quantity}
               className={`inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-2 whitespace-normal border px-3 py-2 text-sm font-semibold transition hover:-translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special active:translate-y-0 disabled:cursor-not-allowed disabled:border-cs-border disabled:bg-transparent disabled:text-cs-muted disabled:opacity-60 disabled:hover:translate-y-0 ${effectiveLastQuantity === quantity ? 'border-rarity-special bg-rarity-special/25 text-rarity-special shadow-glow' : 'border-rarity-special bg-rarity-special/10 text-rarity-special hover:bg-rarity-special/20'}`}
               disabled={disabled}
               key={quantity}
               onClick={() => { setLastQuantity(quantity); onOpen(quantity, { skipAnimations }) }}
-              title={
-                quote.creditUsed > 0
-                  ? `${formatCurrency(quote.cashCost)} cash + ${formatCurrency(quote.creditUsed)} Case Opening Funds`
-                  : disabled && (canOpen || requiresLicense)
-                    ? `Need ${formatCurrency(quote.cashCost)}`
-                    : undefined
-              }
+              title={reason ?? payment}
               type="button"
             >
               {disabled || requiresLicense ? <Lock className="shrink-0" size={16} /> : <PackageOpen className="shrink-0" size={16} />}
-              <span className="min-w-0">Open {quantity}<span className="block text-[10px] font-normal">{formatCurrency(quote.cashCost)} cash{quote.creditUsed>0 && <> + {formatCurrency(quote.creditUsed)} credit</>}</span></span>
+              <span className="min-w-0">{message('Open {0}',quantity)}<span className="block text-[10px] font-normal">{payment}</span>
+                {overLimit && <span className="block text-[10px] text-cs-amber">Over spending limit</span>}</span>
             </button>
           )
         })}
@@ -128,7 +133,7 @@ export const CaseOpenControls = memo(function CaseOpenControls({
           </p>
         ) : !canAffordAny ? (
           <p className="border border-cs-border bg-cs-surface px-3 py-2 text-sm text-cs-muted">
-            Need {formatCurrency(caseDef.cost)}
+            {message('Short by {0}', formatCurrency(getOpeningCreditQuote(caseDef.cost, openingCredits, 1).cashCost - money))}
           </p>
         ) : (
           <p className="font-mono text-xs uppercase text-cs-muted">

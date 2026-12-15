@@ -2,8 +2,10 @@ import { useEffect, useRef, type RefObject } from 'react'
 
 function getFocusableElements(container: HTMLElement) {
   return Array.from(container.querySelectorAll<HTMLElement>(
-    'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-  )).filter((element) => !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true')
+    'button:not([disabled]), a[href], summary, input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )).filter((element) => !element.closest('[hidden], [inert], [aria-hidden=true]') &&
+    (!element.closest('details:not([open])') || element.matches('details:not([open]) > summary')) &&
+    (element.checkVisibility?.() ?? true))
 }
 
 export function useDialogFocus({

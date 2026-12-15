@@ -50,6 +50,7 @@ test('fresh wallet opens skins, upgrades, decorates and trades through one inven
   await closeOpening(page)
   await expect.poll(async()=> (await read(page)).stickerBook.opened).toBe(25)
   await page.goto('/inventory')
+  await page.getByRole('button',{name:'Filters',exact:true}).click()
   await page.getByRole('button',{name:'Loose stickers',exact:true}).click()
   const card=page.getByTestId('inventory-item-card').first()
   await expect(card).toContainText('Unapplied')

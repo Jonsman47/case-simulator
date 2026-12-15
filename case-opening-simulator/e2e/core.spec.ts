@@ -189,7 +189,7 @@ test('work jobs are usable and skill jobs claim only once', async ({ page }) => 
   await dismissTutorial(page)
   await dismissEventPopup(page)
   await dismissPwaNotification(page)
-  await expect(page.getByText('Eight available jobs')).toBeVisible()
+  await expect(page.locator('[data-guide-target=work-job-card]')).toHaveCount(8)
 
   await page.getByRole('button', { name: 'Play Sort Boxes' }).click()
   await page.getByRole('button', { name: 'Start Sort Boxes' }).click()
@@ -211,8 +211,8 @@ test('work jobs are usable and skill jobs claim only once', async ({ page }) => 
   }, saveKey)
   const save = await readSave(page)
   expect(save.state.statistics.workJobsCompleted).toBe(2)
-  expect(save.state.money).toBeGreaterThanOrEqual(129.1)
-  expect(save.state.money).toBeLessThanOrEqual(138.9)
+  expect(save.state.money).toBeGreaterThanOrEqual(126.5)
+  expect(save.state.money).toBeLessThanOrEqual(133.5)
 })
 
 test('mining and repair settle once while a missed flight allows a retry', async ({ page }) => {
@@ -444,46 +444,47 @@ test('Business hires, funds, schedules, and persists a paid Case Operator', asyn
   await expect(page.getByRole('status', { name: /Hiring your first employee|Configure operations/ })).toHaveCount(0)
 })
 
-test('focused Memory Circuit stays visible, completes all rounds, and cannot claim twice', async ({ page }) => {
+test('focused Which Skin Costs More? stays visible, completes all rounds, and cannot claim twice', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0 })
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/work')
   await dismissTutorial(page)
   const before = await readSave(page)
-  await page.getByRole('button', { name: 'Play Memory Circuit' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Memory Circuit minigame' })
+  await page.getByRole('button', { name: 'Play Which Skin Costs More?' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Which Skin Costs More? minigame' })
   await expect(dialog).toBeVisible()
-  await page.getByRole('button', { name: 'Start Memory Circuit' }).click()
   const activeGameScroll = await page.evaluate(() => window.scrollY)
 
   const assertGameVisible = async () => {
-    const box = await page.getByTestId('memoryCircuit-game').boundingBox()
+    const box = await page.getByTestId('priceQuiz-game').boundingBox()
     expect(box).not.toBeNull()
     expect(box!.y).toBeGreaterThanOrEqual(0)
     expect(box!.y + box!.height).toBeLessThanOrEqual(720)
     expect(await page.evaluate(() => window.scrollY)).toBe(activeGameScroll)
   }
   await assertGameVisible()
-  await expect(page.getByRole('button', { name: /Memory pad 1/i })).toBeDisabled()
-
-  for (const length of [3, 4, 5]) {
-    await expect(page.getByText('Your turn! Repeat the same order.')).toBeVisible({ timeout: 8_000 })
+  for (let round = 1; round <= 5; round++) {
+    const cards = dialog.locator('[data-pick]')
+    await expect(cards).toHaveCount(2)
+    await expect(cards.locator('b')).toHaveCount(0)
+    await cards.first().click()
+    await expect(cards.locator('b')).toHaveCount(2)
+    await expect(cards.last()).toBeDisabled()
     await assertGameVisible()
-    for (let index = 0; index < length; index += 1) await page.getByRole('button', { name: /Memory pad 1/i }).click()
+    if (round < 5) await dialog.getByRole('button', {name:'Next round'}).click()
   }
-
-  await expect(page.getByText(/Score 100%/)).toBeVisible()
+  await expect(page.getByText(/Final score/)).toBeVisible()
   await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.statistics?.workJobsCompleted === 1, saveKey)
   const after = await readSave(page)
   expect(after.state.money).toBeGreaterThan(before.state.money)
   expect(after.state.statistics.workJobsCompleted).toBe(1)
 
-  await page.getByRole('button', { name: /Memory pad 1/i }).click({ force: true })
+  await page.locator('[data-pick]').last().click({ force: true })
   await page.waitForTimeout(100)
   const afterDuplicateAttempt = await readSave(page)
   expect(afterDuplicateAttempt.state.money).toBe(after.state.money)
   expect(afterDuplicateAttempt.state.statistics.workJobsCompleted).toBe(1)
-  await page.getByRole('button', { name: 'Close Memory Circuit' }).click()
+  await page.getByRole('button', { name: 'Close Which Skin Costs More?' }).click()
   await expect(page.getByRole('button', { name: 'On cooldown' }).last()).toBeDisabled()
 })
 
@@ -590,7 +591,7 @@ test('Case Opening Funds quote uses real payment and Work does not advance sale 
   await dismissTutorial(page)
   const save = await readSave(page)
   save.state.dailyRewards.openingCredits = 2
-  await page.addInitScript(({ key, envelope }) => localStorage.setItem(key, JSON.stringify(envelope)), { key: saveKey, envelope: save })
+  await page.addInitScript(({ key, envelope }) => { if (!sessionStorage.getItem('funds-seeded')) {localStorage.setItem(key, JSON.stringify(envelope)); sessionStorage.setItem('funds-seeded','1')} }, { key: saveKey, envelope: save })
   await page.goto('/cases')
   const breakdown = page.getByLabel('Opening payment breakdown')
   await expect(breakdown).toContainText('Case Opening Funds used')
@@ -603,7 +604,9 @@ test('Case Opening Funds quote uses real payment and Work does not advance sale 
   await openBatch(page, 1)
   await page.waitForFunction(({ key, count }) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.statistics?.casesOpened > count, { key: saveKey, count: before.state.statistics.casesOpened })
   const afterOpen = await readSave(page)
-  expect(before.state.money - afterOpen.state.money).toBeCloseTo(cashCost, 2)
+  const awards = afterOpen.state.achievements.slice(before.state.achievements.length).reduce((sum:number, a:{rewardCash?:number;isClaimed:boolean}) => sum + (a.isClaimed ? a.rewardCash ?? 0 : 0), 0)
+  expect(awards).toBeGreaterThan(0)
+  expect(before.state.money + awards - afterOpen.state.money).toBeCloseTo(cashCost, 2)
   expect(afterOpen.state.quests.processedRequestIds.some((id: string) => id.startsWith('auto-quest:story-first-crack:'))).toBe(true)
   expect(before.state.dailyRewards.openingCredits - afterOpen.state.dailyRewards.openingCredits).toBeCloseTo(fundsUsed - 1.5, 2)
   await page.goto('/work')

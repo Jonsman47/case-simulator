@@ -216,6 +216,13 @@ function getLegacyVaultRecord(state: PlayerState) {
 
 const BASE_ACHIEVEMENTS: Achievement[] = [
   {
+    id: 'price_quiz_perfect', name: 'Price expert', category: 'Progression',
+    description: 'Pick the more expensive skin in all five rounds of one game.',
+    target: 5, getProgress: state => state.statistics.priceQuizBest,
+    condition: state => state.statistics.priceQuizBest === 5,
+    reward: { badge: 'Price expert' },
+  },
+  {
     id: 'first_case_opened',
     name: 'First Crack',
     description: 'Open your first case.',

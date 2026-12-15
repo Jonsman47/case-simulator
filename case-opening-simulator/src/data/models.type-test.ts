@@ -222,6 +222,9 @@ export const examplePlayerState: PlayerState = {
     workJobsCompleted: 0,
     bestPrecisionScore: 0,
     bestMemoryScore: 0,
+    priceQuizBest: 0,
+    priceQuizGames: 0,
+    priceQuizCorrect: 0,
     marketPurchases: 0,
     marketSales: 0,
     dropsByRarity: {

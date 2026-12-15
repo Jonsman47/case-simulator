@@ -43,13 +43,13 @@ describe('case result selling', () => {
     expect(screen.getByText('1 of 2 Selected')).toBeInTheDocument()
     expect(screen.getByText('Instant Sale Total: $25.00')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sell Selected' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Sell 1 Skins' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sell items (1)' }))
     expect(onSellSelected).toHaveBeenCalledWith(['first-instance'], 25)
 
     view.rerender(<BatchOpenSummaryModal {...props} inventory={[second]} transactions={[{
       id: 'sale-1', type: 'instant-sale', item: first, price: 25, fairMarketValue: 30, createdAt: 2,
     }]} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Sold 1 skins for $25.00.')
+    expect(screen.getByRole('status')).toHaveTextContent('Sold one item for $25.00.')
     expect(screen.getAllByRole('checkbox')).toHaveLength(1)
   })
 

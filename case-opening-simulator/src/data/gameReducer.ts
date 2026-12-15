@@ -391,9 +391,11 @@ function completeWorkMiniGame(
       bestPrecisionScore: gameId === 'precisionStrike'
         ? Math.max(state.statistics.bestPrecisionScore, normalizedPerformance)
         : state.statistics.bestPrecisionScore,
-      bestMemoryScore: gameId === 'memoryCircuit'
-        ? Math.max(state.statistics.bestMemoryScore, normalizedPerformance)
-        : state.statistics.bestMemoryScore,
+      ...(gameId === 'priceQuiz' && {
+        priceQuizGames: state.statistics.priceQuizGames + 1,
+        priceQuizBest: Math.max(state.statistics.priceQuizBest, Math.round(normalizedPerformance * 5)),
+        priceQuizCorrect: state.statistics.priceQuizCorrect + Math.round(normalizedPerformance * 5),
+      }),
     },
     uiEvents: appendEvents(state, [event]),
   }
@@ -3466,8 +3468,12 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
     case 'COMPLETE_POOP_CLEANING':
     case 'COMPLETE_POOP_CLEANUP_MINIGAME':
       return completePoopCleaning(state, action.now)
-    case 'COMPLETE_WORK_MINIGAME':
-      return completeWorkMiniGame(state, action.gameId, action.now, action.performance, action.distance)
+    case 'COMPLETE_WORK_MINIGAME': {
+      const completed = completeWorkMiniGame(state, action.gameId, action.now, action.performance, action.distance)
+      return action.gameId === 'priceQuiz' && completed.workSettlement !== state.workSettlement
+        ? withAchievementUnlocks(completed, action.now)
+        : completed
+    }
     case 'SPEND_MONEY':
       if (!Number.isFinite(action.amount) || action.amount < 0) {
         return {

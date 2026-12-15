@@ -1,3 +1,4 @@
+import { translate as localText } from '../i18n/language'
 import { Insignia } from '../components/Insignia'
 import { Award, BookOpenCheck, Check, ChevronRight, Clock3, Compass, Gift, PackageOpen, ScrollText, Star } from 'lucide-react'
 import { nanoid } from 'nanoid'
@@ -22,7 +23,7 @@ import {
 type QuestTab = 'current' | 'hunts' | 'completed'
 
 function rewardLabel(reward: QuestDefinition['stages'][number]['reward']) {
-  return [reward.careerXp ? `${reward.careerXp} Career XP` : '', reward.openingCredits ? `${formatCurrency(reward.openingCredits)} toward opening cases` : '', reward.money ? `${formatCurrency(reward.money)} cash` : '', reward.title ?? reward.decoration ?? ''].filter(Boolean).join(' · ')
+  return [reward.careerXp ? `${reward.careerXp} ${localText('Career XP')}` : '', reward.openingCredits ? `${formatCurrency(reward.openingCredits)} ${localText('opening credits')}` : '', reward.money ? `${formatCurrency(reward.money)} cash` : '', reward.title ?? reward.decoration ?? ''].filter(Boolean).join(' · ')
 }
 
 function QuestRequirementProgress({ label, current, target }: { label: string; current: number; target: number }) {
