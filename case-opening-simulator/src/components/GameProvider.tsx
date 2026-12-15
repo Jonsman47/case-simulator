@@ -55,7 +55,6 @@ import { applyPrestigeEffectsToCases } from '../data/prestige'
 import { applyUpgradeEffectsToCases } from '../data/upgrades'
 import { getCareerOpeningAnimationSpeedBonus } from '../career/careerUpgrades'
 import { getStatsSessionBaseline } from '../utils/statsDashboard'
-import { getExternalSkinMarketValues, HAS_EXTERNAL_SKIN_PRICES } from '../data/skinPrices'
 import { applyDailyRewardsToCases } from '../rewards/dailyRewards'
 import {
   getLatestCaseOpeningSummary,
@@ -97,7 +96,6 @@ import { BatchOpenSummaryModal } from './BatchOpenSummaryModal'
 import { isFeatureUnlocked } from '../progression/featureUnlocks'
 
 const skinDefinitionsById = new Map(marketCatalog.map((skin) => [skin.id, skin]))
-const externalSkinMarketValues = getExternalSkinMarketValues(SKIN_DEFINITIONS)
 const cloudBackend: CloudBackend = createCloudBackend()
 const cloudSyncDebounceMs = 2_500
 
@@ -135,6 +133,8 @@ function recoverBatchSession(state: GameState): OpeningUiSession | undefined {
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const language = useLanguage()
+  // The catalog already includes imported prices. Keep the saved simulation
+  // intact on load, including the price of any event already in progress.
   const [state, dispatch] = useReducer(playerReducer, undefined, loadGameStateOrDefault)
   getStatsSessionBaseline(state)
   const [pendingOfflineProgress, setPendingOfflineProgress] = useState<
@@ -179,18 +179,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [openingSession, setOpeningSession] = useState<OpeningUiSession | undefined>(() => recoverBatchSession(state))
   const openingSessionRef = useRef<OpeningUiSession | undefined>(openingSession)
 
-  useEffect(() => {
-    if (import.meta.env.MODE === 'test' || !HAS_EXTERNAL_SKIN_PRICES || Object.keys(externalSkinMarketValues).length === 0) {
-      return
-    }
-
-    dispatch({
-      type: 'APPLY_EXTERNAL_SKIN_PRICES',
-      marketValues: externalSkinMarketValues,
-      now: Date.now(),
-    })
-  }, [])
-
   const caseDefinitions = useMemo(() => {
     const unlockedCases = unlockCasesForProgress(
       CASE_DEFINITIONS,
@@ -198,7 +186,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         casesOpened: state.statistics.casesOpened,
         prestigeLevel: state.prestigeLevel,
       },
-      state.casesUnlocked,
+      [...state.casesUnlocked, ...state.specialEventCaseIds],
     )
     const retiredCases = retireCasesByDate(unlockedCases)
     const rewardedCases = applyCollectionRewardsToCases(
@@ -223,6 +211,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return dailyRewardCases
   }, [
     state.casesUnlocked,
+    state.specialEventCaseIds,
     state.collectionRewards,
     state.activeEvents,
     state.dailyRewards,
@@ -402,6 +391,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
       window.clearInterval(intervalId)
     }
   }, [pendingOfflineProgress])
+
+  // A reload can put the minute interval out of sync with a countdown.
+  // Settle the boundary on time without rolling for another random event.
+  useEffect(() => {
+    if (pendingOfflineProgress) return
+    const next = Math.min(
+      ...state.activeEvents.map(event => event.endTime),
+      ...state.upcomingEvents.map(event => event.startTime),
+    )
+    const delay = next - Date.now()
+    if (delay > GAME_EVENT_TICK_MS) return
+    const timer = window.setTimeout(() => {
+      dispatch({ type: 'TICK_EVENTS', now: Date.now(), scheduleTicks: 0 })
+    }, Math.max(0, delay))
+    return () => window.clearTimeout(timer)
+  }, [pendingOfflineProgress, state.activeEvents, state.upcomingEvents])
 
   useEffect(() => {
     if (pendingOfflineProgress) {

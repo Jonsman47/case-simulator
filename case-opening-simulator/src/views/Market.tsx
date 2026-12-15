@@ -1,3 +1,5 @@
+import { PriceChart } from '../components/PriceChart'
+import { priceHistoryForSkin } from '../market/marketSimulation'
 import { Dialog } from '../stickers/Dialog'
 import { getInstantProceeds } from '../marketplace/sellingFees'
 import { ArrowDownWideNarrow, Search, Sparkles, Users } from 'lucide-react'
@@ -158,7 +160,7 @@ export function Market() {
     prices,
   } = useMarket()
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedRow, setSelectedRow] = useState<MarketSkinRow>()
+  const [selected, setSelectedRow] = useState<MarketSkinRow>()
   const [sort, setSort] = useState<MarketSortOption>('highest-maximum')
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('')
   const deferredSearchQuery = useDeferredValue(debouncedSearchQuery)
@@ -176,6 +178,7 @@ export function Market() {
   const rows = useMemo(() => {
     return filterAndSortMarketRows(marketSearchIndex, prices, marketTrends, deferredSearchQuery, sort)
   }, [deferredSearchQuery, marketTrends, prices, sort])
+  const selectedRow = selected && (rows.find(row=>row.skin.id === selected.skin.id) ?? selected)
   const listHeight =
     rows.length === 0
       ? 0
@@ -201,6 +204,9 @@ export function Market() {
         </div>
       </div>
 
+      {state.activeMarketEvents?.map(event=><Link className="mt-3 block text-sm text-rarity-special" key={event.id} to={'/events?event=' + encodeURIComponent(event.id)}>
+        {event.label} · {(event.totalImpact ?? 0) > 0 ? '+' : ''}{Math.round((event.totalImpact ?? 0)*100)}% on affected skins · View event
+      </Link>)}
       <p className="mt-4 text-sm text-cs-muted">Compare estimated values, valid conditions and editions, and available trading listings.</p>
 
       <div className="mt-4 grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -262,7 +268,9 @@ export function Market() {
           </div>
         </div>
       </div>
-      {selectedRow?.skin.stickerGrade ? <Dialog label="Sticker price" className="st-small" close={()=>setSelectedRow(undefined)}><div className="st-pad"><img className="mx-auto w-36" src={selectedRow.skin.image} alt=""/><p>{selectedRow.skin.stickerGrade} · {selectedRow.skin.collections?.[0]}</p><h2>{selectedRow.skin.finish}</h2><p>Estimate {formatCurrency(prices[selectedRow.skin.id])} · Instant sale {formatCurrency(getInstantProceeds(prices[selectedRow.skin.id]))}</p><button className="mt-3 st-primary" onClick={()=>navigate("/cswear?skin="+selectedRow.skin.id)}>View CSWEAR offers</button></div></Dialog> : selectedRow ? <MarketSkinDetails currentMarketValue={selectedRow.marketValue} marketPriceRange={selectedRow.priceRange} onClose={() => setSelectedRow(undefined)} skin={selectedRow.skin} /> : null}
+      {selectedRow?.skin.stickerGrade ? <Dialog label="Sticker price" className="st-small" close={()=>setSelectedRow(undefined)}><div className="st-pad"><img className="mx-auto w-36" src={selectedRow.skin.image} alt=""/><p>{selectedRow.skin.stickerGrade} · {selectedRow.skin.collections?.[0]}</p><h2>{selectedRow.skin.finish}</h2><p>Estimate {formatCurrency(prices[selectedRow.skin.id])} · Instant sale {formatCurrency(getInstantProceeds(prices[selectedRow.skin.id]))}</p><button className="mt-3 st-primary" onClick={()=>navigate("/cswear?skin="+selectedRow.skin.id)}>View CSWEAR offers</button></div></Dialog> : selectedRow ? <MarketSkinDetails currentMarketValue={selectedRow.marketValue} chart={<PriceChart className="mb-4" title="Reference Price History" skinId={selectedRow.skin.id}
+          history={priceHistoryForSkin(selectedRow.skin.id, state)}/>}
+        marketPriceRange={selectedRow.priceRange} onClose={() => setSelectedRow(undefined)} skin={selectedRow.skin} /> : null}
     </section>
   )
 }

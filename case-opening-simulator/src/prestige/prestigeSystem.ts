@@ -152,12 +152,12 @@ const perkCaps: Record<PrestigePerkId, number> = {
 }
 
 export const PRESTIGE_PERKS: Array<{ id: PrestigePerkId; name: string; description: string; baseCost: number; maxLevel: number }> = [
-  { id: 'xpAcceleration', name: 'Career Momentum', description: '+5% Career XP per level, capped at +40%.', baseCost: 3, maxLevel: 8 },
-  { id: 'startingCash', name: 'Seed Capital', description: 'Adds a fixed $250 starting cash per level. It does not scale with wealth.', baseCost: 2, maxLevel: 5 },
-  { id: 'researchRetention', name: 'Research Notes', description: 'Retains a bounded 5% of run research progress per level.', baseCost: 3, maxLevel: 5 },
-  { id: 'legacyVault', name: 'Legacy Vault', description: 'Adds one permanent Vault slot per level, from 1 up to 10.', baseCost: 4, maxLevel: 9 },
-  { id: 'businessEfficiency', name: 'Operations Manual', description: 'Reduces payroll and operating costs by 2% per level, capped at 10%.', baseCost: 4, maxLevel: 5 },
-  { id: 'careerCosmetics', name: 'Legacy Insignia', description: 'Unlocks permanent career titles and profile flourishes only.', baseCost: 2, maxLevel: 5 },
+  { id: 'xpAcceleration', name: 'Career Momentum', description: 'Earn 5% more Career XP per level to reach your next unlock sooner. The maximum bonus is 40%.', baseCost: 3, maxLevel: 8 },
+  { id: 'startingCash', name: 'Seed Capital', description: 'Start your next run with $250 more per level to buy licenses or upgrades sooner. Your current wallet stays the same.', baseCost: 2, maxLevel: 5 },
+  { id: 'researchRetention', name: 'Research Notes', description: 'Keep 5% of each Career upgrade’s levels per perk level after Prestige, rounded down separately. At 25%, a level 4 upgrade keeps one level.', baseCost: 3, maxLevel: 5 },
+  { id: 'legacyVault', name: 'Legacy Vault', description: 'Keep one more selected item when you reset your run. You start with one Vault slot and can unlock up to ten.', baseCost: 4, maxLevel: 9 },
+  { id: 'businessEfficiency', name: 'Operations Manual', description: 'Pay 2% less per level in employee wages, up to 10%. Your operating funds last longer between deposits.', baseCost: 4, maxLevel: 5 },
+  { id: 'careerCosmetics', name: 'Legacy Insignia', description: 'Add one permanent rank to this badge on the Prestige page. It has no effect on earnings or gameplay.', baseCost: 2, maxLevel: 5 },
 ]
 
 export function createDefaultPrestigeSystem(legacyLevel = 0, legacyBonuses: Record<string, unknown> = {}): PrestigeSystemState {

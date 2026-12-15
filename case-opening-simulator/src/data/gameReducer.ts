@@ -23,7 +23,6 @@ import {
   resetCareerUpgradesForPrestige,
 } from '../career/careerUpgrades'
 import { CASE_DEFINITIONS, unlockCasesForProgress } from './cases'
-import { applyOfficialWeaponCaseOdds } from './officialDropOdds'
 import { getCaseLicenseCost, requiresCaseLicense } from './casePricing'
 import { pickDrop, type Prng } from './dropLogic'
 import { defaultGameState, type GameAction, type GameState, type GameUiEvent } from './gameState'
@@ -302,6 +301,46 @@ function syncMarketEventsFromGameEvents({
     marketEventHistory: [...endedLogs, ...marketEventHistory].slice(0, 30),
     upcomingMarketEvents: uniqueById([...retainedUpcoming, ...gameUpcoming]),
   }
+}
+
+function marketTrackingIds(state: GameState) {
+  return Array.from(new Set([...state.inventory, ...state.recentDrops, ...state.lastOpenedItems].map(item => item.id)))
+}
+
+function applyEventTick(state: GameState, tick: ReturnType<typeof eventManager.tick>, now: number) {
+  const market = syncMarketEventsFromGameEvents({
+    activeGameEvents: tick.activeEvents, activeMarketEvents: state.activeMarketEvents,
+    endedGameEvents: tick.endedEvents, marketEventHistory: state.marketEventHistory,
+    now, upcomingGameEvents: tick.upcomingEvents, upcomingMarketEvents: state.upcomingMarketEvents,
+  })
+  const next = {
+    ...state, ...market,
+    activeEvents: tick.activeEvents,
+    upcomingEvents: tick.upcomingEvents,
+    eventHistory: tick.eventHistory,
+    specialEventCaseIds: Array.from(new Set([
+      ...tick.specialEventCaseIds,
+      ...market.activeMarketEvents.flatMap(event => event.caseIds ?? []),
+    ])),
+    lastEventTick: now,
+  }
+  const previous = state.activeMarketEvents
+  if (previous.length === market.activeMarketEvents.length &&
+    previous.every(old => old.appliedAt !== undefined && market.activeMarketEvents.some(event => event.id === old.id))) {
+    return {...next, activeMarketEvents: previous}
+  }
+
+  // Commit prices, charts and inventory together, without simulating an extra
+  // minute of random movement.
+  const prices = tickMarket({
+    activeEvents: market.activeMarketEvents, previousEvents: previous,
+    autoSchedule: false, elapsedMs: 0, now, marketHistory: state.marketHistory,
+    marketValues: state.marketValues, trackedSkinIds: marketTrackingIds(state),
+  })
+  return withInventoryValuation({
+    ...next, activeMarketEvents: prices.activeEvents, lastMarketTick: prices.lastMarketTick,
+    marketValues: prices.marketValues, marketTrends: prices.marketTrends, marketHistory: prices.marketHistory,
+  }, now)
 }
 
 function dedupeInventoryItems(items: SkinInstance[]) {
@@ -669,10 +708,7 @@ function getEffectiveCaseDefinition(
     skinDefinitionsById,
   )
 
-  const discountedCaseDef = applyDailyCaseDiscountToCase(eventCaseDef, state.dailyRewards, now)
-  return discountedCaseDef.oddsProfile === 'standard-weapon-case'
-    ? { ...discountedCaseDef, dropTable: applyOfficialWeaponCaseOdds(discountedCaseDef.dropTable, skinDefinitionsById) }
-    : discountedCaseDef
+  return applyDailyCaseDiscountToCase(eventCaseDef, state.dailyRewards, now)
 }
 
 function updateCollectionBook(
@@ -3841,17 +3877,9 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
         eventHistory: state.eventHistory,
         now,
         prng: action.prng,
+        autoSchedule: action.scheduleTicks !== 0,
         scheduleTicks: action.scheduleTicks,
         upcomingEvents: state.upcomingEvents,
-      })
-      const marketEvents = syncMarketEventsFromGameEvents({
-        activeGameEvents: tick.activeEvents,
-        activeMarketEvents: state.activeMarketEvents,
-        endedGameEvents: tick.endedEvents,
-        marketEventHistory: state.marketEventHistory,
-        now,
-        upcomingGameEvents: tick.upcomingEvents,
-        upcomingMarketEvents: state.upcomingMarketEvents,
       })
       const uiEvents: GameUiEvent[] = [
         ...tick.startedEvents.map((event) => ({
@@ -3872,16 +3900,7 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
       ]
 
       return {
-        ...state,
-        ...marketEvents,
-        activeEvents: tick.activeEvents,
-        upcomingEvents: tick.upcomingEvents,
-        eventHistory: tick.eventHistory,
-        specialEventCaseIds: Array.from(new Set([
-          ...tick.specialEventCaseIds,
-          ...marketEvents.activeMarketEvents.flatMap((event) => event.caseIds ?? []),
-        ])),
-        lastEventTick: now,
+        ...applyEventTick(state, tick, now),
         uiEvents: appendEvents(state, uiEvents),
       }
     }
@@ -3918,15 +3937,6 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
         }
       }
 
-      const marketEvents = syncMarketEventsFromGameEvents({
-        activeGameEvents: tick.activeEvents,
-        activeMarketEvents: state.activeMarketEvents,
-        endedGameEvents: tick.endedEvents,
-        marketEventHistory: state.marketEventHistory,
-        now,
-        upcomingGameEvents: tick.upcomingEvents,
-        upcomingMarketEvents: state.upcomingMarketEvents,
-      })
       const startedEvent: GameUiEvent = {
         id: nanoid(),
         type: 'game_event_started',
@@ -3937,22 +3947,14 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
       }
 
       return {
-        ...state,
-        ...marketEvents,
-        activeEvents: tick.activeEvents,
-        upcomingEvents: tick.upcomingEvents,
-        eventHistory: tick.eventHistory,
-        specialEventCaseIds: Array.from(new Set([
-          ...tick.specialEventCaseIds,
-          ...marketEvents.activeMarketEvents.flatMap((event) => event.caseIds ?? []),
-        ])),
-        lastEventTick: now,
+        ...applyEventTick(state, tick, now),
         lastError: undefined,
         uiEvents: appendEvents(state, [startedEvent]),
       }
     }
     case 'TICK_MARKET': {
       const tick = tickMarket({
+        autoSchedule: false,
         activeEvents: state.activeMarketEvents,
         casesOpened: state.statistics.casesOpened,
         eventChanceBonus: getEventScheduleChanceBonus(state),
@@ -3963,11 +3965,7 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
         now: action.now,
         prng: action.prng,
         recordHistory: action.recordHistory,
-        trackedSkinIds: Array.from(new Set([
-          ...state.inventory.map((item) => item.id),
-          ...state.recentDrops.map((item) => item.id),
-          ...state.lastOpenedItems.map((item) => item.id),
-        ])),
+        trackedSkinIds: marketTrackingIds(state),
         upcomingEvents: state.upcomingMarketEvents,
       })
 

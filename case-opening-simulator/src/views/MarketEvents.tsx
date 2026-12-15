@@ -1,14 +1,16 @@
 import { CalendarClock, ChartCandlestick, History, RadioTower, TestTube2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useEvents } from '../hooks/useEvents'
 import { useMarket } from '../hooks/useMarket'
 import { useGame } from '../hooks/useGame'
+import { PriceChart } from '../components/PriceChart'
 import { SKIN_DEFINITIONS } from '../data/skins'
 import { formatCurrency } from '../utils/format'
 import { isAdminSession } from '../utils/admin'
 import {
+  priceHistoryForSkin,
   getMarketEventDescription,
   getMarketEventEffectSummary,
   getMarketEventName,
@@ -51,23 +53,36 @@ function formatCountdown(ms: number) {
     return `${hours}h ${minutes}m`
   }
 
-  return `${minutes}m`
+  return `${minutes}m ${totalSeconds % 60}s`
 }
 
 function formatDuration(start: number | undefined, end: number | undefined) {
-  if (!start || !end) {
-    return 'Unknown'
-  }
+  if (start === undefined || end === undefined) return 'Unknown'
+  const duration = end - start
+  if (duration < 3_600_000 || duration % 3_600_000) return formatCountdown(duration)
+  const hours = duration / 3_600_000
+  return hours % 24 ? hours + (hours === 1 ? ' hour' : ' hours') : hours / 24 + (hours === 24 ? ' day' : ' days')
+}
 
-  const hours = Math.max(1, Math.round((end - start) / (60 * 60 * 1_000)))
-
-  if (hours >= 24) {
-    const days = Math.round(hours / 24)
-
-    return `${days} day${days === 1 ? '' : 's'}`
-  }
-
-  return `${hours} hour${hours === 1 ? '' : 's'}`
+function EventImpact({event}: {event: ActiveGameEvent}) {
+  const { state, caseDefinitions } = useGame()
+  const market = state.activeMarketEvents.find(e=>e.id === 'game:' + event.id)
+  const sample = market && SKIN_DEFINITIONS.find(s => (market.entryPrices?.[s.id] ?? 0) >= 1)
+  const cases = caseDefinitions.filter(c => event.effects.specialEventCaseIds?.includes(c.id))
+  return <div className="mt-3 space-y-2 text-sm">
+    {cases.length > 0 && <div className="flex flex-wrap gap-2">{cases.map(c=>
+      <Link key={c.id} className="rounded border border-cs-border bg-cs-panel px-3 py-2 text-rarity-special" to={'/cases?case='+c.id}>
+        {c.name} · {formatCurrency(c.cost)}
+      </Link>)}</div>}
+    {event.effects.dropRarityMultipliers && <Link className="inline-block text-rarity-special underline" to="/cases">See live odds in Cases</Link>}
+    {market && sample && <details>
+      <summary className="cursor-pointer text-rarity-industrial">
+        {market.affectedSkinIds?.length.toLocaleString()} skins affected · {sample.weapon} | {sample.finish} · {formatCurrency(market.entryPrices![sample.id])} before → {formatCurrency(state.marketValues[sample.id])} now
+      </summary>
+      <PriceChart className="mt-2" title="Reference Price History" skinId={sample.id}
+        history={priceHistoryForSkin(sample.id, state)}/>
+    </details>}
+  </div>
 }
 
 function EventRow({
@@ -114,6 +129,7 @@ function EventRow({
       <p className="mt-2 border border-cs-border bg-cs-bg px-3 py-2 text-sm text-cs-text"><span className="block text-xs font-semibold uppercase text-cs-muted">How This Event Works</span>
         {getGameEventEffectSummary(event)}
       </p>
+      {tone === 'active' && 'effects' in event && <EventImpact event={event}/>}
     </article>
   )
 }
@@ -185,7 +201,7 @@ function MarketEventRow({
           </p>
           {exampleSkin && tone === 'active' ? <p className="mt-2 text-xs text-cs-muted">Example current market value: {exampleSkin.weapon} | {exampleSkin.finish} — {formatCurrency(marketValues[exampleSkin.id])}. Values update as market ticks run.</p> : null}
         </div>
-        <div className="grid shrink-0 gap-2 text-right">
+        <div className="grid shrink-0 gap-2 text-right"><span>{formatDuration(startTime, endTime)}</span>
           {tone !== 'past' ? (
             <span className="border border-cs-border bg-cs-bg px-2 py-1 font-mono text-[10px] uppercase text-cs-green">
               {tone === 'active' ? 'Ends' : 'Starts'} {formatCountdown((tone === 'active' ? endTime : startTime) - now)}
@@ -204,10 +220,17 @@ function MarketEventRow({
 
 export function MarketEvents() {
   const [params] = useSearchParams()
-  const highlightedId = params.get('event')
+  const highlightedId = params.get('event')?.replace(/^game:/, '')
   const { activeEvents, eventHistory, tickEventsNow, triggerGameEvent, upcomingEvents } = useEvents()
   const { cloud, state } = useGame()
-  const market = useMarket()
+  const allMarket = useMarket()
+  // Gameplay events already show their market effects in the same card.
+  const standalone = (event: {id:string}) => !event.id.startsWith('game:')
+  const market = {
+    activeEvents: allMarket.activeEvents.filter(standalone),
+    upcomingEvents: allMarket.upcomingEvents.filter(standalone),
+    eventHistory: allMarket.eventHistory.filter(standalone),
+  }
   const isAdminUser = isAdminSession(cloud.session)
   const [now, setNow] = useState(() => Date.now())
   const sortedUpcoming = useMemo(() => {
@@ -234,7 +257,7 @@ export function MarketEvents() {
         <div className="border-l-4 border-rarity-special pl-4">
           <p className="font-mono text-xs uppercase text-rarity-special">Live Simulation</p>
           <h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Events</h1>
-          <p className="mt-2 max-w-3xl text-sm text-cs-muted">Temporary events can change prices, rewards or other gameplay conditions. Read each event to see exactly what changes and when it ends.</p>
+          <p className="mt-2 max-w-3xl text-sm text-cs-muted">Price changes apply when an event starts. When it ends, the game removes the event’s percentage and keeps ordinary price movement. Existing asking prices stay fixed.</p>
         </div>
       </div>
       {highlightedId && ![...activeEvents, ...sortedUpcoming, ...sortedPast, ...market.activeEvents, ...market.upcomingEvents, ...market.eventHistory].some((event) => event.id === highlightedId) ? <p className="mt-3 border border-cs-border bg-cs-panel p-3 text-sm text-cs-muted">This update is no longer available, but your progress has been saved.</p> : null}
@@ -268,7 +291,7 @@ export function MarketEvents() {
             title="Past"
             tone="past"
           />
-          <section className="min-w-0 border border-cs-border bg-cs-surface p-3">
+          {market.activeEvents.length + market.upcomingEvents.length + market.eventHistory.length > 0 && <section className="min-w-0 border border-cs-border bg-cs-surface p-3">
             <div className="flex items-center gap-2">
               <ChartCandlestick aria-hidden="true" className="text-rarity-industrial" size={18} />
               <h2 className="text-lg font-semibold text-cs-text">Market Events</h2>
@@ -289,7 +312,7 @@ export function MarketEvents() {
                 </p>
               ) : null}
             </div>
-          </section>
+          </section>}
         </div>
 
         <aside className="grid gap-4">
@@ -329,7 +352,7 @@ export function MarketEvents() {
             <div className="mt-3 grid gap-2">
               {PREDEFINED_GAME_EVENTS.map((event) => (
                 <div className="border border-cs-border bg-cs-panel px-3 py-2" key={event.type}>
-                  <p className="font-semibold text-cs-text">{event.name}</p>
+                  <p className="font-semibold text-cs-text">{event.name} · {formatDuration(0,event.durationMs)}</p>
                   <p className="mt-1 text-xs text-cs-muted">{event.description}</p>
                   <p className="mt-2 border border-cs-border bg-cs-bg px-2 py-1 text-xs text-cs-text">
                     {event.effectSummary}

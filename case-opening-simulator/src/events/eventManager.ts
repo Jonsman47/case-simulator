@@ -1,7 +1,8 @@
+import { getRetiredCaseIds } from '../market/marketSimulation'
+import { applyOfficialWeaponCaseOdds } from '../data/officialDropOdds'
 import { CASE_DEFINITIONS } from '../data/cases'
 import { normalizeDropTable, type DropTableEntry, type Prng } from '../data/dropLogic'
-import { CaseStatus, Rarity, type CaseDefinition, type SkinBase } from '../data/models'
-import { SKIN_DEFINITIONS } from '../data/skins'
+import { Rarity, type CaseDefinition, type SkinBase } from '../data/models'
 import type { ActiveMarketEvent, MarketEventType } from '../market/marketSimulation'
 
 export type GameEventType =
@@ -109,22 +110,6 @@ function roundCurrency(value: number) {
   return Number(value.toFixed(2))
 }
 
-function getRetiredCaseIds(caseDefinitions: CaseDefinition[] = CASE_DEFINITIONS, now = Date.now()) {
-  return caseDefinitions
-    .filter((caseDef) => {
-      return caseDef.status === CaseStatus.Retired || Boolean(caseDef.retirement && caseDef.retirement.date <= now)
-    })
-    .map((caseDef) => caseDef.id)
-}
-
-function getSeasonalSkinIds(keyword: string, skins: SkinBase[] = SKIN_DEFINITIONS) {
-  const lowerKeyword = keyword.toLowerCase()
-
-  return skins
-    .filter((skin) => `${skin.weapon} ${skin.finish}`.toLowerCase().includes(lowerKeyword))
-    .map((skin) => skin.id)
-}
-
 function createEventId(type: GameEventType, startTime: number, prng: Prng) {
   return `${type}-${startTime}-${Math.floor(prng() * 1_000_000)}`
 }
@@ -137,9 +122,9 @@ const eventTemplates: Record<GameEventType, GameEventTemplate> = {
   KnifeWeekend: {
     type: 'KnifeWeekend',
     name: 'Knife & Glove Price Boost',
-    description: 'Eligible knife and glove prices rise gradually during this event. Up to 15% over the event. This changes skin values, not the chance of opening a knife or glove.',
+    description: 'Check your knife and glove values before selling. Your chances of opening one stay the same.',
     durationMs: 2 * dayMs,
-    effectSummary: 'Eligible knife and glove prices rise gradually by up to 15% over two days. Opening chances do not change.',
+    effectSummary: 'Knife and glove prices rise 15% for the duration of the event.',
     priority: 70,
     allowOverlap: true,
     effects: {
@@ -149,9 +134,9 @@ const eventTemplates: Record<GameEventType, GameEventTemplate> = {
   MarketBoom: {
     type: 'MarketBoom',
     name: 'Market Boom',
-    description: 'Demand surges across the entire skin market.',
+    description: 'Check the new value of your inventory before selling. Buying skins may cost more.',
     durationMs: 2 * dayMs,
-    effectSummary: 'Market prices trend upward while the event is live.',
+    effectSummary: 'All skin prices rise 8% immediately. Sticker prices are unaffected.',
     priority: 50,
     exclusiveGroup: marketDirectionGroup,
     effects: {
@@ -161,9 +146,9 @@ const eventTemplates: Record<GameEventType, GameEventTemplate> = {
   MarketCrash: {
     type: 'MarketCrash',
     name: 'Market Crash',
-    description: 'A panic sell-off pushes prices down across the board.',
+    description: 'Buying may cost less. Selling now may also pay less. Check the price history before deciding.',
     durationMs: 2 * dayMs,
-    effectSummary: 'Market prices trend downward while the event is live.',
+    effectSummary: 'All skin prices fall 8% immediately. Sticker prices are unaffected.',
     priority: 60,
     exclusiveGroup: marketDirectionGroup,
     effects: {
@@ -173,9 +158,9 @@ const eventTemplates: Record<GameEventType, GameEventTemplate> = {
   OperationEvent: {
     type: 'OperationEvent',
     name: 'Operation Event',
-    description: 'Operation stock appears and modern cases temporarily enter the active rotation.',
+    description: 'Open Revolution or Kilowatt for less. Their drops are also worth more on the market.',
     durationMs: 3 * dayMs,
-    effectSummary: 'Revolution and Kilowatt cases are temporarily available with a small case discount.',
+    effectSummary: 'Revolution and Kilowatt openings cost 5% less. Their skin prices rise 6%.',
     priority: 45,
     progressRequirement: 25,
     allowOverlap: true,
@@ -194,9 +179,9 @@ const eventTemplates: Record<GameEventType, GameEventTemplate> = {
   RetiredCaseWeek: {
     type: 'RetiredCaseWeek',
     name: 'Retired Case Week',
-    description: 'Vaulted cases return for a limited week.',
+    description: 'Try the featured cases without buying a license. Access ends with the event unless you own a license.',
     durationMs: 7 * dayMs,
-    effectSummary: 'Retired cases become openable and receive a 10% event discount.',
+    effectSummary: 'Featured cases cost 10% less to open and their skin prices rise 9%.',
     priority: 65,
     progressRequirement: 50,
     allowOverlap: true,
@@ -213,24 +198,23 @@ const eventTemplates: Record<GameEventType, GameEventTemplate> = {
   CollectorWeek: {
     type: 'CollectorWeek',
     name: 'Collector Week',
-    description: 'Collectors reward completion pushes across the whole collection book.',
+    description: 'Check your rare skins before selling. If you have earned case discounts in the Collection Book, they go further this week.',
     durationMs: 7 * dayMs,
-    effectSummary: 'Collection rewards count 50% stronger and prestige awards get a small boost.',
+    effectSummary: 'Prices rise 5% for Classified, Covert, Special and Contraband skins. Earned collection case discounts are 50% stronger, up to the usual cap.',
     priority: 35,
     progressRequirement: 40,
     allowOverlap: true,
     effects: {
       collectionRewardMultiplier: 1.5,
       marketEventType: 'CollectorWeek',
-      prestigePointMultiplier: 1.05,
     },
   },
   TradeUpMadness: {
     type: 'TradeUpMadness',
     name: 'Trade-Up Madness',
-    description: 'Contract grinders flood the workshop and the Trading Bot accepts smaller verified edges.',
+    description: 'Check your contract preview again. Both the skins you spend and the possible rewards can change in value.',
     durationMs: 2 * dayMs,
-    effectSummary: 'Trading Bot profit threshold is 10% lower; real input opportunity cost is unchanged.',
+    effectSummary: 'Restricted, Classified and Covert skin prices rise 10%. Check the estimated return before committing your inputs.',
     priority: 55,
     progressRequirement: 10,
     allowOverlap: true,
@@ -242,9 +226,9 @@ const eventTemplates: Record<GameEventType, GameEventTemplate> = {
   HalloweenSkins: {
     type: 'HalloweenSkins',
     name: 'Halloween Skins',
-    description: 'Seasonal finishes and spooky-themed pulls get a temporary spotlight.',
+    description: 'Check Live Case Odds before opening a case. You have a better chance of getting a Restricted, Classified or Covert skin.',
     durationMs: 4 * dayMs,
-    effectSummary: 'Dark and moon-themed limited skins are boosted with a small rare-tier nudge.',
+    effectSummary: 'Restricted and Classified drop weights rise 8% and Covert weights rise 5%. The game recalculates all chances to total 100%.',
     priority: 40,
     allowOverlap: true,
     effects: {
@@ -253,15 +237,14 @@ const eventTemplates: Record<GameEventType, GameEventTemplate> = {
         [Rarity.Classified]: 1.08,
         [Rarity.Covert]: 1.05,
       },
-      limitedSkinIds: getSeasonalSkinIds('moon'),
     },
   },
   WinterCases: {
     type: 'WinterCases',
     name: 'Winter Cases',
-    description: 'A seasonal case drive discounts openings and nudges premium tiers.',
+    description: 'Your money buys more case openings. Check Live Case Odds to see the improved chances for higher rarities.',
     durationMs: 5 * dayMs,
-    effectSummary: 'All case openings are 10% cheaper and higher tiers receive a small weight boost.',
+    effectSummary: 'Cases cost 10% less to open. Drop weights rise 6% for Classified, 4% for Covert and 2% for Special items before chances are recalculated. Capsules stay the same.',
     priority: 42,
     allowOverlap: true,
     effects: {
@@ -503,7 +486,11 @@ export function applyGameEventEffectsToCase(
   return {
     ...costAdjustedCase,
     dropTable: applyDropRarityMultipliers(
-      costAdjustedCase.dropTable,
+      // Establish the standard odds first. Seasonal weights must reach both
+      // the live odds panel and the actual draw.
+      caseDef.oddsProfile === 'standard-weapon-case'
+        ? applyOfficialWeaponCaseOdds(costAdjustedCase.dropTable, skinsById)
+        : costAdjustedCase.dropTable,
       effects.dropRarityMultipliers ?? {},
       skinsById,
     ),
@@ -602,13 +589,10 @@ export class EventManager {
 
     return {
       ...event,
-      name: event.name ?? template.name,
-      description: event.description ?? template.description,
-      effectSummary: event.effectSummary ?? template.effectSummary,
-      effects: {
-        ...resolveEffects(template.effects, event.startTime ?? now),
-        ...event.effects,
-      },
+      name: template.name,
+      description: template.description,
+      effectSummary: template.effectSummary,
+      effects: resolveEffects(template.effects, event.startTime ?? now),
       rewards: event.rewards ?? template.rewards,
       allowOverlap: event.allowOverlap ?? template.allowOverlap,
       exclusiveGroup: event.exclusiveGroup ?? template.exclusiveGroup,

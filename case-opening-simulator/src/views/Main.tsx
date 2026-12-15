@@ -1,3 +1,4 @@
+import { activityMenu } from '../data/featureWalkthroughs'
 import { translate as localText } from '../i18n/language'
 import { marketCatalog } from '../stickers/items'
 import { ArrowRight, BookOpen, BriefcaseBusiness, Boxes, ClipboardList, Gift, LockKeyhole, PackageOpen, ShoppingBag, Sparkles, Trophy, Wrench, type LucideIcon } from 'lucide-react'
@@ -23,7 +24,7 @@ function rewardLabel(reward: { money?: number; openingCredits?: number; careerXp
 
 export function Main() {
   const navigate = useNavigate()
-  const { availableCases, cloud, dispatch, state } = useGame()
+  const { availableCases, cloud, dispatch, state, updateOnboardingState } = useGame()
   const career = getCareerSnapshot(state.career)
   const features = getFeatureProgress(state)
   const nextUnlock = features.filter(feature => !feature.unlocked).sort((a, b) => b.current / b.target - a.current / a.target)[0]
@@ -86,6 +87,7 @@ export function Main() {
         {targets.length ? <><b>My page · {found.length}/{targets.length}</b>{targets.map(id=><AssetImage key={id} className={'h-10 w-12 object-contain '+(found.includes(id)?'':'opacity-50 grayscale')} alt={marketCatalog.find(i=>i.id===id)?.finish} src={marketCatalog.find(i=>i.id===id)?.image}/>)}</> : 'Start a collection · Sticker album & designs →'}
       </Link>
       {state.prestigeLevel > 0 && <Link to="/album">Return challenge · Complete a page of three designs</Link>}
+      {state.ui.onboarding.isDismissed && <button className="text-rarity-industrial" onClick={()=>updateOnboardingState(activityMenu)}>Tutorial activities</button>}
       <Link to="/rewards">Goals & rewards</Link>
       {rewardCount>0 && <button className="border border-cs-green px-2 py-1 text-cs-green" onClick={()=>dispatch({type:'COLLECT_AVAILABLE_REWARDS',now:Date.now()})}>Collect available</button>}
     </div>

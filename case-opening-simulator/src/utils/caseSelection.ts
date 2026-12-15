@@ -50,6 +50,7 @@ export function getCaseUnlockProgressValue(caseDef: CaseDefinition, state: GameS
 }
 
 export function getUnlockProgressLabel(caseDef: CaseDefinition, state: GameState) {
+  if (requiresCaseLicense(caseDef) && state.specialEventCaseIds.includes(caseDef.id) && !state.casesUnlocked.includes(caseDef.id)) return 'Temporary event access'
   if (canOpenCaseFromSelection(caseDef, state)) {
     return caseDef.status === CaseStatus.Retired ? 'Access owned' : 'Unlocked'
   }
@@ -133,6 +134,7 @@ export function getBestPossibleDrop(
 }
 
 export function getCaseStatusLabel(caseDef: CaseDefinition, state: GameState) {
+  if (requiresCaseLicense(caseDef) && state.specialEventCaseIds.includes(caseDef.id) && !state.casesUnlocked.includes(caseDef.id)) return 'Event access'
   if (caseDef.status === CaseStatus.Retired) {
     return canOpenCaseFromSelection(caseDef, state) ? 'Access owned' : 'Retired'
   }

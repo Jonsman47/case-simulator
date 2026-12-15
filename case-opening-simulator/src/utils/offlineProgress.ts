@@ -221,6 +221,7 @@ function isTimedAutomationDue(state: GameState, now: number, tradingBotRuns: num
 
 function applyOfflineMarketTick(state: GameState, now: number, recordHistory: boolean) {
   const tick = tickMarket({
+    autoSchedule: false,
     activeEvents: state.activeMarketEvents,
     casesOpened: state.statistics.casesOpened,
     eventHistory: state.marketEventHistory,

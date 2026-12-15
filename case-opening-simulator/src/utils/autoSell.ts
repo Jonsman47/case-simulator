@@ -124,10 +124,10 @@ export function validBranches(branches: SellBranch[] | undefined): branches is S
       if (t.field === 'rarity') return t.op === '=' && Object.values(Rarity).includes(t.value as Rarity)
       if (t.field === 'wear') return t.op === '=' && Object.values(WearCondition).includes(t.value as WearCondition)
       const n = Number(t.value)
-      return ['estimate','float','quality','copies'].includes(t.field) && ['<','>','='].includes(t.op)
+      return ['estimate','float','quality','copies','totalCopies'].includes(t.field) && ['<','<=','>','>=','='].includes(t.op)
         && /^\d+(\.\d+)?$/.test(t.value) && Number.isFinite(n)
         && (t.field !== 'float' || n <= 1) && (t.field !== 'quality' || n <= 100)
-        && (!['quality','copies'].includes(t.field) || Number.isSafeInteger(n))
+        && (!['quality','copies','totalCopies'].includes(t.field) || Number.isSafeInteger(n))
     }))
 }
 
@@ -136,7 +136,15 @@ function matches(item: SkinInstance, inventory: SkinInstance[], t: SellTest) {
   const actual = t.field === 'float' ? item.floatValue : t.field === 'quality' ? collectible(item).score :
     t.field === 'estimate' ? item.marketValue :
     inventory.filter(other => other.id === item.id && other.instanceId !== item.instanceId).length
-  return t.op === '<' ? actual < Number(t.value) : t.op === '>' ? actual > Number(t.value) : actual === Number(t.value)
+      + (t.field === 'totalCopies' ? 1 : 0)
+  const threshold = Number(t.value)
+  switch (t.op) {
+    case '<': return actual < threshold
+    case '<=': return actual <= threshold
+    case '>': return actual > threshold
+    case '>=': return actual >= threshold
+    case '=': return actual === threshold
+  }
 }
 
 function evaluateRule(
@@ -148,7 +156,7 @@ function evaluateRule(
     case AutoSellRuleType.Program: {
       if (!validBranches(rule.branches)) return false
       const first = rule.branches.find(b => b.tests[b.join === 'all' ? 'every' : 'some'](t => matches(item,inventory,t)))
-      return first?.action === 'sell'
+      return (first?.action ?? rule.fallback ?? 'keep') === 'sell'
     }
     case AutoSellRuleType.KeepFactoryNew:
       return item.wear === WearCondition.FactoryNew ? false : undefined

@@ -1,3 +1,4 @@
+import { priceHistoryForSkin } from '../market/marketSimulation'
 import { careerLicensePrice } from '../career/careerUpgrades'
 import type { ChartData, ChartOptions } from 'chart.js'
 import { BadgeCheck, History, Lock, Star } from 'lucide-react'
@@ -113,6 +114,7 @@ const CaseCard = memo(function CaseCard({
   caseId,
   caseImage,
   caseName,
+  missing,
   licenseCost,
   isFavorite,
   isSelected,
@@ -128,6 +130,7 @@ const CaseCard = memo(function CaseCard({
   caseId: string
   caseImage: string
   caseName: string
+  missing: number
   licenseCost?: number
   isFavorite: boolean
   isSelected: boolean
@@ -174,6 +177,7 @@ const CaseCard = memo(function CaseCard({
       <div className="mt-3 min-w-0">
         <h3 className="break-words text-base font-semibold leading-5 text-cs-text">{caseName}</h3>
         <p className="mt-1 break-words text-xs text-cs-muted">{unlockLabel}</p>
+        <p className="mt-1 text-xs font-semibold text-rarity-industrial">Collection Book · {missing} undiscovered</p>
       </div>
 
       <dl className="mt-3 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 text-xs">
@@ -646,8 +650,8 @@ function CaseDetailPanel({
         <CaseStatsSection
           caseDef={caseDef}
           caseStats={caseStats}
-          marketSimulationEnabled={state.settings.marketSimulationEnabled}
-          marketHistory={state.marketHistory}
+          marketSimulationEnabled={state.settings.marketSimulationEnabled || state.activeMarketEvents.length > 0}
+          marketHistory={priceHistoryForSkin(caseStats.bestDrop?.skin.id, state)}
         />
       )}
 
@@ -712,6 +716,7 @@ export function CaseSelectionView() {
     setSelectedCaseId(caseId)
     const params = new URLSearchParams(searchParams)
     params.set('case', caseId)
+    if (params.get('guide') === '1' && !Number(params.get('step'))) params.set('step','1')
     setSearchParams(params, { replace: true, preventScrollReset: true })
     if (window.innerWidth < 1280) requestAnimationFrame(() => {
       const panel = document.getElementById('case-quote')
@@ -734,9 +739,15 @@ export function CaseSelectionView() {
     : undefined
   const selectedCanOpen = selectedCase ? canOpenCaseFromSelection(selectedCase, state) : false
   const starterCaseId = [...caseDefinitions].filter((candidate) => canOpenCaseFromSelection(candidate, state) && getOpeningCreditQuote(candidate.cost, state.dailyRewards.openingCredits).cashCost <= state.money).sort((a, b) => a.cost - b.cost)[0]?.id
+  const discovered = useMemo(() => new Set(state.collectionBook.map(entry => entry.skinId)), [state.collectionBook])
   const favoriteCaseIds = useMemo(() => new Set(state.favoriteCaseIds), [state.favoriteCaseIds])
   function handleOpenCase(quantity: number, options: CaseOpenOptions) {
     if (selectedCase) dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { selectedCaseId: selectedCase.id } })
+    if (searchParams.get('guide') === '1') {
+      const params = new URLSearchParams(searchParams)
+      params.set('step','3')
+      setSearchParams(params, {replace:true, preventScrollReset:true})
+    }
     openCase(selectedCase?.id ?? '', quantity, options)
   }
 
@@ -797,6 +808,7 @@ export function CaseSelectionView() {
               caseId={caseDef.id}
               caseImage={caseDef.image}
               caseName={caseDef.name}
+              missing={new Set(caseDef.dropTable.map(drop=>drop.skinId).filter(id=>!discovered.has(id))).size}
               licenseCost={requiresCaseLicense(caseDef) ? careerLicensePrice(getCaseLicenseCost(caseDef), state.careerUpgrades) : undefined}
               isFavorite={favoriteCaseIds.has(caseDef.id)}
               isSelected={caseDef.id === selectedCase?.id}

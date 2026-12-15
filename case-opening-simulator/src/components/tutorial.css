@@ -5,7 +5,7 @@
   box-shadow:0 20px 70px #0007,0 1px 0 #ffffff14 inset;
   border-radius:17px;
 }
-.lesson {padding:16px; max-height:calc(100dvh - 16px); overflow:auto; font-size:14px; line-height:1.48}
+.lesson {padding:16px; max-width:calc(100% - 16px); max-height:calc(100dvh - 16px); overflow:auto; font-size:14px; line-height:1.48}
 .lesson-progress {height:3px; margin:-16px -16px 10px; background:rgb(var(--cs-border))}
 .lesson-progress i {display:block;height:100%;background:rgb(var(--rarity-special));transition:width .38s;box-shadow:0 0 15px rgb(var(--rarity-special)/.6)}
 .lesson header,.lesson footer,.lesson-quote {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
@@ -16,23 +16,112 @@
 .lesson h2 {font-size:clamp(18px,2vw,22px);font-weight:730;line-height:1.17;letter-spacing:-.02em;margin:4px 0 8px}
 .lesson footer {margin-top:14px;justify-content:flex-start;border-top:1px solid rgb(var(--cs-border));padding-top:10px}
 .lesson footer .lesson-main {margin-left:auto}
-.lesson-hero,.lesson-quote,.lesson-check {border-radius:11px;background:rgb(var(--cs-panel));border:1px solid rgb(var(--cs-border));padding:10px;margin-top:12px}
-.lesson-hero {background:radial-gradient(ellipse at 18% 55%,#ffaa3933,transparent 65%),rgb(var(--cs-panel));display:flex;align-items:center;gap:16px;margin:4px 0 18px}
-.lesson-hero img {width:36%;max-height:110px;object-fit:contain;filter:drop-shadow(0 10px 12px #0004)}
-.lesson-hero span,.lesson-choices span,.lesson-quote span {font-size:12px;display:block;color:rgb(var(--cs-muted));font-weight:400}
+.lesson-quote,.lesson-check {border-radius:11px;background:rgb(var(--cs-panel));border:1px solid rgb(var(--cs-border));padding:10px;margin-top:12px}
+.lesson-choices span,.lesson-quote span {font-size:12px;display:block;color:rgb(var(--cs-muted));font-weight:400}
 .lesson-quote b {display:block;color:rgb(var(--cs-text));font-variant-numeric:tabular-nums}
 .lesson-quote span:last-child b,.lesson-earned {color:rgb(var(--cs-green))}
 .lesson-earned,.lesson-check {font-size:12px;margin-top:8px}
 .lesson-check button {margin-right:5px;border:1px solid rgb(var(--cs-border));margin-block:5px}
 .lesson-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:14px}
 .lesson-choices button {display:block;text-align:left;background:rgb(var(--cs-panel));padding:11px;color:inherit;font-weight:650;font-size:13px;border:1px solid rgb(var(--cs-border))}
+.lesson-choices button:disabled {opacity:.65}
+.lesson-note .lesson-progress {margin:6px 0 10px}
 .lesson .kit-find {overflow-wrap:anywhere}
 @media (max-width:520px){.lesson{padding:12px}.lesson-progress{margin:-12px -12px 6px}.lesson footer{margin-top:8px;padding-top:6px}.lesson button{padding:4px 6px}.lesson .kit-find img{height:44px}}
 @media (prefers-reduced-motion:no-preference) {
- .lesson-page,.lesson-note {animation:lesson-in .27s cubic-bezier(.16,.76,.35,1)}
- .lesson-hero img,.lesson .kit-find img {animation:unpack .55s cubic-bezier(.24,.9,.42,1.3)}
+ .lesson:not([data-skip=true]), .lesson-note:not([data-skip=true]) {
+   transition:left .32s ease,top .32s ease,bottom .32s ease,width .28s ease;
+ }
+ .lesson-note:not([data-skip=true]), [data-skip=false] > .lesson-page {animation:lesson-in .32s ease-out}
+ .lesson[data-skip=true] * {animation:none!important;transition:none!important}
+ .lesson .kit-find img {animation:unpack .55s cubic-bezier(.24,.9,.42,1.3)}
  .lesson-earned {animation:lesson-in .4s .16s both}
- [data-testid=onboarding-spotlight] {transition:top .15s,left .15s,width .15s,height .15s}
+ body:has(.lesson[data-skip=false]) [data-testid=onboarding-spotlight], body:has(.lesson-note[data-skip=false]) [data-testid=walkthrough-spotlight] {transition:top .28s ease,left .28s ease,width .28s ease,height .28s ease}
 }
 @keyframes lesson-in {from{opacity:0;transform:translateY(8px)}}
 @keyframes unpack {from{opacity:0;transform:translateY(9px) scale(.8) rotate(-8deg)}}
+
+.lesson-demo {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 40px;
+  align-items:stretch;
+  margin:10px 0;
+  overflow:hidden;
+  border:1px solid rgb(var(--cs-border));
+  border-radius:11px;
+  background:#090e16;
+}
+.lesson-demo video {
+  width:100%;
+  height:auto;
+  aspect-ratio:5 / 2;
+  max-height:clamp(84px,17dvh,145px);
+  object-fit:contain;
+  pointer-events:none;
+}
+.lesson-demo button[type=button] {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:0;
+  border-radius:0;
+  border-left:1px solid #ffffff19;
+  background:#141e2c;
+  color:#ffcf77;
+  outline-offset:-4px;
+}
+.lesson-demo button[type=button]:hover {background:#233044;color:white}
+.lesson-demo button span {color:#bac7db;font:600 9px monospace;letter-spacing:.03em;text-transform:uppercase}
+.lesson-note[data-skip=true] {animation:none}
+.lesson-note[data-testid=feature-walkthrough] {max-width:calc(100% - 16px)}
+/* Leave the amount and both sale actions in view on a narrow screen. */
+@media (max-width:1220px) {
+  body:has(.lesson[data-sale-review=true]) [data-testid=instant-sale-dialog] {align-self:end}
+}
+/* A first-visit preview gets its own row, outside the game's scroll area. */
+.lesson-note.lesson-intro {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  align-self:center;
+  flex:none;
+  width:min(100%,850px);
+  margin-block:5px;
+  padding:10px;
+  max-height:35dvh;
+}
+.lesson-intro .lesson-demo {flex:none;width:min(254px,32%);margin:0}
+.lesson-intro > div:last-child {flex:none;margin-left:auto}
+.lesson-intro > div:last-child button {border-radius:8px}
+@media (max-width:850px) {
+  .lesson-note.lesson-intro {display:grid;grid-template-columns: minmax(190px,32%) 1fr;gap:7px 12px}
+  .lesson-intro .lesson-demo {grid-row:span 2;width:100%}
+  .lesson-intro > div:last-child {margin:0}
+}
+@media (max-width:540px) {
+  .lesson-note.lesson-intro {display:flex;flex-direction:column;align-items:stretch;max-height:none}
+  .lesson-intro .lesson-demo {max-width:290px;align-self:center}
+  .lesson-intro h2 {display:inline;margin-right:8px}
+  .lesson-intro p {display:inline;font-size:13px}
+}
+@media (max-height:640px) {
+  .lesson-demo {margin-block:5px}
+  .lesson-demo video {max-height:82px}
+  .lesson {padding:10px 12px}
+  .lesson header {margin-block:-3px}
+  .lesson h2 {font-size:17px;margin-block:4px}
+  .lesson footer {margin-top:5px;padding-top:4px}
+  .lesson[data-sale-review=true] .lesson-page {font-size:13px;line-height:1.35}
+  .lesson[data-sale-review=true] header {float:right;position:relative;z-index:1;margin-top:-9px}
+  .lesson[data-sale-review=true] header span {display:none}
+  .lesson[data-sale-review=true] .lesson-demo {clear:both}
+  .lesson[data-sale-review=true] video {max-height:72px}
+  .lesson[data-sale-review=true] footer {gap:2px}
+  .lesson[data-sale-review=true] footer button {padding-inline:4px}
+  body:has(.lesson[data-sale-review=true]) [data-testid=instant-sale-dialog] {max-height:calc(100dvh - 244px)}
+}
+@media (max-height:480px) {
+  body:has(.lesson[data-sale-review=true]) [data-testid=instant-sale-dialog] {max-height:48dvh}
+}

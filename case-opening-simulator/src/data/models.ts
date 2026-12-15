@@ -287,8 +287,8 @@ export interface CaseDefinition {
 }
 
 export interface SellTest {
-  field: 'estimate' | 'float' | 'quality' | 'rarity' | 'wear' | 'copies'
-  op: '<' | '>' | '='
+  field: 'estimate' | 'float' | 'quality' | 'rarity' | 'wear' | 'copies' | 'totalCopies'
+  op: '<' | '<=' | '>' | '>=' | '='
   value: string
 }
 export interface SellBranch {
@@ -298,6 +298,7 @@ export interface SellBranch {
 }
 export interface AutoSellRule {
   branches?: SellBranch[]
+  fallback?: SellBranch['action']
   id: string
   type: AutoSellRuleType
   enabled: boolean

@@ -212,6 +212,7 @@ export function AppLayout() {
         <StatusHeader />
         <TopNav dispatch={dispatch} isAdminUser={isAdminUser} state={state} />
         {location.pathname === '/' ? null : <MarketEventBanner />}
+        <OnboardingTutorial />
         <main
           className="app-content flex min-h-0 min-w-0 w-full flex-1 overflow-y-auto py-1.5 sm:py-2"
           data-page={location.pathname.slice(1) || "home"}
@@ -224,7 +225,6 @@ export function AppLayout() {
         <ToastNotifications />
         <LowBalancePoopPrompt key={state.money < 3 ? 'low-balance' : 'funded'} />
         <UiEffects />
-        <OnboardingTutorial />
       </div>
     </div>
   )

@@ -1,3 +1,4 @@
+import { priceHistoryForSkin } from '../market/marketSimulation'
 import { collectible } from '../utils/quality'
 import { Quality } from '../components/Quality'
 import { AlertTriangle, Eye, Share2, Trophy, X } from 'lucide-react'
@@ -263,7 +264,7 @@ export function TrophyRoomView() {
         isOwned={activeItem ? state.inventory.some((item) => item.instanceId === activeItem.instanceId) : false}
         item={activeItem}
         items={state.inventory}
-        marketHistory={state.marketHistory}
+        marketHistory={priceHistoryForSkin(activeItem?.id, state)}
         onClose={() => setActiveItem(undefined)}
         onItemChange={setActiveItem}
         onSell={sellItem}

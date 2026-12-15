@@ -703,6 +703,7 @@ export function Settings() {
               checked={state.settings.marketSimulationEnabled}
               icon={Save}
               label="Market Simulation"
+              description="Controls ordinary price changes. Timed event effects still apply."
               onChange={(checked) => updateSettings({ marketSimulationEnabled: checked })}
             />
           </div>
@@ -834,11 +835,13 @@ function SettingsPanel({
 
 function ToggleControl({
   checked,
+  description,
   icon: Icon,
   label,
   onChange,
 }: {
   checked: boolean
+  description?: string
   icon: ComponentType<{ size?: number }>
   label: string
   onChange: (checked: boolean) => void
@@ -849,7 +852,7 @@ function ToggleControl({
         <span className="grid h-9 w-9 shrink-0 place-items-center border border-cs-border bg-cs-panel text-rarity-special">
           <Icon size={16} />
         </span>
-        <span className="min-w-0 text-sm font-semibold leading-snug text-cs-text">{label}</span>
+        <span className="min-w-0 text-sm font-semibold leading-snug text-cs-text">{label}{description && <span className="mt-1 block text-xs font-normal text-cs-muted">{description}</span>}</span>
       </span>
       <input
         checked={checked}

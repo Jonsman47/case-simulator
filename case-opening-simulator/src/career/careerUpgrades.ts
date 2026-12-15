@@ -215,29 +215,29 @@ const ACTIVE_UPGRADE_IDS = new Set(Object.keys(progression))
 export const CAREER_COST_GROWTH = 1.55
 
 const PLAYER_UPGRADE_DESCRIPTIONS: Record<string, string> = {
-  'case-opening.presentation-drive': 'Speed up case and capsule reveals by 10% per level. You can always skip a spin for free.',
-  'case-opening.batch-controls': 'Open 5 more cases or capsules together per level, from 10 up to 30.',
-  'case-opening.operator-batching': 'Each level adds one case per automated batch. Your manual limit stays the same.',
-  'case-opening.capacity-brake': 'Pay 10% less per level for new case and capsule licenses. Existing licenses stay yours.',
-  'trading.scout-watchlists': 'Let your Market Scout search for more skins at the same time.',
-  'trading.scout-coverage': 'Let your Market Scout check more listings during each search.',
-  'trading.listing-capacity': 'Allow your Sales Assistant to manage more active listings.',
-  'trading.fee-desk': 'Lower your CSWEAR seller fee from 1% to 0.5% over five levels. Instant Sell always deducts 15%.',
-  'collecting.storage-cases': 'Make room for 50 more skins or loose stickers per level.',
-  'collecting.trophy-expansion': 'Display more of your favorite skins in the Trophy Room.',
-  'trade-ups.specialist-throughput': 'Allow your Trade-Up Specialist to complete more eligible contracts per shift.',
-  'trade-ups.candidate-scanning': 'Let your Trade-Up Specialist examine more possible input skins.',
-  'trade-ups.safe-execution': 'Increase the maximum value of eligible contracts your Trade-Up Specialist may execute automatically.',
-  'business.operating-desk': 'Increase the number of business operations your team can handle.',
-  'business.training-plans': 'Reduce the cost of training employees.',
-  'business.scheduler': 'Lower the minimum interval. To use it, shorten the schedule under Configure.',
-  'business.operation-batching': 'Let your team complete more eligible operations per pass.',
-  'business.warehouse-racks': 'Expand the inventory space available to your business.',
-  'business.listing-infrastructure': 'Allow your Sales Assistant to manage more active listings.',
-  'business.overhead-controls': 'Reduce employee payroll expenses.',
-  'business.scout-network': 'Let your Market Scout check more listings during each search.',
-  'business.contract-lab': 'Let your Trade-Up Specialist examine more possible input skins.',
-  'business.junior-desk': 'Let your Junior Trader examine more ordinary trading opportunities.',
+  'case-opening.presentation-drive': 'Speed up each case or capsule reveal by 10% per level to shorten long opening sessions. Skipping remains free.',
+  'case-opening.batch-controls': 'Open up to 5 more cases or capsules in one click per level. Each opening still costs the same and uses one inventory slot.',
+  'case-opening.operator-batching': 'Your Case Operator can open one more case or capsule per action. Raise the automated batch size in Business → Configure to use the extra space.',
+  'case-opening.capacity-brake': 'Save 10% per level when you buy a new case or capsule license. This helps you unlock more designs. The price per opening stays the same.',
+  'trading.scout-watchlists': 'Add one more watchlist so your Market Scout can look for another design or price while keeping your existing searches.',
+  'trading.scout-coverage': 'Your Market Scout can check 10 more offers in each search for a match. The Scout sends alerts and leaves the purchase to you.',
+  'trading.listing-capacity': 'Raise the Sales Assistant’s listing limit by 3. Increase Maximum Active Listings in Business → Configure to list more items before waiting for a sale.',
+  'trading.fee-desk': 'Keep more cash from each new CSWEAR sale. Each level saves $0.10 on a $100 listing. Instant Sell and Auto-Sell still deduct 15%.',
+  'collecting.storage-cases': 'Gain 50 inventory slots immediately. Keep more skins and loose stickers before you need to make room.',
+  'collecting.trophy-expansion': 'Display one more skin in the Trophy Room. Displayed skins stay in your inventory and are protected from sale.',
+  'trade-ups.specialist-throughput': 'Your Trade-Up Specialist can complete one more contract per day. Raise Maximum Contracts Per Shift in Business → Configure to use the higher daily limit.',
+  'trade-ups.candidate-scanning': 'Your Trade-Up Specialist can compare up to 10 more possible contracts per search, giving it more chances to find one that meets your limits.',
+  'trade-ups.safe-execution': 'Raise the highest approval threshold you can set by $100. In Business → Configure, choose when the Specialist must ask before using your skins. Covert contracts always need approval.',
+  'business.operating-desk': 'Let one more employee work at the same time. You still need to hire each employee and fund their wages.',
+  'business.training-plans': 'Pay 3% less per level when you train any employee. Buy this before training several employees to save more.',
+  'business.scheduler': 'Reduce the shortest allowed wait between employee actions by 3% per level. Shorten the interval in Business → Configure to get more work done per hour.',
+  'business.operation-batching': 'Process one more employee action at a time when several are due together. This clears a backlog without shortening individual timers.',
+  'business.warehouse-racks': 'Gain 100 inventory slots immediately. Keep more skins and loose stickers before you need to make room.',
+  'business.listing-infrastructure': 'Raise the Sales Assistant’s listing limit by 2. Increase Maximum Active Listings in Business → Configure to list more items before waiting for a sale.',
+  'business.overhead-controls': 'Cut every employee’s hourly wages by 2% per level. The same operating budget lasts longer.',
+  'business.scout-network': 'Your Market Scout can check 8 more offers in each search for a match. The Scout sends alerts and leaves the purchase to you.',
+  'business.contract-lab': 'Your Trade-Up Specialist can compare up to 8 more possible contracts per search, giving it more chances to find one that meets your limits.',
+  'business.junior-desk': 'Your Junior Trader can check 6 more designs per search for a deal. Your price and spending limits still apply.',
 }
 
 export const CAREER_UPGRADE_DEFINITIONS: CareerUpgradeDefinition[] = LEGACY_CAREER_UPGRADE_DEFINITIONS
@@ -253,7 +253,7 @@ export const CAREER_UPGRADE_DEFINITIONS: CareerUpgradeDefinition[] = LEGACY_CARE
       effectKey: 'opening.licenseDiscount', effectUnit: ' off licenses', effectPerLevel: .1,
       consumer: 'Case and capsule license checkout',
     } : {}),
-    ...(definition.id==='trade-ups.safe-execution'?{name:'Automatic spending limit'}:{}),
+    ...(definition.id==='trade-ups.safe-execution'?{name:'Trade-Up Approval Limit'}:{}),
     description: PLAYER_UPGRADE_DESCRIPTIONS[definition.id] ?? definition.description,
     ...(definition.id === 'case-opening.batch-controls' ? { name: 'Larger Case Batches' } : {}),
   }))
@@ -435,18 +435,21 @@ function formatMagnitude(definition: CareerUpgradeDefinition, level: number) {
 }
 
 export function getCareerUpgradeCurrentEffect(definition: CareerUpgradeDefinition, level: number) {
+  if (definition.id === 'business.scheduler') return (3 * level) + '% shorter minimum wait'
+  if (definition.id === 'trade-ups.safe-execution') return '$' + (500 + 100 * level) + ' maximum threshold'
+  if (definition.id === 'trade-ups.specialist-throughput') return (5 + level) + ' contracts per day'
+  if (definition.id === 'business.operation-batching') return level === 0 ? '1 action per check' : (1 + level) + ' actions per check'
+  if (definition.id === 'business.junior-desk') return (24 + 6 * level) + ' designs per search'
   if (definition.id === 'case-opening.batch-controls') return `Maximum: ${10 + 5 * level} cases`
   if (definition.id === 'collecting.storage-cases') return `Additional inventory slots: ${50 * level}`
   if (definition.id === 'collecting.trophy-expansion') return `Trophy Room Slots: ${12 + level}`
   if (definition.id === 'trading.fee-desk') return `CSWEAR Seller Fee: ${((CSWEAR_BASE_FEE - definition.effectPerLevel * level) * 100).toFixed(1)}%`
   if (definition.id === 'case-opening.presentation-drive') return '+' + level * 10 + '% reveal speed'
-  return level <= 0 ? 'Not active' : formatMagnitude(definition, level)
+  return formatMagnitude(definition, level)
 }
 
 export function getCareerUpgradeNextEffect(definition: CareerUpgradeDefinition, level: number) {
-  if (['case-opening.batch-controls', 'collecting.storage-cases', 'collecting.trophy-expansion', 'trading.fee-desk'].includes(definition.id) && level < definition.maxLevel) return getCareerUpgradeCurrentEffect(definition, level + 1)
-  if (definition.id === 'case-opening.presentation-drive' && level < definition.maxLevel) return getCareerUpgradeCurrentEffect(definition, level + 1)
-  return level >= definition.maxLevel ? 'Maximum level reached' : formatMagnitude(definition, level + 1)
+  return level >= definition.maxLevel ? 'Maximum level reached' : getCareerUpgradeCurrentEffect(definition, level + 1)
 }
 
 export function resetCareerUpgradesForPrestige(state: CareerUpgradeState, retentionRate = 0): CareerUpgradeState {

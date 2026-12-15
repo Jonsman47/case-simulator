@@ -1,3 +1,4 @@
+import { priceHistoryForSkin } from '../market/marketSimulation'
 import { getCurrentItemMarketValue } from '../utils/inventory'
 import {
   type CSSProperties,
@@ -484,7 +485,7 @@ export function InventoryView() {
           onSell={sellItem}
           onToggleFavorite={toggleItemFavorite}
           onToggleLock={toggleItemLock}
-          marketHistory={state.marketHistory}
+          marketHistory={priceHistoryForSkin(activeItem?.id, state)}
           marketValues={state.marketValues}
         />
       </Suspense>

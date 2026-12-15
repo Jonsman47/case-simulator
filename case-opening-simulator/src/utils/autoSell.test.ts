@@ -268,6 +268,25 @@ describe('shouldAutoSell', () => {
 })
 
 describe('Block rules and collectible grades',()=>{
+  it('counts this copy once, includes both endpoints and keeps unmatched drops in older programs', () => {
+    const item = makeItem()
+    const another = makeItem({instanceId: 'item-2', wear: WearCondition.WellWorn})
+    const rule: import('../data/models').AutoSellRule = {
+      id: 'copies', enabled: true, type: AutoSellRuleType.Program,
+      branches: [{action: 'sell', join: 'all', tests: [
+        {field: 'totalCopies', op: '>=', value: '2'},
+        {field: 'totalCopies', op: '<=', value: '2'},
+      ]}],
+    }
+    expect(shouldAutoSell(item, [rule], [item])).toBe(false)
+    expect(shouldAutoSell(item, [rule], [another])).toBe(true)
+    expect(shouldAutoSell(item, [rule], [item, another])).toBe(true)
+    expect(shouldAutoSell(item, [rule], [item, another, makeItem({instanceId: 'third'})])).toBe(false)
+    rule.fallback = 'sell'
+    expect(shouldAutoSell(item, [rule], [item])).toBe(true)
+    expect(shouldAutoSell({...item, isLocked: true}, [rule])).toBe(false)
+    expect(shouldAutoSell(item, [{...rule, branches: []}])).toBe(false)
+  })
   it('uses first match, respects protected editions and fails closed on empty fields',()=>{
     const item=makeItem()
     const program={id:'blocks',enabled:true,type:AutoSellRuleType.Program,branches:[

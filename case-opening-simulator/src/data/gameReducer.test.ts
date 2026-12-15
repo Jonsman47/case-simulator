@@ -1,3 +1,6 @@
+import { eventManager } from '../events/eventManager'
+import { parseGameSaveText, serializeGameState } from '../utils/save'
+import { priceHistoryForSkin } from '../market/marketSimulation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AUCTION_INSTANT_RESALE_COOLDOWN_MS, gameReducer } from './gameReducer'
 import { defaultDropsByRarity, defaultGameState, type GameState, type GameUiEvent } from './gameState'
@@ -45,6 +48,28 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     ...overrides,
   }
 }
+
+it('applies a crash once, keeps the graph through a save, and removes only the event effect on expiry', () => {
+  const now = Date.now()
+  const crash = eventManager.createEvent({ type: 'MarketCrash', startTime: now, durationMs: 60_000 })
+  const state = makeState({ upcomingEvents: [crash] })
+  const [id] = Object.keys(state.marketValues)
+  state.marketValues = { ...state.marketValues, [id]: 100 }
+  const started = gameReducer(state, {type: 'TICK_EVENTS', now})
+  expect(started.marketValues[id]).toBe(92)
+  expect(started.marketHistory[id].slice(-2).map(p => p.value)).toEqual([100, 92])
+  const loaded = parseGameSaveText(serializeGameState(started))
+  const ongoing = gameReducer(loaded, {type: 'TICK_EVENTS', now: now + 10_000})
+  expect(ongoing.activeMarketEvents).toHaveLength(1)
+  expect(ongoing.marketValues[id]).toBe(92)
+  const chart = priceHistoryForSkin(id, {...ongoing, marketHistory: {}})
+  expect(chart[id].map(p => p.value)).toEqual([100, 92])
+  const moved = { ...ongoing, marketValues: {...ongoing.marketValues, [id]: 101.2} }
+  const ended = gameReducer(moved, {type: 'TICK_EVENTS', now: now + 60_000})
+  expect(ended.marketValues[id]).toBe(110)
+  expect(ended.marketHistory[id].slice(-2).map(p => p.value)).toEqual([101.2, 110])
+  expect(ended.activeMarketEvents).toHaveLength(0)
+})
 
 function makePrestigeEligible(overrides: Partial<GameState> = {}): GameState {
   const state = makeState(overrides)

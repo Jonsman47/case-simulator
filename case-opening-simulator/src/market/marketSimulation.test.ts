@@ -38,6 +38,17 @@ function fixedPrng(value: number) {
 }
 
 describe('marketSimulation', () => {
+  it('avoids rounding gains when a temporary price change expires', () => {
+    const crash = createMarketEvent({type: 'MarketCrash', now: 1000, startTime: 1000, durationMs: MARKET_TICK_MS})
+    const options = {skins: testSkins, autoSchedule: false, elapsedMs: 0}
+    const started = tickMarket({...options, now: 1000, marketValues: {cheap_skin: .06},
+      activeEvents: [{...crash, affectedSkinIds: ['cheap_skin']}]})
+    const ended = tickMarket({...options, now: 1000 + MARKET_TICK_MS,
+      marketValues: started.marketValues, activeEvents: started.activeEvents})
+    expect(started.marketValues.cheap_skin).toBe(.06)
+    expect(ended.marketValues.cheap_skin).toBe(.06)
+  })
+
   it('evolves prices over time using a random walk', () => {
     const result = tickMarket({
       marketValues: {

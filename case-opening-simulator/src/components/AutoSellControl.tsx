@@ -12,7 +12,7 @@ export function AutoSellControl({ onRules, standalone }: { onRules: () => void; 
 
   return <section className="border border-cs-border bg-cs-panel p-3 text-sm" aria-label="Auto-Sell">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><Heading className="flex items-center gap-2 font-semibold text-cs-text"><BadgeDollarSign size={19} className="text-cs-green"/>Auto-Sell</Heading><p className="text-cs-muted">Matching new drops sell instantly. Preview your rules before enabling.</p><p className="mt-1 font-mono text-xs text-cs-text">{isOn ? 'On' : 'Off'}</p></div>
+      <div><Heading className="flex items-center gap-2 font-semibold text-cs-text"><BadgeDollarSign size={19} className="text-cs-green"/>Auto-Sell</Heading><p role="status" className={isOn?'font-semibold text-cs-green':'text-cs-muted'}><strong>{isOn ? 'On' : 'Off'}</strong> · {isOn ? 'Auto-Sell is active for future openings' : 'Preview your rules before enabling.'}</p></div>
       <div className="flex flex-wrap gap-2">
         <button className="min-h-11 border border-rarity-special bg-rarity-special/10 px-3 font-semibold text-rarity-special" onClick={() => hasRules ? onRules() : setDialog('intro')} type="button">{hasRules ? 'Change Rules' : 'Set Up Auto-Sell'}</button>
         {hasActiveRules ? <button className="min-h-11 border border-cs-border px-3 text-cs-text" onClick={() => isOn ? updateSettings({ autoSellEnabled: false }) : setDialog('enable')} type="button">{isOn ? 'Disable Auto-Sell' : 'Enable Auto-Sell'}</button> : null}

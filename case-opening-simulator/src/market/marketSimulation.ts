@@ -42,6 +42,9 @@ export interface ActiveMarketEvent {
   endTime?: number
   effectSummary?: string
   affectedSkinIds?: string[]
+  /** Captured once, so reloads never apply the same price change twice. */
+  appliedAt?: number
+  entryPrices?: Record<string, number>
   caseIds?: string[]
   totalImpact?: number
   allowOverlap?: boolean
@@ -66,6 +69,8 @@ export interface MarketEventLog {
 }
 
 export interface MarketTickInput {
+  autoSchedule?: boolean
+  previousEvents?: ActiveMarketEvent[]
   activeEvents?: ActiveMarketEvent[]
   casesOpened?: number
   eventChanceBonus?: number
@@ -134,15 +139,19 @@ function getAllSkinIds(skins: SkinBase[]) {
 function isKnifeOrGlove(skin: SkinBase) {
   const weapon = skin.weapon.toLowerCase()
 
-  return weapon.includes('knife') || weapon.includes('karambit') || weapon.includes('glove')
+  return skin.rarity === Rarity.SpecialItem || weapon.includes('bayonet') || weapon.includes('wraps') || weapon.includes('knife') || weapon.includes('karambit') || weapon.includes('glove')
 }
 
-function getRetiredCaseIds(caseDefinitions: CaseDefinition[] = CASE_DEFINITIONS, now = Date.now()) {
-  return caseDefinitions
+export function getRetiredCaseIds(caseDefinitions: CaseDefinition[] = CASE_DEFINITIONS, now = Date.now()) {
+  const retired = caseDefinitions
     .filter((caseDef) => {
       return caseDef.status === CaseStatus.Retired || Boolean(caseDef.retirement && caseDef.retirement.date <= now)
     })
     .map((caseDef) => caseDef.id)
+  // The live catalog has no retirement flags. Feature its three oldest cases.
+  return retired.length ? retired : [...caseDefinitions]
+    .sort((a,b) => (a.releaseDate ?? Infinity) - (b.releaseDate ?? Infinity))
+    .slice(0,3).map(c => c.id)
 }
 
 function getRetiredSkinIds(
@@ -203,10 +212,10 @@ const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
   KnifeWeekend: {
     type: 'KnifeWeekend',
     name: 'Knife & Glove Price Boost',
-    description: 'Eligible knife and glove prices rise gradually during this event. This changes skin values, not opening chances.',
+    description: 'Compare your knife and glove values before you sell. Drop chances stay the same.',
     durationMs: 2 * dayMs,
     totalImpact: 0.15,
-    effectSummary: 'Eligible knife and glove prices rise by up to 15% over two days.',
+    effectSummary: 'Knife and glove prices get a temporary 15% boost.',
     getAffectedSkinIds: (skins) => skins.filter(isKnifeOrGlove).map((skin) => skin.id),
   },
   MarketBoom: {
@@ -215,7 +224,7 @@ const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
     description: 'Demand surges across the entire skin market.',
     durationMs: 2 * dayMs,
     totalImpact: 0.08,
-    effectSummary: '+8% all skin prices over two days.',
+    effectSummary: 'All skin prices get a temporary 8% boost.',
     getAffectedSkinIds: getAllSkinIds,
   },
   MarketCrash: {
@@ -224,7 +233,7 @@ const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
     description: 'A panic sell-off pushes prices down across the board.',
     durationMs: 2 * dayMs,
     totalImpact: -0.08,
-    effectSummary: '-8% all skin prices over two days.',
+    effectSummary: 'All skin prices fall 8% while this event is active.',
     getAffectedSkinIds: getAllSkinIds,
   },
   OperationEvent: {
@@ -233,7 +242,7 @@ const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
     description: 'Limited operation stock appears and modern cases enter the spotlight.',
     durationMs: 3 * dayMs,
     totalImpact: 0.06,
-    effectSummary: '+6% operation case skin prices; selected locked cases become temporary event cases.',
+    effectSummary: 'Revolution and Kilowatt skin prices rise 6% during the event.',
     progressRequirement: 25,
     getAffectedSkinIds: getOperationSkinIds,
     getCaseIds: () => operationCaseIds,
@@ -244,7 +253,7 @@ const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
     description: 'Vaulted cases temporarily return and their drops climb in value.',
     durationMs: 7 * dayMs,
     totalImpact: 0.09,
-    effectSummary: '+9% retired case skin prices; retired cases become temporarily openable.',
+    effectSummary: 'Featured cases open without a license and their skin prices rise 9%.',
     progressRequirement: 50,
     getAffectedSkinIds: (skins, now) => getRetiredSkinIds(skins, CASE_DEFINITIONS, now),
     getCaseIds: (now) => getRetiredCaseIds(CASE_DEFINITIONS, now),
@@ -255,7 +264,7 @@ const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
     description: 'High-rarity collectors bid up standout inventory pieces.',
     durationMs: 7 * dayMs,
     totalImpact: 0.05,
-    effectSummary: '+5% Classified and higher prices over the event window.',
+    effectSummary: 'Classified and higher skin prices rise 5% during the event.',
     progressRequirement: 40,
     getAffectedSkinIds: (skins) => skins.filter((skin) => highRarities.has(skin.rarity)).map((skin) => skin.id),
   },
@@ -265,7 +274,7 @@ const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
     description: 'Players hunt profitable contract outcomes, lifting mid and high tier outputs.',
     durationMs: 2 * dayMs,
     totalImpact: 0.1,
-    effectSummary: '+10% likely trade-up result prices over two days.',
+    effectSummary: 'Restricted, Classified and Covert skin prices rise 10% during the event.',
     progressRequirement: 10,
     getAffectedSkinIds: (skins) => skins.filter((skin) => tradeUpResultRarities.has(skin.rarity)).map((skin) => skin.id),
   },
@@ -275,7 +284,7 @@ const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
     description: 'Legacy retired-case drops receive a short market lift.',
     durationMs: 5 * MARKET_TICK_MS,
     totalImpact: 0.05,
-    effectSummary: '+5% retired case skin prices over five ticks.',
+    effectSummary: 'Featured case skin prices rise 5% for five minutes.',
     getAffectedSkinIds: (skins, now) => getRetiredSkinIds(skins, CASE_DEFINITIONS, now),
   },
   OverSupplyDrop: {
@@ -284,7 +293,7 @@ const eventTemplates: Record<MarketEventType, MarketEventTemplate> = {
     description: 'Cheap common stock floods the market.',
     durationMs: 5 * MARKET_TICK_MS,
     totalImpact: -0.05,
-    effectSummary: '-5% cheap low-rarity prices over five ticks.',
+    effectSummary: 'Consumer, Industrial and Mil-Spec skins with a base price up to $1 fall 5% for five minutes.',
     getAffectedSkinIds: getOverSupplySkinIds,
   },
 }
@@ -612,16 +621,37 @@ function getTrend(previousValue: number, nextValue: number): MarketTrendArrow {
   return difference > 0 ? '↑' : '↓'
 }
 
-function getEventTickImpact(event: ActiveMarketEvent, elapsedMs = MARKET_TICK_MS) {
-  if (typeof event.totalImpact !== 'number') {
-    return event.impactPerTick ?? 0
+function priceFactors(events: ActiveMarketEvent[]) {
+  const factors = new Map<string, number>()
+  for (const event of events) {
+    const factor = Math.max(.01, 1 + (event.totalImpact ?? 0))
+    for (const id of event.affectedSkinIds ?? []) factors.set(id, (factors.get(id) ?? 1) * factor)
   }
+  return factors
+}
 
-  const startTime = event.startTime ?? event.startedAt ?? 0
-  const endTime = event.endTime ?? startTime + MARKET_TICK_MS
-  const duration = Math.max(MARKET_TICK_MS, endTime - startTime)
+// Keep a real before/after pair available even for designs outside the rolling
+// history budget. The snapshot lives only as long as its event.
+export function priceHistoryForSkin(id: string | undefined, state: {
+  activeMarketEvents: ActiveMarketEvent[]
+  marketHistory: MarketPriceHistory
+  marketValues: Record<string, number>
+  lastMarketTick: number
+}): MarketPriceHistory {
+  const { activeMarketEvents, marketHistory, marketValues, lastMarketTick } = state
+  if (!id || !activeMarketEvents?.length) return marketHistory ?? {}
 
-  return event.totalImpact * (Math.max(MARKET_TICK_MS, elapsedMs) / duration)
+  const points = new Map((marketHistory[id] ?? []).map(point => [point.timestamp, point.value]))
+  for (const event of activeMarketEvents) {
+    const before = event.entryPrices?.[id]
+    if (before === undefined || event.appliedAt === undefined) continue
+    points.set(event.appliedAt - 1, before)
+    if (!points.has(event.appliedAt)) {
+      points.set(event.appliedAt, roundMarketValue(before * (1 + (event.totalImpact ?? 0))))
+    }
+    if (lastMarketTick >= event.appliedAt) points.set(lastMarketTick, marketValues[id])
+  }
+  return { [id]: Array.from(points, ([timestamp, value]) => ({timestamp, value})).sort((a, b) => a.timestamp - b.timestamp) }
 }
 
 export function trimMarketPriceHistory(
@@ -718,6 +748,8 @@ function getSpecialEventCaseIds(activeEvents: ActiveMarketEvent[]) {
 
 export function tickMarket({
   activeEvents = [],
+  previousEvents = activeEvents,
+  autoSchedule = true,
   casesOpened = 0,
   eventChanceBonus = 0,
   eventHistory = [],
@@ -747,43 +779,51 @@ export function tickMarket({
     .map((event) => hydrateMarketEvent(event, now)))
   let nextUpcomingEvents = futureEvents
   const nextEventHistory = appendEventLog(eventHistory, expiredEvents, now)
-  const previousValues: Record<string, number> = {}
+  const applied = previousEvents.filter(event => event.appliedAt !== undefined)
+  const starting = currentEvents.filter(event => !applied.some(old => old.id === event.id))
+  const changed = starting.length > 0 || applied.length !== currentEvents.length
+  const ending = applied.filter(old => !currentEvents.some(event => event.id === old.id))
+  const oldFactors = priceFactors(applied)
+  const factors = changed ? priceFactors(currentEvents) : oldFactors
   const nextValues: Record<string, number> = {}
   const nextTrends: Record<string, MarketTrendArrow> = {}
+  const pull = 1 - 2 ** (-Math.max(0, elapsedMs) / 21_600_000)
 
   for (const skin of skins) {
-    const previousValue = marketValues[skin.id] ?? skin.baseValue
-    const randomWalkChange = getRandomWalkChange(skin, prng, elapsedMs)
-
-    previousValues[skin.id] = previousValue
-    // Mean-revert in log space. A six-hour half-life absorbs old shocks
-    // without forcing the sign of the next price move. Scale offline too.
-    const reference = Math.max(MIN_MARKET_VALUE, skin.baseValue)
-    const pull = 1 - 2 ** (-Math.max(0, elapsedMs) / 21_600_000)
-    const anchor = Math.log(reference / Math.max(MIN_MARKET_VALUE, previousValue)) * pull
-    nextValues[skin.id] = roundMarketValue(previousValue * Math.exp(randomWalkChange + anchor))
-  }
-
-  const combinedEventImpact = new Map<string, number>()
-
-  for (const event of currentEvents) {
-    const impact = getEventTickImpact(event, elapsedMs)
-
-    for (const skinId of event.affectedSkinIds ?? []) {
-      combinedEventImpact.set(skinId, (combinedEventImpact.get(skinId) ?? 0) + impact)
+    const previous = marketValues[skin.id] ?? skin.baseValue
+    const factor = factors.get(skin.id) ?? 1
+    // Change the price level once at each boundary. In between, ordinary
+    // movement reverts toward the adjusted reference with a six-hour half-life.
+    const oldFactor = oldFactors.get(skin.id) ?? 1
+    let adjusted = previous * factor / oldFactor
+    // A six-cent skin can still round to six cents during a crash. Undoing
+    // the percentage alone would make it seven cents even without a trade.
+    for (const event of ending) {
+      const entry = event.entryPrices?.[skin.id]
+      if (entry !== undefined && oldFactor === 1 + (event.totalImpact ?? 0)
+          && previous === roundMarketValue(entry * oldFactor)) {
+        adjusted = entry * factor
+        break
+      }
     }
+    const reference = Math.max(MIN_MARKET_VALUE, skin.baseValue * factor)
+    const anchor = Math.log(reference / Math.max(MIN_MARKET_VALUE, adjusted)) * pull
+    const walk = elapsedMs > 0 ? getRandomWalkChange(skin, prng, elapsedMs) : 0
+    nextValues[skin.id] = roundMarketValue(adjusted * Math.exp(walk + anchor))
+    nextTrends[skin.id] = getTrend(previous, nextValues[skin.id])
   }
 
-  for (const [skinId, impact] of combinedEventImpact) {
-    applyPercentChange(nextValues, [skinId], Math.min(0.08, Math.max(-0.08, impact)))
-  }
-
-  for (const skin of skins) {
-    nextValues[skin.id] = roundMarketValue(nextValues[skin.id] ?? skin.baseValue)
-    nextTrends[skin.id] = getTrend(previousValues[skin.id] ?? skin.baseValue, nextValues[skin.id])
-  }
-
-  const newEvent = maybeScheduleMarketEvent({
+  currentEvents = currentEvents.map(event => {
+    const previous = applied.find(old => old.id === event.id)
+    if (previous) return {...event, appliedAt: previous.appliedAt, entryPrices: previous.entryPrices}
+    const entryPrices = Object.fromEntries((event.affectedSkinIds ?? [])
+      .filter(id => marketValues[id] !== undefined).map(id => [id, marketValues[id]]))
+    return {...event, appliedAt: now, entryPrices}
+  })
+  const before = changed && recordHistory
+    ? appendMarketPriceHistory({marketHistory, marketValues, now: now - 1, skins, trackedSkinIds})
+    : marketHistory
+  const newEvent = autoSchedule && maybeScheduleMarketEvent({
     activeEvents: currentEvents,
     casesOpened,
     eventChanceBonus,
@@ -807,7 +847,7 @@ export function tickMarket({
     lastMarketTick: now,
     marketHistory: recordHistory
       ? appendMarketPriceHistory({
-          marketHistory,
+          marketHistory: before,
           marketValues: nextValues,
           now,
           skins,

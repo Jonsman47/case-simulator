@@ -1,3 +1,4 @@
+import { getCaseOperatorMaximumBatch, getOperatingCapacity, getScoutCandidateLimit } from '../business/business'
 import { getInventoryCapacity } from '../utils/inventoryCapacity'
 import { getCareerUpgradeEffect } from '../career/careerUpgrades'
 import { Insignia } from '../components/Insignia'
@@ -26,12 +27,10 @@ import {
   type CareerSpecializationId,
 } from '../career/careerProgress'
 import {
-  CAREER_UPGRADE_COUNTS,
   CAREER_UPGRADE_DEFINITIONS,
   getCareerUpgradeCurrentEffect,
   getCareerUpgradeNextEffect,
   getCareerUpgradeStatus,
-  getSpecializationUpgradeProgress,
   type CareerUpgradeDefinition,
   type UpgradeSpecialization,
 } from '../career/careerUpgrades'
@@ -51,9 +50,9 @@ const specializationCards: Array<{
   icon: LucideIcon
 }> = [
   { id: 'caseOpening', label: 'Case Opening', description: 'Improve the way you open and manage cases.', icon: PackageOpen },
-  { id: 'trading', label: 'Trading', description: 'Improve buying, selling and negotiating.', icon: TrendingUp },
+  { id: 'trading', label: 'Trading', description: 'Lower seller fees, manage listings and find deals.', icon: TrendingUp },
   { id: 'collecting', label: 'Collecting', description: 'Make it easier to track and build your skin collection.', icon: Gem },
-  { id: 'tradeUps', label: 'Trade-Ups', description: 'Improve your Trade-Up options and related tools.', icon: Repeat2 },
+  { id: 'tradeUps', label: 'Trade-Ups', description: 'Help the Trade-Up Specialist find contracts and set when to ask for approval.', icon: Repeat2 },
   { id: 'business', label: 'Business', description: 'Improve employees, automation and business management.', icon: BriefcaseBusiness },
 ]
 
@@ -83,14 +82,31 @@ function Metric({ label, value, testId }: { label: string; value: string; testId
 function UpgradeCard({ definition, expanded, onExpand }: { definition: CareerUpgradeDefinition; expanded: boolean; onExpand: () => void }) {
   const { dispatch, state } = useGame()
   const status = getCareerUpgradeStatus(definition, { career: state.career, money: state.money, upgrades: state.careerUpgrades })
-  const usage: Record<string, string> = {
-    'inventory.capacity': state.inventory.length + ' / ' + getInventoryCapacity(state) + ' slots in use',
-    'business.salesListingCapacity': state.marketplace.playerListings.length + ' listings active',
-    'business.scoutCandidates': state.business.watchlists.length + ' watchlists',
-    'business.tradeUpCandidates': state.business.dailyUsage.tradeUpContracts + ' contracts today',
-    'business.payrollDiscount': formatCurrency(state.business.financials.payroll) + ' payroll to date',
+  const family = CAREER_UPGRADE_DEFINITIONS.filter(d=>d.effectKey===definition.effectKey)
+  const purchased = family.reduce((sum,d)=>sum + (state.careerUpgrades.levels[d.id] ?? 0),0)
+  const maxLevel = family.reduce((sum,d)=>sum+d.maxLevel,0)
+  const bonus = getCareerUpgradeEffect(state.careerUpgrades,definition.effectKey)
+  const { employees } = state.business
+  // Several upgrades share a limit. Show the total the player can use,
+  // including training and previous purchases from the same group.
+  function effect(afterPurchase: boolean) {
+    if (afterPurchase && status.isMaxLevel) return 'Maximum level reached'
+    const extra = afterPurchase ? definition.effectPerLevel : 0
+    const total = bonus + extra
+    switch (definition.effectKey) {
+      case 'inventory.capacity': return (getInventoryCapacity(state) + extra) + ' inventory slots'
+      case 'business.salesListingCapacity': return (12 + total) + ' active listings'
+      case 'business.scoutCandidates': return (getScoutCandidateLimit(employees.marketScout.trainingLevel) + total) + ' offers per search'
+      case 'business.scoutWatchlists': {
+        const count = Math.min(14, 1 + employees.marketScout.trainingLevel + total)
+        return count === 1 ? '1 watchlist' : count + ' watchlists'
+      }
+      case 'business.caseOperatorBatch': return (getCaseOperatorMaximumBatch(employees.caseOperator.trainingLevel) + total) + ' per automatic batch'
+      case 'business.tradeUpCandidates': return (10 + total) + ' contracts per search'
+      case 'business.operatingCapacity': return (getOperatingCapacity(state.business) + total) + ' active employees'
+      default: return afterPurchase ? getCareerUpgradeNextEffect(definition, status.level) : getCareerUpgradeCurrentEffect(definition, status.level)
+    }
   }
-  const combined = CAREER_UPGRADE_DEFINITIONS.filter(d=>d.effectKey===definition.effectKey).length>1
   const canPurchase = !status.isMaxLevel && status.levelMet && status.activityMet && status.prerequisitesMet && status.canAfford
   const lockedReasons = [
     !status.levelMet ? `Career level ${definition.requiredLevel}` : '',
@@ -99,25 +115,20 @@ function UpgradeCard({ definition, expanded, onExpand }: { definition: CareerUpg
   ].filter(Boolean)
 
   return (
-    <article className={['min-w-0 border bg-cs-panel', canPurchase ? 'border-rarity-special/60' : status.level > 0 ? 'border-cs-green/50' : 'border-cs-border'].join(' ')} data-upgrade-id={definition.id}>
+    <article className={['min-w-0 border bg-cs-panel', canPurchase ? 'border-rarity-special/60' : purchased > 0 ? 'border-cs-green/50' : 'border-cs-border'].join(' ')} data-upgrade-id={definition.id}>
       <button aria-expanded={expanded} className="flex w-full items-start gap-3 p-3 text-left sm:p-4" onClick={onExpand} type="button">
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 font-semibold text-cs-text"><Insignia id={definition.id}/>{definition.name}</span><span className="font-mono text-[10px] uppercase text-cs-muted">Lv {status.level}/{definition.maxLevel}</span></span>
+          <span className="flex flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 font-semibold text-cs-text"><Insignia id={definition.id}/>{definition.name}</span><span className="font-mono text-[10px] uppercase text-cs-muted">Lv {purchased}/{maxLevel}</span></span>
           <span className="mt-1 block text-xs leading-5 text-cs-muted">{definition.description}</span>
 
-          <span className="mt-1 block text-xs font-medium text-rarity-special">{status.isMaxLevel ? 'Maximum Level' : 'Next Level'}: {getCareerUpgradeNextEffect(definition, status.level)}</span>
+          <span className="mt-1 block text-xs font-medium text-rarity-special">{effect(false)}{!status.isMaxLevel && <> → {effect(true)}</>}</span>
         </span>
         {expanded ? <ChevronUp className="mt-1 shrink-0 text-cs-muted" size={16} /> : <ChevronDown className="mt-1 shrink-0 text-cs-muted" size={16} />}
       </button>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cs-border px-3 py-2 text-xs sm:px-4"><span className="text-cs-muted">{status.isMaxLevel ? <BadgeCheck size={18}/> : lockedReasons.length ? <span className="inline-flex items-center gap-1"><LockKeyhole size={13}/>{lockedReasons.join(' · ')}</span> : canPurchase ? formatCurrency(status.cashCost) : 'More cash needed'}</span><button className="min-h-9 border border-rarity-special px-3 font-semibold text-rarity-special disabled:border-cs-border disabled:text-cs-muted" disabled={!canPurchase} onClick={() => dispatch({ type: 'PURCHASE_CAREER_UPGRADE', upgradeId: definition.id, now: Date.now() })} type="button">{status.isMaxLevel ? 'Fully Upgraded' : canPurchase ? 'Buy Upgrade' : formatCurrency(status.cashCost)}</button></div>
       {expanded ? (
         <div className="border-t border-cs-border p-3 sm:p-4">
-          <div className="mb-2 text-sm text-cs-muted">
-            {usage[definition.effectKey] && <p>{usage[definition.effectKey]}</p>}
-            {combined && <p>Total bonus · +{getCareerUpgradeEffect(state.careerUpgrades,definition.effectKey)} · Next purchase +{definition.effectPerLevel}. Best unlocked price per unit shown.</p>}
-            {!status.isMaxLevel && definition.effectKind==='discount' && <p>Break-even spend before rounding · {formatCurrency(status.cost/definition.effectPerLevel)}</p>}
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2"><Metric label="Current effect" value={getCareerUpgradeCurrentEffect(definition, status.level)} /><Metric label="Next effect" value={getCareerUpgradeNextEffect(definition, status.level)} /></div>
+          <div className="grid gap-2 sm:grid-cols-2"><Metric label="Current effect" value={effect(false)} /><Metric label="After purchase" value={effect(true)} /></div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-cs-border bg-cs-surface p-3">
             <div className="min-w-0 text-xs leading-5 text-cs-muted">
               {lockedReasons.length > 0 ? <p>Requires: {lockedReasons.join(' · ')}</p> : <p>All unlock requirements met.</p>}
@@ -136,7 +147,7 @@ export function Career() {
   const requestedUpgrade = params.get('upgrade')
   const requestedDefinition = CAREER_UPGRADE_DEFINITIONS.find((entry) => entry.id === requestedUpgrade)
   const [storedSpecialization, setSpecialization] = useSessionStorageState<UpgradeSpecialization>('career:specialization', 'caseOpening')
-  const specialization = requestedDefinition?.specialization ?? storedSpecialization
+  const specialization = CAREER_UPGRADE_DEFINITIONS.find(d => d.effectKey === requestedDefinition?.effectKey)?.specialization ?? storedSpecialization
   const [filter, setFilter] = useSessionStorageState<UpgradeFilter>('career:filter', 'all')
   const [search, setSearch] = useSessionStorageState('career:search', '')
   const [expandedId, setExpandedId] = useState<string>()
@@ -172,7 +183,8 @@ export function Career() {
     return [...groups.values()].map(group=>{
       const first=group[0]
       const next=group.find(d=>d.id===requestedUpgrade)??group.slice().sort((a,b)=>rank(a)-rank(b))[0]
-      return {...next,name:first.name,specialization:first.specialization,group:first.group}
+      return { ...next, name: first.name, specialization: first.specialization, group: first.group,
+        owned: group.some(d => statusById.get(d.id)!.level > 0) }
     })
   },[statusById,requestedUpgrade])
   const availableUpgradeCount = shop.filter(d=>{
@@ -191,7 +203,7 @@ export function Career() {
         if (filter === 'available') return !status.isMaxLevel && status.levelMet && status.activityMet && status.prerequisitesMet
         if (filter === 'affordable') return !status.isMaxLevel && status.levelMet && status.activityMet && status.prerequisitesMet && status.canAfford
         if (filter === 'locked') return !status.levelMet || !status.activityMet || !status.prerequisitesMet
-        if (filter === 'purchased') return status.level > 0
+        if (filter === 'purchased') return definition.owned
         if (filter === 'maxed') return status.isMaxLevel
         return true
       })
@@ -223,9 +235,9 @@ export function Career() {
       </header>
 
       <section className="border border-cs-border bg-cs-surface p-3 sm:p-4" aria-labelledby="specializations-title">
-        <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="mt-1 text-xl font-semibold text-cs-text" id="specializations-title">Specializations</h2></div><p className="text-xs text-cs-muted">{CAREER_UPGRADE_COUNTS.total} upgrades · Mix any paths</p></div>
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="mt-1 text-xl font-semibold text-cs-text" id="specializations-title">Specializations</h2></div><p className="text-xs text-cs-muted">{shop.length} upgrades · Mix any paths</p></div>
         <div className="content-card-grid mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5" role="tablist" aria-label="Career specializations">
-          {specializationCards.map((entry) => { const Icon = entry.icon; const progress = getSpecializationUpgradeProgress(state.careerUpgrades, entry.id); const active = entry.id === specialization; return <button aria-selected={active} className={['min-w-0 border p-3 text-left', active ? 'border-rarity-special bg-rarity-special/10' : 'border-cs-border bg-cs-panel hover:border-cs-muted'].join(' ')} key={entry.id} onClick={() => { setSpecialization(entry.id); setExpandedId(undefined); if (requestedUpgrade) setParams({}) }} role="tab" title={entry.description} type="button"><span className="flex items-center gap-2"><Icon className={active ? 'text-rarity-special' : 'text-cs-muted'} size={18} /><span className="font-semibold text-cs-text">{entry.label}</span></span><span className="mt-2 font-mono text-[10px] uppercase text-cs-muted">{progress.purchased} / {progress.nodes} owned</span></button> })}
+          {specializationCards.map((entry) => { const Icon = entry.icon; const path = shop.filter(d => d.specialization === entry.id); const active = entry.id === specialization; return <button aria-selected={active} className={['min-w-0 border p-3 text-left', active ? 'border-rarity-special bg-rarity-special/10' : 'border-cs-border bg-cs-panel hover:border-cs-muted'].join(' ')} key={entry.id} onClick={() => { setSpecialization(entry.id); setExpandedId(undefined); if (requestedUpgrade) setParams({}) }} role="tab" title={entry.description} type="button"><span className="flex items-center gap-2"><Icon className={active ? 'text-rarity-special' : 'text-cs-muted'} size={18} /><span className="font-semibold text-cs-text">{entry.label}</span></span><span className="mt-2 font-mono text-[10px] uppercase text-cs-muted">{path.filter(d => d.owned).length} / {path.length} owned</span></button> })}
         </div>
       </section>
 

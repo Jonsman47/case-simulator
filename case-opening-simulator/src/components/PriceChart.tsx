@@ -53,7 +53,7 @@ export function PriceChart({
           pointBackgroundColor: accentColor,
           pointBorderColor: '#080b10',
           pointRadius: 2,
-          tension: 0.32,
+          cubicInterpolationMode: 'monotone',
         },
       ],
     }),

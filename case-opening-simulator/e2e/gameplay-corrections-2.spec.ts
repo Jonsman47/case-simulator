@@ -30,3 +30,29 @@ test('Auto-Sell is reachable and previews rules at desktop size', async ({ page 
   await expect(page.getByText(/On · Saved/)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1366)
 })
+
+test('a live crash changes the catalog price and chart exactly once across reloads', async ({page}) => {
+  const key = 'case-opening-simulator:game-state'
+  await page.goto('/events')
+  await page.getByRole('button', {name: 'Skip beginner tutorial'}).click()
+  await page.waitForFunction(k => !!localStorage.getItem(k), key)
+  const save = await page.evaluate(k => JSON.parse(localStorage.getItem(k)!), key)
+  const now = Date.now()
+  save.state.settings.marketSimulationEnabled = false
+  save.state.activeEvents = []
+  save.state.upcomingEvents = [{id: 'test-crash', type: 'MarketCrash', startTime: now - 1000, endTime: now + 60_000}]
+  await page.addInitScript(({key, save}) => {
+    if (sessionStorage.getItem('crash-started')) return
+    localStorage.setItem(key, JSON.stringify(save))
+    sessionStorage.setItem('crash-started', 'true')
+  }, {key, save})
+  const card = page.locator('#event-test-crash')
+  await page.reload()
+  await card.locator('summary').click()
+  await expect(card).toContainText('-8%')
+  const prices = await card.locator('summary').innerText()
+  const [before, after] = [...prices.matchAll(/\$([\d,.]+)/g)].map(m => Number(m[1].replaceAll(',', '')))
+  expect(after).toBeCloseTo(before * 0.92, 2)
+  await page.reload()
+  await expect(card.locator('summary')).toHaveText(prices)
+})

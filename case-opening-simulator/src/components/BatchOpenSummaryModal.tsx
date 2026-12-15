@@ -120,6 +120,11 @@ export function BatchOpenSummaryModal({
     const inventoryById = new Map(inventory.map((item) => [item.instanceId, item]))
     return items.flatMap((item) => inventoryById.get(item.instanceId) ?? [])
   }, [inventory, items])
+  const autoSoldIds = new Set(autoSoldItems.map(item => item.instanceId))
+  const manualProceeds = transactions.reduce((sum, sale) =>
+    sale.type === 'instant-sale' && sale.source !== 'auto-sell' && openingNumbers.has(sale.item.instanceId)
+      ? sum + sale.price : sum, 0)
+  const paidTotal = saleValue + manualProceeds
   const ownedIds = useMemo(() => new Set(ownedItems.map((item) => item.instanceId)), [ownedItems])
   const unavailable = new Set(protectedIds)
   const best = useMemo(()=>{
@@ -174,7 +179,7 @@ export function BatchOpenSummaryModal({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="font-mono text-xs uppercase text-rarity-special">{caseName}</p>
-            <h2 className="text-xl font-semibold text-cs-text">{capsules?'Your Capsule Results':'Your Case Results'}</h2>
+            <h2 data-onboarding-target="opening-result" className="text-xl font-semibold text-cs-text">{capsules?'Your Capsule Results':'Your Case Results'}</h2>
             <p className="mt-1 text-sm text-cs-muted">{repeats>0 && <>Repeats in this batch · {repeats}</>}</p>
             <div className="mt-2 flex flex-wrap gap-1">
               <SummaryPill label={capsules?'Capsules Opened':'Cases Opened'} value={openedCount.toLocaleString()} />
@@ -216,6 +221,7 @@ export function BatchOpenSummaryModal({
                       openingNumber={openingNumbers.get(item.instanceId)}
                       key={item.instanceId}
                       selected={selectedIds.has(item.instanceId)}
+                      autoSold={autoSoldIds.has(item.instanceId)}
                       owned={ownedIds.has(item.instanceId)}
                       onSelect={() => setSelectedIds((current) => { const next = new Set(current); if (next.has(item.instanceId)) next.delete(item.instanceId); else next.add(item.instanceId); return next })}
                       onInspect={() => setInspectId(item.instanceId)}
@@ -224,13 +230,19 @@ export function BatchOpenSummaryModal({
         </div>
         </div>
         <div data-expanded={more} className="result-tools z-10 flex shrink-0 flex-wrap gap-2 border-t border-cs-border bg-cs-surface p-3 text-sm">
-          <p className="w-full text-xs text-cs-muted"><span>{message('{0} of {1} Selected',selectedItems.length,ownedItems.length)}</span> · <span>Instant Sale Total: {formatCurrency(netTotal)}</span></p>
+          <div className="flex w-full flex-wrap gap-x-3 gap-y-1 text-xs text-cs-muted">
+            {paidTotal > 0 && <strong className="text-cs-green">Instant Sale Total: {formatCurrency(paidTotal)} · Paid</strong>}
+            {ownedItems.length > 0 && <span>{message('{0} of {1} Selected',selectedItems.length,ownedItems.length)}</span>}
+            {selectedItems.length > 0 && <span>{paidTotal > 0 ? 'Sell selected for' : 'Instant Sale Total'}: {formatCurrency(netTotal)}</span>}
+          </div>
           <button className="result-more min-h-11 border border-cs-border px-3" aria-expanded={more} onClick={()=>setMore(!more)}>{more?"Less":"More"}</button>
+          {ownedItems.length > 0 && <>
           <button className="result-extra min-h-9 border border-cs-border px-2" onClick={() => setSelectedIds(new Set(eligible.map(item=>item.instanceId)))} type="button">Select All</button>
           <button className="result-extra min-h-9 border border-cs-border px-2" onClick={() => setSelectedIds(new Set())} type="button">Clear Selection</button>
           <button className="min-h-11 border border-cs-green px-3 font-semibold text-cs-green disabled:opacity-40" disabled={selectedItems.length === 0 || netTotal <= 0 || protectedItems.length > 0 || invalidQuoteItems.length > 0 || Boolean(pendingSale && !saleSettled)} onClick={() => setConfirmSell(true)} type="button">Sell Selected</button>
           <button className="result-extra min-h-11 border border-cs-border px-3 disabled:opacity-40" disabled={selectedItems.length === 0 || !canListOnMarket} onClick={() => { onClose(); navigate(`/cswear?tab=sell&items=${encodeURIComponent(selectedItemIds.join(','))}`) }} title={canListOnMarket ? undefined : 'Reach Career level 3 to unlock CSWEAR'} type="button">List on CSWEAR</button>
           {spares.length>0 && <button className="result-extra min-h-11 border border-cs-border px-3" onClick={()=>setSelectedIds(new Set(spares.map(i=>i.instanceId)))} type="button">Select spares · {spares.length}</button>}
+          </>}
           <button className="min-h-11 border border-cs-border px-3" onClick={onClose} type="button">Close</button>
           <button className="result-extra min-h-11 border border-cs-border px-3" onClick={() => { onClose(); navigate('/auto-sell') }} type="button">Auto-Sell</button>
           {onOpenAgain ? <button className="min-h-11 border border-rarity-special px-3 text-rarity-special" onClick={onOpenAgain} type="button"><Repeat2 className="mr-1 inline" size={16} />Open Another {openedCount}</button> : null}
@@ -270,6 +282,7 @@ function DropSummaryCard({
   item,
   openingNumber,
   selected = false,
+  autoSold = false,
   owned = true,
   onSelect,
   onInspect,
@@ -281,6 +294,7 @@ function DropSummaryCard({
   item: SkinInstance
   openingNumber?: number
   selected?: boolean
+  autoSold?: boolean
   owned?: boolean
   onSelect?: () => void
   onInspect?: () => void
@@ -290,12 +304,12 @@ function DropSummaryCard({
   return (
     <article
       className={[
-        'border bg-cs-surface p-2',
+        'relative border bg-cs-surface p-2',
         isHighlighted ? 'shadow-glow' : '',
       ].join(' ')}
       style={{ borderColor: rarityColor }}
     >
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs"><span className="font-mono text-rarity-special">{item.stickerGrade?'Capsule':'Case'} {String(openingNumber ?? 1).padStart(2, '0')}</span>{onSelect && owned ? <label className="flex min-h-10 items-center gap-2"><input className="h-5 w-5" aria-label={message(item.stickerGrade ? 'Select {0}, capsule {1}' : 'Select {0}, case {1}', item.weapon+' | '+item.finish, openingNumber ?? 1)} checked={selected} onChange={onSelect} type="checkbox" />{selected ? 'Selected' : 'Select'}</label> : <span className="text-cs-muted">No longer held</span>}</div>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs"><span className="font-mono text-rarity-special">{item.stickerGrade?'Capsule':'Case'} {String(openingNumber ?? 1).padStart(2, '0')}</span>{onSelect && owned ? <label className="flex min-h-10 items-center gap-2"><input className="h-5 w-5" aria-label={message(item.stickerGrade ? 'Select {0}, capsule {1}' : 'Select {0}, case {1}', item.weapon+' | '+item.finish, openingNumber ?? 1)} checked={selected} onChange={onSelect} type="checkbox" />{selected ? 'Selected' : 'Select'}</label> : autoSold ? <span className="text-red-400">Auto-sold</span> : <span className="text-cs-muted">No longer held</span>}</div>
       <div className="flex items-center gap-2">
         {onInspect ? <button aria-label={`Inspect ${item.weapon} | ${item.finish}`} onClick={onInspect} type="button"><AssetImage alt="" className={isCompact ? 'h-10 w-10 object-contain' : 'h-12 w-12 object-contain'} draggable={false} src={item.image} /></button> : <AssetImage alt="" className={isCompact ? 'h-10 w-10 object-contain' : 'h-12 w-12 object-contain'} draggable={false} src={item.image} />}
         <div className="min-w-0">
@@ -307,6 +321,7 @@ function DropSummaryCard({
           </p>
         </div>
       </div>
+      {autoSold && <span aria-hidden="true" translate="no" className="pointer-events-none mx-auto my-3.5 block w-fit -rotate-[18deg] rounded border-[3px] border-red-500 bg-black/75 px-3 py-0.5 text-2xl font-black tracking-widest text-red-500 shadow-lg">SOLD</span>}
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="font-mono text-[10px] uppercase text-cs-muted">
           {item.stickerGrade ?? getSkinRarityLabel(item)}

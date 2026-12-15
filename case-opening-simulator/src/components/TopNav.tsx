@@ -265,7 +265,7 @@ export function TopNav({ isAdminUser = false, state = defaultGameState, dispatch
       </div>
 
       {isDrawerOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm lg:hidden">
+        <div className="fixed inset-0 z-[61] bg-black/70 backdrop-blur-sm lg:hidden">
           <div
             aria-label="Primary navigation"
             aria-modal="true"

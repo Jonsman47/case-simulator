@@ -26,6 +26,7 @@ function CapsuleDetail({ capsule, close }: { capsule: StickerCapsule; close: () 
   const free = getInventoryFreeSlots(state)
   const [confirm, setConfirm] = useState(false)
   const canTrade = isFeatureUnlocked(state, 'cswear')
+  const [params] = useSearchParams()
   const [selected, select] = useState('')
   const counts = useMemo(() => {
     const map = new Map<string, number>()
@@ -38,6 +39,7 @@ function CapsuleDetail({ capsule, close }: { capsule: StickerCapsule; close: () 
         <AssetImage className="w-16" alt="" src={capsule.image}/>
         <div><h2>{capsule.name}</h2><p>{cash(definition.cost)} per opening · {free} free inventory slots</p></div>
       </div>
+      {params.get('guide') === '1' && <p role="status" className="mb-3 rounded border border-rarity-special p-3 text-sm text-rarity-special">{selected ? 'The percentage below that design is its chance per opening. Close this preview to continue the guide.' : 'Select any design below to see its exact chance. You can explore for free without buying a license.'}</p>}
       {owned ? <>
         <CaseOpenControls unit="capsules" canOpen={free > 0} caseDef={definition} maxQuantity={getCareerMultiOpenBatch(state.careerUpgrades)}
           money={state.money} openingCredits={state.dailyRewards.openingCredits} onOpen={(quantity, options) => {

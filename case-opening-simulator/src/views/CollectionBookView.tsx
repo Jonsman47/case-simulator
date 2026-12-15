@@ -1,3 +1,4 @@
+import { priceHistoryForSkin } from '../market/marketSimulation'
 import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { BookOpen, Bookmark, ChevronLeft, ChevronRight, Layers, ScanSearch, Sticker } from 'lucide-react'
 import { useGame } from '../hooks/useGame'
@@ -69,6 +70,13 @@ export function CollectionBookView({personal = false}: {personal?:boolean}) {
           price:state.marketValues[item.id] ?? item.baseValue}
       })
   },[entries,book.seen,book.memories,book.page,volume,copies,state.marketValues])
+  const missingBySource = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const card of all) {
+      if (!card.seen) for (const id of card.sources) counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+    return counts
+  }, [all])
   const {query,source,status,grade} = filters
   const subset = useMemo(()=>{
     const term = query.trim().toLowerCase()
@@ -157,7 +165,7 @@ export function CollectionBookView({personal = false}: {personal?:boolean}) {
     <header className="folio-heading">
       <h1><BookOpen/>Collection Book</h1>
       <div className="folio-progress" aria-live="polite">
-        <strong>{found} / {subset.length}</strong><span>{percent.toLocaleString(lang)}%</span>
+        <strong>{found} / {subset.length} · {percent.toLocaleString(lang)}%</strong><span>{subset.length - found} undiscovered</span>
         <progress title={tabName} value={found} max={subset.length||1} aria-label="Overall Completion"/>
       </div>
     </header>
@@ -178,7 +186,7 @@ export function CollectionBookView({personal = false}: {personal?:boolean}) {
       <input type="search" aria-label="Find design" placeholder="Find design" value={query} onChange={e=>reset({...filters,query:e.target.value})}/>
       <select aria-label="Album source" value={source} onChange={e=>reset({...filters,source:e.target.value})}>
         <option value="">All sources</option>
-        {sources.filter(c=>('stickers' in c)===(tab==='stickers')).map(c=><option translate="no" key={c.id} value={c.id}>{c.name}</option>)}
+        {sources.filter(c=>('stickers' in c)===(tab==='stickers')).map(c=><option translate="no" key={c.id} value={c.id}>{c.name} · {missingBySource.get(c.id) ?? 0} undiscovered</option>)}
       </select>
       <select aria-label="Rarity" value={grade} onChange={e=>reset({...filters,grade:e.target.value})}>
         <option value="">All rarities</option>
@@ -258,6 +266,6 @@ export function CollectionBookView({personal = false}: {personal?:boolean}) {
       onClose={()=>setInstance(undefined)} onItemChange={i=>setInstance(i.instanceId)}
       onAddToTrophyRoom={(id,slot)=>assignTrophyItem(slot,id)} onSell={sellItem}
       onToggleFavorite={toggleItemFavorite} onToggleLock={toggleItemLock}
-      marketHistory={state.marketHistory} marketValues={state.marketValues}/></Suspense>}
+      marketHistory={priceHistoryForSkin(item.id, state)} marketValues={state.marketValues}/></Suspense>}
   </section>
 }
