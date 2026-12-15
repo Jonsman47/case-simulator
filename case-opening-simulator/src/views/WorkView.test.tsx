@@ -143,9 +143,9 @@ describe('WorkView', () => {
     expect(screen.getByText('Circuit Repair')).toBeInTheDocument()
     expect(screen.queryByText('Clean The Floor')).not.toBeInTheDocument()
     expect(screen.queryByText('Wash Skins')).not.toBeInTheDocument()
-    expect(screen.getByText('+$10')).toBeInTheDocument()
+    expect(screen.getByText('+$3')).toBeInTheDocument()
     expect(screen.getByText('+$20')).toBeInTheDocument()
-    expect(screen.getByText('+$9.10–$18.90')).toBeInTheDocument()
+    expect(screen.getByText('+$6.50–$13.50')).toBeInTheDocument()
     expect(screen.getByText('+$12.60–$23.40')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Diamond Miner' })).toHaveAttribute('src', '/assets/work/ore-diamond.png')
     expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(8)
@@ -169,7 +169,7 @@ describe('WorkView', () => {
       gameId: 'poopCleaning',
       now: Date.now(),
     })
-    expect(screen.getByText('Yard cleared. +$10')).toBeInTheDocument()
+    expect(screen.getByText('Yard cleared. +$3')).toBeInTheDocument()
   })
 
   it('randomizes Sort Boxes positions each time the job starts', () => {

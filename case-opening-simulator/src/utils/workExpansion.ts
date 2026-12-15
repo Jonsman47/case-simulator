@@ -70,7 +70,8 @@ export function calculateMiningPerformance(
     (resources.gold ?? 0) * 4 +
     (resources.diamond ?? 0) * 9
   const depthScore = Math.max(0, deepestRow) / Math.max(1, totalRows - 1)
-  return Math.min(1, value / 24 * 0.75 + depthScore * 0.25)
+  const cleared = Object.values(resources).reduce((sum, n) => sum + n, 0)
+  return Math.min(1, value / 20 * .55 + depthScore * .25 + Math.min(1, cleared / 12) * .2)
 }
 
 export interface GridPoint {

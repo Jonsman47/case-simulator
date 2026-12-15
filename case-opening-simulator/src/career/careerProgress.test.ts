@@ -142,8 +142,8 @@ describe('Career XP event pipeline', () => {
       performance: 1,
     })
 
-    expect(completed.career.specializations.work.currentRunXp).toBe(65)
-    expect(replayed.career.specializations.work.currentRunXp).toBe(65)
+    expect(completed.career.specializations.work.currentRunXp).toBe(60)
+    expect(replayed.career.specializations.work.currentRunXp).toBe(60)
   })
 
   it('uses known item cost basis for realized trade XP and rejects self-trades', () => {

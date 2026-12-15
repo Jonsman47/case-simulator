@@ -60,7 +60,7 @@ export function getFeatureProgress(state: GameState): FeatureProgress[] {
     { id: 'cswear', name: 'CSWEAR', description: 'Reach level 3 to make offers and list items for a lower selling fee.', current: Math.min(3, level), target: 3, path: '/cswear' },
     { id: 'trade-ups', name: 'Trade-Ups', description: 'Collect ten skins of matching rarity and edition, or five eligible Covert skins, to preview an exchange.', ...contract, path: '/trade-ups' },
     { id: 'business', name: 'Business', description: 'At level 15 you can hire help to open cases or sell duplicates while you play.', current: Math.min(15, level), target: 15, path: '/business' },
-    { id: 'prestige', name: 'Prestige', description: 'At level 20, preview which playstyles can earn permanent bonuses in a fresh run.', current: Math.min(20, level), target: 20, path: '/prestige' },
+    { id: 'prestige', name: 'Prestige', description: 'At level 8, preview which playstyles can earn permanent bonuses in a fresh run.', current: Math.min(8, level), target: 8, path: '/prestige' },
   ]
   const progress = rows.map((row) => ({ ...row, unlocked: permanent.has(row.id) || row.current >= row.target || (row.id === 'cswear' && usedMarket) || (row.id === 'trade-ups' && state.statistics.tradeUpsCompleted > 0) || (row.id === 'business' && usedBusiness) || (row.id === 'prestige' && (prestige.canPrestige || state.prestigeLevel > 0)) }))
   progressCache.set(state, progress)

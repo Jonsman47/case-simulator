@@ -2125,20 +2125,20 @@ describe('gameReducer OPEN_CASE', () => {
     expect(invalidState.money).toBe(10)
   })
 
-  it('awards exactly ten dollars for poop cleaning from zero money', () => {
+  it('awards exactly three dollars for poop cleaning from zero money', () => {
     const state = makeState({ money: 0 })
     const nextState = gameReducer(state, {
       type: 'COMPLETE_POOP_CLEANING',
       now: 1_782_216_000_000,
     })
 
-    expect(nextState.money).toBe(10)
+    expect(nextState.money).toBe(3)
     expect(nextState.lastPoopCleaningAt).toBe(1_782_216_000_000)
-    expect(nextState.statistics.moneyEarned).toBe(10)
+    expect(nextState.statistics.moneyEarned).toBe(3)
     expect(nextState.statistics.itemSaleRevenue).toBe(0)
     expect(findUiEvent(nextState, 'minigame_completed')).toMatchObject({
       name: 'Poop Cleaning',
-      reward: 10,
+      reward: 3,
       createdAt: 1_782_216_000_000,
     })
   })
@@ -2166,7 +2166,7 @@ describe('gameReducer OPEN_CASE', () => {
     expect(blockedState.money).toBe(10)
     expect(blockedState.lastPoopCleaningAt).toBe(completedAt)
     expect(blockedState.lastError).toBe('Poop Cleaning is still on cooldown.')
-    expect(allowedState.money).toBe(20)
+    expect(allowedState.money).toBe(13)
     expect(allowedState.lastPoopCleaningAt).toBe(completedAt + 180_000)
   })
 
@@ -2183,13 +2183,13 @@ describe('gameReducer OPEN_CASE', () => {
       now: completedAt,
     })
 
-    expect(afterBoxes.money).toBe(30)
+    expect(afterBoxes.money).toBe(23)
     expect(afterBoxes.workMiniGameCooldowns).toMatchObject({
       poopCleaning: completedAt,
       sortBoxes: completedAt,
     })
     expect(afterBoxes.lastPoopCleaningAt).toBe(completedAt)
-    expect(afterBoxes.statistics.moneyEarned).toBe(30)
+    expect(afterBoxes.statistics.moneyEarned).toBe(23)
   })
 
   it('rewards each expansion game exactly once and records separate cooldowns', () => {
@@ -2225,8 +2225,8 @@ describe('gameReducer OPEN_CASE', () => {
       now: completedAt,
     })
 
-    expect(nextState.money).toBe(10)
-    expect(nextState.statistics.moneyEarned).toBe(10)
+    expect(nextState.money).toBe(3)
+    expect(nextState.statistics.moneyEarned).toBe(3)
   })
 
   it('blocks duplicate Work mini-game rewards during their own cooldown', () => {
@@ -2268,10 +2268,10 @@ describe('gameReducer OPEN_CASE', () => {
       performance: 100,
     })
 
-    expect(first.money).toBe(18.9)
+    expect(first.money).toBe(13.5)
     expect(first.statistics.workJobsCompleted).toBe(1)
     expect(first.statistics.bestPrecisionScore).toBe(1)
-    expect(duplicate.money).toBe(18.9)
+    expect(duplicate.money).toBe(13.5)
     expect(duplicate.statistics.workJobsCompleted).toBe(1)
     expect(duplicate.lastError).toBe('Precision Strike is still on cooldown.')
   })

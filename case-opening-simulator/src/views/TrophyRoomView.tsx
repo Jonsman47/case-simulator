@@ -80,7 +80,7 @@ function TrophySlotCard({
         {premium > 0 && <span title="Included in this skin’s estimated value">+{formatCurrency(premium)} craft</span>}
       </div>}
       <h3 style={{color:rarityColor}}>{displayItem.weapon} | {displayItem.finish}</h3>
-      <p className="text-xs text-cs-muted">{getWearLabel(displayItem.wear)} · {displayItem.floatValue.toFixed(6)} · {formatCurrency(value)}</p>
+      <p className="text-xs text-cs-muted">{displayItem.stickerGrade ? displayItem.stickerGrade + " · Unapplied" : getWearLabel(displayItem.wear) + " · " + displayItem.floatValue.toFixed(6)} · {formatCurrency(value)}</p>
       <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
         <ItemEditionBadge compact item={displayItem} />
         <PatternBadge compact item={displayItem} />
@@ -138,6 +138,36 @@ export function TrophyRoomView() {
   const trophyScore = getTrophyScoreForInventory(state.trophyAssignments, state.inventory, state.marketValues)
   const combinedValue = getTrophyCombinedValue(state.trophyAssignments, state.inventory, state.marketValues)
   const filledCount = slotDefinitions.filter((slot) => state.trophyAssignments[slot.id]).length
+  function postcard() {
+    // An opt-in local keepsake containing only the displayed designs.
+    const canvas = document.createElement('canvas')
+    canvas.width = 1200
+    canvas.height = 190 + displayed.length * 86
+    const c = canvas.getContext('2d')
+    if (!c) return
+    c.fillStyle='#101926'
+    c.fillRect(0,0,canvas.width,canvas.height)
+    c.fillStyle='#e6bd70'
+    c.font='bold 46px system-ui'
+    c.fillText(prefs.title || 'Private collection', 56,80,1080)
+    displayed.forEach((item,i)=>{
+      c.fillStyle='#1d3043'
+      c.fillRect(56,128+i*86,1088,76)
+      c.fillStyle='#e6bd70'
+      c.font='22px monospace'
+      c.fillText(String(i+1).padStart(2,'0'),82,174+i*86)
+      c.fillStyle='#eff4ff'
+      c.font='bold 26px system-ui'
+      c.fillText(item.weapon+'  /  '+item.finish,151,175+i*86,700)
+      c.fillStyle='#95cecb'
+      c.font='20px system-ui'
+      c.fillText(item.stickerGrade??getWearLabel(item.wear),885,173+i*86,240)
+    })
+    const link=document.createElement('a')
+    link.download='collection.png'
+    link.href=canvas.toDataURL()
+    link.click()
+  }
   const displayed=state.inventory.filter(item=>Object.values(state.trophyAssignments).some(a=>a?.itemId===item.instanceId))
   const honors=[
     {label:'Curator',goal:5,count:new Set(displayed.map(item=>item.id)).size,hint:'different finishes'},
@@ -179,10 +209,11 @@ export function TrophyRoomView() {
 
   return (<section className={'gallery '+prefs.theme+(presenting && filledCount?' presenting':'')}>
     <div className="gallery-head">
-      <div><p className="uppercase tracking-widest text-xs">Trophy Room</p><h1>{prefs.title||'Private collection'}</h1></div>
+      <div><p className="uppercase tracking-widest text-xs">Trophy Room</p><h1>{prefs.title||'Private collection'}</h1><Link className="text-sm text-rarity-special" to="/album">Craft memories →</Link></div>
       <div className="flex gap-2 flex-wrap">            <SummaryPill label="Room Score" value={String(trophyScore)} />
             <SummaryPill label="Combined Value" value={formatCurrency(combinedValue)} />
             <SummaryPill label="Filled Slots" value={`${filledCount}/${slotDefinitions.length}`} /></div>
+      <button className="chip-btn" disabled={!displayed.length} onClick={postcard}>Save postcard</button>
       <button className="chip-btn" disabled={!displayed.length} onClick={()=>setPresenting(!presenting)}>{presenting?'Edit room':'Showcase'}</button>
     </div>
     {!presenting && <div className="decor">
@@ -256,7 +287,7 @@ export function TrophyRoomView() {
               <span className="h-12 w-16 shrink-0"><SkinArtwork item={item}/></span>
               <span className="min-w-0 text-sm text-cs-text">
                 {item.weapon} | {item.finish}
-                <span className="block text-xs text-cs-muted">{getWearLabel(item.wear)} · {item.floatValue.toFixed(6)} <span className="sr-only">{item.instanceId}</span></span>
+                <span className="block text-xs text-cs-muted">{item.stickerGrade ? item.stickerGrade + " · Unapplied" : getWearLabel(item.wear) + " · " + item.floatValue.toFixed(6)} <span className="sr-only">{item.instanceId}</span></span>
                 <AppliedStickerStrip item={item}/>
               </span>
               <span className="ml-auto"><Quality item={item}/></span>

@@ -24,7 +24,7 @@ describe('achievement catalog', () => {
 
   it('defines measurable progress for every active achievement', () => {
     const active = ACHIEVEMENTS.filter((achievement) => !achievement.isRetired)
-    expect(active).toHaveLength(129)
+    expect(active).toHaveLength(132)
     expect(active.every((achievement) => achievement.getProgress && achievement.target && achievement.target > 0)).toBe(true)
   })
 

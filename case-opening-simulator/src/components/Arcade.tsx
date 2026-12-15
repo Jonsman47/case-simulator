@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../hooks/useGame'
 import { getClickIncomeMultiplier } from '../data/upgrades'
 import { getSkillMinigameRewardMultiplier } from '../data/skills'
-import { getWorkBaseReward } from '../utils/workMinigames'
+import { getWorkBaseReward, getWorkMiniGameCooldownRemaining } from '../utils/workMinigames'
 import { formatCurrency } from '../utils/format'
 
 export function WarehouseRushJob() { return <Arcade flight={false} /> }
@@ -19,9 +19,12 @@ function Arcade({flight}: {flight: boolean}) {
   const input = useRef((key: string) => { void key })
   const [phase, setPhase] = useState<Phase>('ready')
   const [score, setScore] = useState(0)
-  const [best, setBest] = useState(0)
-  const [replay,setReplay] = useState(false)
-  const cash = getWorkBaseReward(id, 1, score) * getWorkPayMultiplier(state.career) * getClickIncomeMultiplier(state.upgrades) * getSkillMinigameRewardMultiplier(state.learnedSkillNodeIds)
+  const [day] = useState(()=>Math.floor(Date.now()/86400000))
+  const course = id + '-' + day
+  const [practice] = useState(()=>getWorkMiniGameCooldownRemaining(id, Date.now(),state.workMiniGameCooldowns)>0)
+  const [best, setBest] = useState(state.stickerBook.bestScores?.[id] ?? 0)
+  const [replay,setReplay] = useState(practice)
+  const cash = phase === 'paid' && state.workSettlement?.id === id ? state.workSettlement.paid : getWorkBaseReward(id, 1, score) * getWorkPayMultiplier(state.career) * getClickIncomeMultiplier(state.upgrades) * getSkillMinigameRewardMultiplier(state.learnedSkillNodeIds)
 
   const {soundEnabled,soundVolume,simplifiedAnimations}=state.settings
   const touch=useRef<[number,number]>([0,0])
@@ -41,18 +44,20 @@ function Arcade({flight}: {flight: boolean}) {
       gain.gain.exponentialRampToValueAtTime(.0001,start+.18)
       node.connect(gain);gain.connect(audio.destination);node.start();node.stop(start+.2)
     }
-    let previousX=180,previousRow=0,queued='',flash=0,clock=0
-    let paid=false
+    let previousX=180,previousRow=0,queued='',clock=0
+    let paid=practice
     let mode: Phase = 'ready'
     let points = 0, row = 0, x = 180, y = 160, vy = 0, time = 0, offset = 0, hop = 0
-    let seed = Math.random()*100
+    const seed = (day * 7919 % 1009) / 10
     const change = (next: Phase) => { mode = next; setPhase(next) }
-    const earn = () => { points++; setScore(points); flash=.38; chime(440+points%5*60,points%4===0?1320:880) }
+    const earn = () => { points++; setScore(points);  chime(440+points%5*60,points%4===0?1320:880) }
     function finish() {
       if (mode !== 'running') return
       chime(points?540:210,points?1040:80)
       if (!points) { change('retry'); return }
       setBest(value=>Math.max(value,points))
+      dispatch({type:'RECORD_SCORE',game:id,score:points})
+      dispatch({type:'RECORD_SCORE',game:course,score:points})
       change('paid')
       if(paid)return
       paid=true
@@ -62,8 +67,8 @@ function Arcade({flight}: {flight: boolean}) {
       if (mode === 'paid') {
         if(key!=='replay') return
         setReplay(true);setScore(0)
-        points=0;x=180;row=0;y=160;vy=0;offset=0;hop=0;queued='';flash=0
-        seed=Math.random()*100
+        points=0;x=180;row=0;y=160;vy=0;offset=0;hop=0;queued=''
+        time=0;previousRow=0;previousX=180
         change('ready')
         cancelAnimationFrame(frame)
         last=performance.now()
@@ -77,7 +82,7 @@ function Arcade({flight}: {flight: boolean}) {
       if (key === 'pause') return change(mode === 'paused' ? 'running' : 'paused')
       if (mode === 'paused') return
       if (mode === 'retry') {
-        seed = Math.random()*100
+        time=0;previousRow=0;previousX=180
         x=180; row=0; time=0; offset=0; y=160; hop=0; queued=''
       }
       change('running')
@@ -93,7 +98,7 @@ function Arcade({flight}: {flight: boolean}) {
       } else queued=key
     }
     const keydown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && e.target instanceof HTMLButtonElement && ['Pause','Resume','Bank earnings','End run','Play again · Score only'].includes(e.target.textContent ?? '')) return
+      if (e.code === 'Space' && e.target instanceof HTMLButtonElement && !!e.target.closest('.arcade-hud')) return
       const key=({KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'} as Record<string,string>)[e.code]??e.code
       if(key==='KeyP' && !e.repeat && (mode==='running'||mode==='paused')) return input.current('pause')
       if (!['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(key)) return
@@ -108,10 +113,9 @@ function Arcade({flight}: {flight: boolean}) {
       const elapsed = Math.max(0, Math.min((now-last)/1000, 0.04))
       const dt = mode === 'running' ? elapsed : 0
       last=now
-      time += mode==='ready' && !flight ? elapsed : dt
+      time += dt
       if(mode==='paused'){frame=requestAnimationFrame(draw);return}
       clock+=elapsed
-      flash=Math.max(0,flash-dt)
       hop=Math.max(0,hop-dt)
       
       const ease=reduced?0:(hop/.15)**2 * (3-2*hop/.15)
@@ -119,7 +123,7 @@ function Arcade({flight}: {flight: boolean}) {
         vy+=510*dt
         y+=vy*dt
         offset+=dt*Math.min(152,92+points*2)
-        art.sky(offset,clock)
+        art.sky(offset)
         const gap=Math.max(48,66-points*.65)
         for(let i=Math.max(0,Math.floor(offset/185)-1);i<=Math.floor(offset/185)+2;i++){
           const a=300+i*185-offset
@@ -138,7 +142,9 @@ function Arcade({flight}: {flight: boolean}) {
           if(safe)continue
           const dir=lane%2?1:-1
           const speed=62+lane*23%36+Math.min(65,lane*1.5)
-          const shift=((seed*30+lane*91+dir*time*speed)%220+220)%220
+          // The first crossing always starts with a clear path from the center.
+          const phaseOffset = lane===1 ? 40 : seed*30+lane*91
+          const shift=((phaseOffset+dir*time*speed)%220+220)%220
           for(let a=shift-220;a<360;a+=220){
             if(a>-68)art.car(a,top,dir,lane)
             const playerX=x+(previousX-x)*ease
@@ -146,14 +152,7 @@ function Arcade({flight}: {flight: boolean}) {
           }
         }
         if(mode==='running' && row>points && hop<.07) earn()
-        art.runner(x+(previousX-x)*ease,256-(reduced?0:Math.sin(hop/.15*Math.PI)*12),clock)
-      }
-      if(flash>0 && !reduced){
-        const life=flash/.38
-        for(let i=0;i<12;i++){
-          const r=12+26*(1-life)
-          art.glow((flight?84:x)+Math.cos(i*2.4)*r,(flight?y:256)+Math.sin(i*2.4)*r,4*life,'#fff394')
-        }
+        art.runner(x+(previousX-x)*ease,256-(reduced?0:Math.sin(hop/.15*Math.PI)*12))
       }
       if (queued && !hop && mode==='running'){const move=queued;queued='';input.current(move)}
       if (mode!=='paid') frame=requestAnimationFrame(draw)
@@ -165,7 +164,7 @@ function Arcade({flight}: {flight: boolean}) {
       window.removeEventListener('keydown',keydown)
       document.removeEventListener('visibilitychange',hide)
     }
-  },[dispatch,flight,id,simplifiedAnimations,soundEnabled,soundVolume])
+  },[dispatch,flight,id,simplifiedAnimations,soundEnabled,soundVolume,day,course,practice])
 
   return <section data-testid={id+'-game'} className="arcade-shell">
     <button type="button" aria-label={flight?'Boost':'Hop forward'} disabled={phase==='paid' || phase==='paused'} className="arcade-screen" onClick={e=>{if(!e.detail) input.current('go')}} onPointerDown={e=>{
@@ -181,7 +180,7 @@ function Arcade({flight}: {flight: boolean}) {
       {phase!=='running' && <span className="arcade-banner">{phase==='paid'?replay?'Run complete':'Run complete · Cash added':phase==='paused'?'Paused':phase==='retry'?replay?'Try again':'Try again · No cooldown':flight?'Tap to launch':'Tap to hop'}</span>}
     </button>
     <div className="arcade-hud">
-      <strong><Flag size={17}/>{flight?'Gates':'Best row'} · {score}</strong>
+      <p className="text-sm text-cs-muted">Daily course · {state.stickerBook.bestScores?.[course]??0} today · Best {best}</p><strong><Flag size={17}/>{flight?'Gates':'Best row'} · {score}</strong>
       {replay ? <strong className="text-cs-green">Best · {best}</strong> : <strong className="text-cs-green"><Wallet size={17}/>{phase==='paid'?'Paid':'Run'} {formatCurrency(cash)}</strong>}
       {phase==='paid' && <button onClick={()=>input.current('replay')}>Play again · Score only</button>}
       {replay && phase!=='paid' && <span className="text-sm text-cs-muted">Score only · No cash</span>}
@@ -190,8 +189,8 @@ function Arcade({flight}: {flight: boolean}) {
         return <button type="button" key={dir} aria-label={'Move '+dir} className="flex-1" onClick={()=>input.current('Arrow'+dir)}><Icon size={20}/></button>
       })}</div>}
       {(phase==='running'||phase==='paused') && <div className="flex gap-2"><button onClick={()=>input.current('pause')}>{phase==='paused'?<><Play size={14}/>Resume</>:<><Pause size={14}/>Pause</>}</button><button disabled={!score || phase==='paused'} className="flex-1 text-cs-green disabled:opacity-40" onClick={()=>input.current('bank')}>{replay?'End run':'Bank earnings'}</button></div>}
-      <p className="text-sm leading-5 text-cs-muted">{phase==='paid'?'Your paid shift is over. Keep playing for a personal best during cooldown.':flight?'Tap or press Space to rise. Glide through the flower gates.':'Tap to hop. Swipe or use WASD or arrows to steer. Rest on green islands.'}</p>
-      {phase!=='paid' && !replay && <p className="text-xs leading-5 text-cs-muted">Each new {flight?'gate':'row'} pays. Crashes bank your run. Bank before closing.</p>}
+      <p className="text-sm leading-5 text-cs-muted">{phase==='paid'?'Your paid shift is over. Keep playing for a personal best during cooldown.':flight?'Tap or press Space to rise. Fly between the amber edges.':'Tap to hop. Swipe or use WASD or arrows to steer. Rest on teal medians.'}</p>
+      {phase!=='paid' && !replay && <p className="text-xs leading-5 text-cs-muted">Score pay is capped at $24 before bonuses. Crashes bank your run. Bank before closing.</p>}
     </div>
   </section>
 }

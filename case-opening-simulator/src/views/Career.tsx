@@ -1,3 +1,5 @@
+import { getInventoryCapacity } from '../utils/inventoryCapacity'
+import { getCareerUpgradeEffect } from '../career/careerUpgrades'
 import { Insignia } from '../components/Insignia'
 import {
   BadgeCheck,
@@ -81,6 +83,14 @@ function Metric({ label, value, testId }: { label: string; value: string; testId
 function UpgradeCard({ definition, expanded, onExpand }: { definition: CareerUpgradeDefinition; expanded: boolean; onExpand: () => void }) {
   const { dispatch, state } = useGame()
   const status = getCareerUpgradeStatus(definition, { career: state.career, money: state.money, upgrades: state.careerUpgrades })
+  const usage: Record<string, string> = {
+    'inventory.capacity': state.inventory.length + ' / ' + getInventoryCapacity(state) + ' slots in use',
+    'business.salesListingCapacity': state.marketplace.playerListings.length + ' listings active',
+    'business.scoutCandidates': state.business.watchlists.length + ' watchlists',
+    'business.tradeUpCandidates': state.business.dailyUsage.tradeUpContracts + ' contracts today',
+    'business.payrollDiscount': formatCurrency(state.business.financials.payroll) + ' payroll to date',
+  }
+  const combined = CAREER_UPGRADE_DEFINITIONS.filter(d=>d.effectKey===definition.effectKey).length>1
   const canPurchase = !status.isMaxLevel && status.levelMet && status.activityMet && status.prerequisitesMet && status.canAfford
   const lockedReasons = [
     !status.levelMet ? `Career level ${definition.requiredLevel}` : '',
@@ -102,6 +112,11 @@ function UpgradeCard({ definition, expanded, onExpand }: { definition: CareerUpg
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cs-border px-3 py-2 text-xs sm:px-4"><span className="text-cs-muted">{status.isMaxLevel ? <BadgeCheck size={18}/> : lockedReasons.length ? <span className="inline-flex items-center gap-1"><LockKeyhole size={13}/>{lockedReasons.join(' · ')}</span> : canPurchase ? formatCurrency(status.cashCost) : 'More cash needed'}</span><button className="min-h-9 border border-rarity-special px-3 font-semibold text-rarity-special disabled:border-cs-border disabled:text-cs-muted" disabled={!canPurchase} onClick={() => dispatch({ type: 'PURCHASE_CAREER_UPGRADE', upgradeId: definition.id, now: Date.now() })} type="button">{status.isMaxLevel ? 'Fully Upgraded' : canPurchase ? 'Buy Upgrade' : formatCurrency(status.cashCost)}</button></div>
       {expanded ? (
         <div className="border-t border-cs-border p-3 sm:p-4">
+          <div className="mb-2 text-sm text-cs-muted">
+            {usage[definition.effectKey] && <p>{usage[definition.effectKey]}</p>}
+            {combined && <p>Total bonus · +{getCareerUpgradeEffect(state.careerUpgrades,definition.effectKey)} · Next purchase +{definition.effectPerLevel}. Best unlocked price per unit shown.</p>}
+            {!status.isMaxLevel && definition.effectKind==='discount' && <p>Break-even spend before rounding · {formatCurrency(status.cost/definition.effectPerLevel)}</p>}
+          </div>
           <div className="grid gap-2 sm:grid-cols-2"><Metric label="Current effect" value={getCareerUpgradeCurrentEffect(definition, status.level)} /><Metric label="Next effect" value={getCareerUpgradeNextEffect(definition, status.level)} /></div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-cs-border bg-cs-surface p-3">
             <div className="min-w-0 text-xs leading-5 text-cs-muted">
@@ -142,11 +157,32 @@ export function Career() {
     }
   }, [dispatch, state])
   const statusById = useMemo(() => new Map(CAREER_UPGRADE_DEFINITIONS.map((definition) => [definition.id, getCareerUpgradeStatus(definition, { career: state.career, money: state.money, upgrades: state.careerUpgrades })])), [state.career, state.careerUpgrades, state.money])
-  const availableUpgradeCount = [...statusById.values()].filter((status) => !status.isMaxLevel && status.levelMet && status.activityMet && status.prerequisitesMet && status.canAfford).length
+  // One decision per benefit. Retain the component ranks and purchase
+  // timestamps so old investments still apply exactly once, including reset.
+  const shop = useMemo(()=>{
+    const groups = new Map<string,CareerUpgradeDefinition[]>()
+    for (const d of CAREER_UPGRADE_DEFINITIONS) {
+      if(d.effectKey==='opening.animationSpeed')continue
+      groups.set(d.effectKey,[...(groups.get(d.effectKey)??[]),d])
+    }
+    function rank(d:CareerUpgradeDefinition) {
+      const s=statusById.get(d.id)!
+      return (s.isMaxLevel?1e9:!s.levelMet||!s.activityMet||!s.prerequisitesMet?1e8:0)+s.cost/d.effectPerLevel
+    }
+    return [...groups.values()].map(group=>{
+      const first=group[0]
+      const next=group.find(d=>d.id===requestedUpgrade)??group.slice().sort((a,b)=>rank(a)-rank(b))[0]
+      return {...next,name:first.name,specialization:first.specialization,group:first.group}
+    })
+  },[statusById,requestedUpgrade])
+  const availableUpgradeCount = shop.filter(d=>{
+    const s=statusById.get(d.id)!
+    return !s.isMaxLevel && s.levelMet && s.activityMet && s.prerequisitesMet && s.canAfford
+  }).length
 
   const visibleDefinitions = useMemo(() => {
     const query = search.trim().toLowerCase()
-    return CAREER_UPGRADE_DEFINITIONS
+    return shop
       .filter((definition) => definition.specialization === specialization)
       .filter((definition) => definition.id === requestedUpgrade || !query || `${definition.name} ${definition.description} ${definition.group}`.toLowerCase().includes(query))
       .filter((definition) => {
@@ -166,7 +202,7 @@ export function Career() {
         const rightAvailable = !rightStatus.isMaxLevel && rightStatus.levelMet && rightStatus.activityMet && rightStatus.prerequisitesMet && rightStatus.canAfford ? 0 : 1
         return leftAvailable - rightAvailable || left.requiredLevel - right.requiredLevel || left.name.localeCompare(right.name)
       })
-  }, [filter, requestedUpgrade, search, specialization, statusById])
+  }, [filter, requestedUpgrade, search, specialization, statusById, shop])
 
   const grouped = useMemo(() => {
     const groups = new Map<string, CareerUpgradeDefinition[]>()
@@ -177,7 +213,7 @@ export function Career() {
   return (
     <section className="w-full space-y-3">
       <header className="border-l-4 border-rarity-special bg-cs-surface p-4 sm:p-5" data-guide-target="career-progress">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="mt-1 text-2xl font-bold text-cs-text sm:text-3xl">Career &amp; Upgrades</h1><details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1"><GlossaryText parts={['Play to gain ', { term: 'careerXp', label: 'XP' }, ', choose a ', { term: 'specialization', label: 'path' }, ', then buy the upgrades you want.']} /></p></details></div><Link className="inline-flex min-h-9 items-center border border-cs-border px-3 text-xs text-cs-muted" to="/progress">Achievements &amp; Stats</Link></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="mt-1 text-2xl font-bold text-cs-text sm:text-3xl">Career &amp; Upgrades</h1><Link className="text-sm text-rarity-special" to="/settings">Set reveal speed for free →</Link><details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1"><GlossaryText parts={['Play to gain ', { term: 'careerXp', label: 'XP' }, ', choose a ', { term: 'specialization', label: 'path' }, ', then buy the upgrades you want.']} /></p></details></div><Link className="inline-flex min-h-9 items-center border border-cs-border px-3 text-xs text-cs-muted" to="/progress">Achievements &amp; Stats</Link></div>
         <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(15rem,.8fr)]">
           <div className="min-w-0" data-testid="career-xp"><div className="flex flex-wrap items-end gap-x-3 gap-y-1"><span className="rank-medal" data-testid="career-level">{snapshot.level}</span><div><p className="text-sm font-semibold" data-testid="career-rank">{snapshot.rank.name}</p><p className="text-xs text-cs-muted">{snapshot.currentRunXp.toLocaleString()} current-run XP · {snapshot.xpForNextLevel.toLocaleString()} to next level</p></div></div><div className="mt-3"><ProgressBar label={snapshot.level >= 100 ? 'Career level complete' : `Progress to level ${snapshot.level + 1}`} value={snapshot.levelProgress} /></div></div>
           <div className="min-w-0 border-l border-cs-border pl-3 text-xs"><p className="font-mono uppercase text-cs-muted">Next rank</p><p className="mt-1 font-semibold text-cs-text">{snapshot.nextRank?.name ?? 'CS2 Trading Legend'}</p><p className="mt-1 text-cs-muted">{snapshot.nextRank ? `Reach level ${snapshot.nextRank.minimumLevel}` : `Highest rank reached ${rankRecord ? `on ${new Date(rankRecord.earnedAt).toLocaleDateString()}` : ''}`}</p><p className="mt-3 text-cs-green">{availableUpgradeCount} upgrades affordable now</p><p className="mt-1 text-cs-muted">{prestigeEligibility.canPrestige ? 'Prestige is ready to review' : prestigeEligibility.reasons[0] ?? 'Review Prestige for future goals'}</p></div>

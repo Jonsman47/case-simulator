@@ -1,7 +1,8 @@
+import { AssetImage } from '../components/AssetImage'
 import { useMinuteNow } from '../hooks/useMinuteNow'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { BadgeCheck, LockKeyhole, Search } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CaseOpenControls } from '../components/CaseOpenControls'
 import { careerLicensePrice, getCareerMultiOpenBatch } from '../career/careerUpgrades'
 import { useGame } from '../hooks/useGame'
@@ -34,7 +35,7 @@ function CapsuleDetail({ capsule, close }: { capsule: StickerCapsule; close: () 
   return <Dialog label="Capsule contents" close={close}>
     <div className="st-pad">
       <div className="flex items-center gap-3 pr-7 mb-3">
-        <img className="w-16" alt="" src={capsule.image}/>
+        <AssetImage className="w-16" alt="" src={capsule.image}/>
         <div><h2>{capsule.name}</h2><p>{cash(definition.cost)} per opening · {free} free inventory slots</p></div>
       </div>
       {owned ? <>
@@ -63,7 +64,7 @@ function CapsuleDetail({ capsule, close }: { capsule: StickerCapsule; close: () 
           <button type="button" className="st-tile" aria-pressed={selected === s.id} onClick={() => select(selected === s.id ? '' : s.id)}
             style={{ '--ink': stickerColor(s) } as CSSProperties}>
             {counts.has(s.id) && <span className="st-owned">×{counts.get(s.id)}</span>}
-            <img alt="" src={s.image} loading="lazy"/><strong>{s.name}</strong>
+            <AssetImage alt="" src={s.image} loading="lazy"/><strong>{s.name}</strong>
             <span className="st-between"><small>{s.rarity}</small><b>{cash(state.marketValues[s.id] ?? s.price)}</b></span>
           </button>
           {selected === s.id && <div className="text-xs text-center">
@@ -82,13 +83,14 @@ export default function StickerCapsules() {
   const licenses = state.casesUnlocked
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('')
-  const [capsule, setCapsule] = useState<StickerCapsule>()
+  const [params] = useSearchParams()
+  const [capsule, setCapsule] = useState<StickerCapsule | undefined>(()=>capsules.find(c=>c.id===params.get('capsule')))
   const q = query.trim().toLowerCase()
   const sets = byCost.filter(c => (!filter || licenses.includes(c.id) === (filter === 'Licensed')) &&
     (!q || c.name.toLowerCase().includes(q) || c.stickers.some(s => s.name.toLowerCase().includes(q))))
   return <section className="st-page">
     <div className="st-between st-heading">
-      <div><h2>Sticker Capsules</h2><p>{capsules.filter(c=>licenses.includes(c.id)).length} of {capsules.length} licensed · {state.stickerBook.opened} opened</p>
+      <div><h2>Sticker Capsules</h2><Link className="text-rarity-special underline" to="/album">Sticker album & designs</Link><p>{capsules.filter(c=>licenses.includes(c.id)).length} of {capsules.length} licensed · {state.stickerBook.opened} opened</p>
         <p>Open a capsule, then select a sticker or a skin in Inventory to try a design for free.</p></div>
       <Link to="/inventory" className="st-secondary">Inventory</Link>
     </div>
@@ -102,7 +104,7 @@ export default function StickerCapsules() {
       const owned = licenses.includes(c.id)
       return <button className="st-tile" key={c.id} onClick={() => setCapsule(c)}>
         <span className={'st-license ' + (owned ? 'is-owned' : '')}>{owned ? <BadgeCheck size={14}/> : <LockKeyhole size={13}/>}{owned ? 'Licensed' : cash(careerLicensePrice(licenseCost(c),state.careerUpgrades))}</span>
-        <img src={c.image} alt="" decoding="async" loading="lazy"/>
+        <AssetImage src={c.image} alt="" decoding="async" loading="lazy"/>
         <strong>{c.name}</strong><span className="st-between"><small>{c.stickers.length} stickers</small><b>{cash(applyDailyCaseDiscountToCase(capsuleCases.get(c.id)!, state.dailyRewards, now).cost)} / open</b></span>
       </button>
     })}</div>

@@ -1,3 +1,4 @@
+import { getInstantSaleQuote } from '../marketplace/marketplace'
 import {
   AlertOctagon, AlertTriangle, BadgeDollarSign, Check, ChevronDown,
   Dices, Eye, Gauge, Layers3, Lock, PackagePlus, Search,
@@ -129,6 +130,7 @@ export function TradeUps() {
   const capacity = getTradeUpInputCount(activeRarity)
   const collections = useMemo(() => Array.from(new Set(state.inventory.filter((item) => !activeRarity || item.rarity === activeRarity).map(collectionLabel))).sort(), [activeRarity, state.inventory])
   const visibleItems = useMemo(() => state.inventory.filter((item) => {
+    if (state.stickerBook.page?.includes(item.id) || Object.values(state.trophyAssignments).some(slot=>slot?.itemId===item.instanceId)) return false
     if (activeRarity && item.rarity !== activeRarity) return false
     const protectionReason = isTradeUpEligibleItem(item) ? undefined : getTradeUpCompatibilityReason(item, [])
     const compatibilityReason = getTradeUpCompatibilityReason(item, selected)
@@ -154,13 +156,17 @@ export function TradeUps() {
     if (sort === 'float-desc') return b.floatValue - a.floatValue
     if (sort === 'name') return `${a.weapon} ${a.finish}`.localeCompare(`${b.weapon} ${b.finish}`)
     return leftValue - rightValue
-  }), [activeRarity, collection, compatibleOnly, edition, maximumFloat, maximumPrice, minimumFloat, minimumPrice, search, selected, showIneligible, sort, state.inventory, state.marketValues, wear])
+  }), [activeRarity, collection, compatibleOnly, edition, maximumFloat, maximumPrice, minimumFloat, minimumPrice, search, selected, showIneligible, sort, state.inventory, state.marketValues, state.stickerBook.page, state.trophyAssignments, wear])
   const visibleGroups = useMemo(() => descendingRarities.map((groupRarity) => ({ rarity: groupRarity, items: visibleItems.filter((item) => item.rarity === groupRarity) })).filter((group) => group.items.length > 0), [visibleItems])
 
   const knownOutcomes = analysis.outcomes.filter((outcome) => outcome.hasValuation)
   const worst = knownOutcomes.length ? Math.min(...knownOutcomes.map((outcome) => outcome.value)) : undefined
   const best = knownOutcomes.length ? Math.max(...knownOutcomes.map((outcome) => outcome.value)) : undefined
   const roi = analysis.hasCompleteValuation && analysis.inputValue > 0 ? analysis.expectedProfit / analysis.inputValue * 100 : undefined
+  const known = new Set(state.collectionBook.map(entry=>entry.skinId))
+  const discovery = analysis.outcomes.filter(o=>!known.has(o.skin.id)).reduce((n,o)=>n+o.probability,0)
+  const recovery = knownOutcomes.filter(o=>o.value>=analysis.inputValue).reduce((n,o)=>n+o.probability,0)
+  const instant = selected.reduce((n,i)=>n+getInstantSaleQuote(i,state.marketValues).value,0)
   const negativeReturn = analysis.hasCompleteValuation && analysis.expectedProfit < 0
   const highRisk = roi !== undefined && roi <= -50
   const contractEdition = analysis.editionGroup === 'stattrak' ? 'StatTrak™' : analysis.editionGroup === 'standard' ? 'Standard (regular + Souvenir)' : analysis.editionGroup === 'mixed' ? 'Mixed — invalid' : 'Choose first input'
@@ -178,6 +184,36 @@ export function TradeUps() {
   }
   function changeRarity(next: Rarity | 'all') { setRarity(next); setSelectedIds([]); resetReview(); setCollection('all'); setSelectionNotice(selected.length ? 'Previous inputs were cleared because the contract type changed.' : undefined) }
   function clearContract() { setSelectedIds([]); setRarity('all'); resetReview(); setSelectionNotice(undefined) }
+  function findDiscovery() {
+    // Spare copies only. Keep the most valuable example of each finish.
+    const reserved = new Map<string, SkinInstance>()
+    for (const item of state.inventory) if ((reserved.get(item.id)?.marketValue ?? -1)<item.marketValue) reserved.set(item.id,item)
+    const spares = visibleItems.filter(i=>i!==reserved.get(i.id) && !i.appliedStickers?.length && isTradeUpEligibleItem(i))
+      .sort((a,b)=>a.marketValue-b.marketValue)
+    const groups = new Map<string,SkinInstance[]>()
+    for (const i of spares) {
+      for (const group of ['mixed',...(i.caseIds??[])]) {
+        const key = [i.rarity,i.statTrak,group].join(':')
+        const pool = groups.get(key) ?? []
+        pool.push(i)
+        groups.set(key,pool)
+      }
+    }
+    let bestScore = -Infinity
+    let ids: string[] = []
+    for (const pool of groups.values()) {
+      const inputs = pool.slice(0,getTradeUpInputCount(pool[0].rarity))
+      const report = analyzeTradeUp({inputItems: inputs,marketValues: state.marketValues})
+      if (!report.canTradeUp) continue
+      const chance = report.outcomes.reduce((sum,o)=>sum+(known.has(o.skin.id)?0:o.probability*(state.stickerBook.page?.includes(o.skin.id)?2:1)),0)
+      const score = chance - Math.min(1,report.inputValue/100)
+      if (score>bestScore && chance>0) { bestScore=score; ids=inputs.map(i=>i.instanceId) }
+    }
+    if (!ids.length) return setSelectionNotice('No full contract with a new outcome using spare copies. Try another filter.')
+    setSelectedIds(ids)
+    resetReview()
+    setSelectionNotice('Spare copies only. Compared single-source and mixed bundles for new and pinned designs.')
+  }
   function quickFill(mode: TradeUpQuickFillMode) {
     // Before the first pick, use the highest rarity with a complete edition pool.
     const counts = new Map<string, number>()
@@ -216,7 +252,7 @@ export function TradeUps() {
         </div>
         <div className="my-2">            <label className="sm:col-span-2"><span className="sr-only text-xs font-semibold text-cs-text">Search your inventory</span><span className="relative block"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-cs-muted" size={15} /><input className="min-h-10 w-full border border-cs-border bg-cs-surface pl-9 pr-3 text-sm text-cs-text" onChange={(event) => setSearch(event.target.value)} placeholder="Search by weapon or skin name" value={search} /></span></label></div>
         <div className="flex gap-2 flex-wrap items-center">            <button className="inline-flex min-h-9 items-center justify-center gap-1.5 border border-rarity-special/60 px-2 text-xs font-semibold text-rarity-special disabled:opacity-40" data-testid="random-trade-up-fill" disabled={selected.length >= capacity} onClick={() => quickFill('random')} type="button"><Dices size={14} /> Select Random {capacity}</button>
-            <button className="inline-flex min-h-9 items-center justify-center gap-1.5 border border-cs-green/60 px-2 text-xs font-semibold text-cs-green disabled:opacity-40" data-testid="cheapest-trade-up-fill" disabled={selected.length >= capacity} onClick={() => quickFill('cheapest')} type="button"><BadgeDollarSign size={14} /> Fill Cheapest</button></div>
+            <button className="inline-flex min-h-9 items-center justify-center gap-1.5 border border-cs-green/60 px-2 text-xs font-semibold text-cs-green disabled:opacity-40" data-testid="cheapest-trade-up-fill" disabled={selected.length >= capacity} onClick={() => quickFill('cheapest')} type="button"><BadgeDollarSign size={14} /> Fill Cheapest</button><button type="button" className="chip-btn" onClick={findDiscovery}>Discover with duplicates</button></div>
         <details className="mt-3 text-sm text-cs-muted"><summary className="cursor-pointer">Filters &amp; more fill options</summary>
                 <div className="flex max-w-4xl flex-wrap gap-1.5"><button aria-pressed={rarity === 'all'} className={`min-h-9 border px-2.5 font-mono text-[9px] uppercase ${rarity === 'all' ? 'border-rarity-restricted bg-rarity-restricted/10 text-rarity-restricted' : 'border-cs-border text-cs-muted'}`} onClick={() => changeRarity('all')} type="button">All rarities</button>{descendingRarities.map((entry) => <button aria-pressed={rarity === entry} className={`min-h-9 border px-2.5 font-mono text-[9px] uppercase ${rarity === entry ? 'border-rarity-restricted bg-rarity-restricted/10 text-rarity-restricted' : 'border-cs-border text-cs-muted'}`} key={entry} onClick={() => changeRarity(entry)} type="button">{getRarityLabel(entry)} · {state.inventory.filter((item) => item.rarity === entry && isTradeUpEligibleItem(item)).length}</button>)}</div>
           <div className="grid gap-2 sm:grid-cols-2 my-2">            <label className="text-xs text-cs-text"><span className="mb-1 block font-semibold">Edition</span><select className="min-h-10 w-full border border-cs-border bg-cs-surface px-2 text-xs text-cs-text" onChange={(event) => setEdition(event.target.value as EditionFilter)} value={edition}><option value="all">All editions</option><option value="regular">Regular</option><option value="stattrak">StatTrak™</option><option value="souvenir">Souvenir</option></select></label>
@@ -243,6 +279,11 @@ export function TradeUps() {
           {analysis.message && selected.length === capacity ? <div className="relative mt-3 flex items-start gap-2 border border-rarity-covert/60 bg-rarity-covert/10 p-2.5 text-xs text-rarity-covert" role="alert"><AlertOctagon className="mt-0.5 shrink-0" size={15} />{analysis.message}</div> : null}
           <div className="flex items-center justify-between gap-2 text-sm"><span>Inputs · {formatCurrency(analysis.inputValue)}</span>
             <button className="prime-btn" disabled={!analysis.canTradeUp} onClick={()=>{setReviewing(true);setRiskAccepted(false)}}>Review Contract</button></div>
+          {analysis.canTradeUp && <div className="mt-2 text-sm leading-6">
+            <p>New design · {discovery.toFixed(1)}% · Instant sale instead · {formatCurrency(instant)}</p>
+            {analysis.hasCompleteValuation && <p>Recover input value · {recovery.toFixed(1)}%</p>}
+            {analysis.hasCompleteValuation && best !== undefined && best < analysis.inputValue && <strong className="text-amber-300">Every estimated outcome is worth less than the inputs.</strong>}
+          </div>}
           {negativeReturn && <p className="mt-2 text-amber-300 text-sm" data-testid="negative-ev-warning">Expected loss · {formatCurrency(-analysis.expectedProfit)}</p>}
         </section>
                 <section className="border border-cs-border bg-cs-panel p-3"><div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Sparkles className="text-rarity-special" size={17} /><h2 className="font-semibold text-cs-text">Possible Results</h2></div><span className="font-mono text-[9px] uppercase text-cs-muted">{analysis.outcomes.length} outcomes</span></div><div className="mt-2.5 grid max-h-[22rem] grid-cols-2 gap-2 overflow-y-auto pr-1">{analysis.outcomes.slice(0, outcomeLimit).map((outcome) => <OutcomeCard key={`${outcome.skin.id}:${outcome.isStatTrak}`} onInspect={() => setInspectedOutcome(outcome)} outcome={outcome} />)}{!analysis.outcomes.length ? <p className="col-span-2 border border-cs-border bg-cs-surface p-5 text-center text-xs leading-5 text-cs-muted">Fill your contract to see outcomes and odds.</p> : null}</div>{analysis.outcomes.length > outcomeLimit ? <button className="mt-2 w-full border border-cs-border py-2 text-xs text-cs-muted hover:text-cs-text" onClick={() => setOutcomeLimit((value) => value + 12)} type="button">Show 12 more outcomes</button> : null}</section>

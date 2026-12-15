@@ -1,3 +1,5 @@
+import { useLanguage } from '../i18n/language'
+import { Fragment } from 'react'
 import {
   type ReactNode,
   useCallback,
@@ -31,7 +33,7 @@ import {
   type SkillNodeId,
   type UpgradeId,
 } from '../data/models'
-import { gameReducer } from '../data/gameReducer'
+import { playerReducer } from '../data/gameReducer'
 import { MARKET_TICK_MS } from '../market/marketSimulation'
 import { MARKETPLACE_SUPPLY_TICK_MS } from '../marketplace/marketplace'
 import {
@@ -40,7 +42,7 @@ import {
   getGameEventCollectionRewardMultiplier,
   type GameEventType,
 } from '../events/eventManager'
-import { loadGameStateOrDefault, saveGame } from '../utils/save'
+import { exportGameStateToFile, loadGameStateOrDefault, saveGame, SAVE_STORAGE_KEY } from '../utils/save'
 import { writeAndVerifyPrestigeRecovery } from '../utils/prestigeRecovery'
 import type { PrestigePerkId } from '../prestige/prestigeSystem'
 import {
@@ -111,6 +113,13 @@ interface OpeningUiSession {
 
 const pendingBatchKey = 'case-opening:pending-batch'
 
+function cacheBatch(value?: unknown) {
+  try {
+    if (value) sessionStorage.setItem(pendingBatchKey, JSON.stringify(value))
+    else sessionStorage.removeItem(pendingBatchKey)
+  } catch { /* Optional result recovery must never interrupt a purchase or a dismissal. */ }
+}
+
 function recoverBatchSession(state: GameState): OpeningUiSession | undefined {
   try {
     const saved = JSON.parse(sessionStorage.getItem(pendingBatchKey) ?? 'null') as { id?: string; skipAnimations?: boolean; summary?: LatestCaseOpeningSummary; itemIds?: string[] } | null
@@ -123,13 +132,36 @@ function recoverBatchSession(state: GameState): OpeningUiSession | undefined {
 }
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(gameReducer, undefined, loadGameStateOrDefault)
+  const language = useLanguage()
+  const [state, dispatch] = useReducer(playerReducer, undefined, loadGameStateOrDefault)
   getStatsSessionBaseline(state)
   const [pendingOfflineProgress, setPendingOfflineProgress] = useState<
     OfflineProgressResult | undefined
   >(() => calculateOfflineProgress(state, Date.now()))
   const stateRef = useRef(state)
   const pendingOfflineProgressRef = useRef(pendingOfflineProgress)
+  const [saveError, setSaveError] = useState('')
+  const changedElsewhere = useRef(false)
+  const persist = useCallback(() => {
+    if (changedElsewhere.current || stateRef.current.storageBlocked || pendingOfflineProgressRef.current || !stateRef.current.settings.autosaveEnabled) return
+    try {
+      const at = saveGame(stateRef.current)
+      window.dispatchEvent(new CustomEvent('game:saved', {detail:at}))
+      setSaveError('')
+    } catch {
+      setSaveError('Autosave failed. Free storage space or export a backup.')
+    }
+  }, [])
+  useEffect(() => {
+    function otherTab(event: StorageEvent) {
+      if ((event.key === SAVE_STORAGE_KEY || event.key === null) && event.oldValue !== event.newValue) {
+        changedElsewhere.current = true
+        setSaveError('Another tab changed this save. Autosave paused. Export here before reloading.')
+      }
+    }
+    window.addEventListener('storage', otherTab)
+    return () => window.removeEventListener('storage', otherTab)
+  }, [])
   const saveTimerRef = useRef<number | undefined>(undefined)
   const cloudSyncTimerRef = useRef<number | undefined>(undefined)
   const cloudSyncInFlightRef = useRef(false)
@@ -257,7 +289,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     openingSessionRef.current = openingSession
     if (openingSession?.summary?.startedEvent.quantity && openingSession.summary.startedEvent.quantity > 1) {
-      sessionStorage.setItem(pendingBatchKey, JSON.stringify({ id: openingSession.id, skipAnimations: openingSession.skipAnimations, summary: openingSession.summary, itemIds: openingSession.items?.map((item) => item.instanceId) ?? [] }))
+      cacheBatch({ id: openingSession.id, skipAnimations: openingSession.skipAnimations, summary: openingSession.summary, itemIds: openingSession.items?.map((item) => item.instanceId) ?? [] })
     }
   }, [openingSession])
 
@@ -316,24 +348,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    if (saveTimerRef.current) {
-      window.clearTimeout(saveTimerRef.current)
-    }
-
-    saveTimerRef.current = window.setTimeout(() => {
-      try {
-        saveGame(stateRef.current)
-      } catch (error) {
-        console.error('Autosave failed', error)
-      }
+    // Throttle the latest state. Continuous actions cannot restart this clock.
+    if (!saveTimerRef.current) saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = undefined
+      persist()
     }, 650)
-
-    return () => {
-      if (saveTimerRef.current) {
-        window.clearTimeout(saveTimerRef.current)
-      }
-    }
-  }, [pendingOfflineProgress, state])
+  }, [pendingOfflineProgress, state, persist])
 
   useEffect(() => {
     function persistLatestState() {
@@ -342,13 +362,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         saveTimerRef.current = undefined
       }
 
-      if (!pendingOfflineProgressRef.current && stateRef.current.settings.autosaveEnabled) {
-        try {
-          saveGame(stateRef.current)
-        } catch (error) {
-          console.error('Autosave failed', error)
-        }
-      }
+      persist()
     }
 
     function persistWhenHidden() {
@@ -361,10 +375,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', persistWhenHidden)
 
     return () => {
+      window.clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = undefined
       window.removeEventListener('beforeunload', persistLatestState)
       document.removeEventListener('visibilitychange', persistWhenHidden)
     }
-  }, [])
+  }, [persist])
 
   useEffect(() => {
     if (pendingOfflineProgress) {
@@ -652,7 +668,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
 
     openingSessionRef.current = session
-    if ((quantity ?? 1) > 1) sessionStorage.setItem(pendingBatchKey, JSON.stringify(session))
+    if ((quantity ?? 1) > 1) cacheBatch(session)
     setOpeningSession(session)
     dispatch({
       type: 'OPEN_CASE',
@@ -690,7 +706,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const dismissOpeningSummary = useCallback(() => {
-    sessionStorage.removeItem(pendingBatchKey)
+    cacheBatch()
     openingSessionRef.current = undefined
     setOpeningSession(undefined)
   }, [])
@@ -699,12 +715,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const currentSession = openingSessionRef.current
     if (!currentSession?.summary) return
     const { caseId, quantity } = currentSession.summary.startedEvent
+    try {
+      const limit = JSON.parse(sessionStorage.getItem('cases:payment-limit') ?? '""')
+      const price = availableCases.find(c=>c.id===caseId)?.cost ?? (currentSession.summary.startedEvent.fullCost ?? currentSession.summary.startedEvent.cashCost ?? 0)/quantity
+      if (limit !== '' && Math.round(price*quantity*100) > Math.round(Number(limit)*100)) {
+        dismissOpeningSummary()
+        return
+      }
+    } catch { /* Optional session preferences unavailable */ }
     const skipAnimations = currentSession.skipAnimations
-    sessionStorage.removeItem(pendingBatchKey)
+    cacheBatch()
     openingSessionRef.current = undefined
     setOpeningSession(undefined)
     openCase(caseId, quantity, { skipAnimations })
-  }, [openCase])
+  }, [openCase, availableCases, dismissOpeningSummary])
 
   const updateMarketValue = useCallback((skinId: string, value: number) => {
     dispatch({ type: 'UPDATE_MARKET_VALUE', skinId, value })
@@ -1290,7 +1314,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   return (
     <GameContext.Provider value={value}>
-      {children}
+      {(saveError || state.storageBlocked) && <div role="alert" className="fixed inset-x-2 top-2 z-[200] mx-auto max-w-xl border border-red-400 bg-cs-panel p-3 text-sm text-cs-text">
+        {saveError || 'Local save unavailable. Automatic writes blocked to protect your original.'}
+        <button className="ml-3 underline" onClick={()=>exportGameStateToFile(state)}>Export backup</button>
+      </div>}
+      <Fragment key={language}>{children}</Fragment>
       {openingAnimationItem && activeOpeningSummary && openingSession ? (
         <CaseOpeningAnimation
           caseImage={summaryCase?.image}
@@ -1331,6 +1359,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
           openedCount={activeOpeningSummary.startedEvent.quantity}
           openingCost={activeOpeningSummary.startedEvent.fullCost ?? activeOpeningSummary.startedEvent.cashCost}
           openingFundsUsed={activeOpeningSummary.startedEvent.openingFundsUsed}
+          protectedIds={state.inventory.filter(i=>state.stickerBook.page?.includes(i.id) || Object.values(state.trophyAssignments).some(slot=>slot?.itemId===i.instanceId)).map(i=>i.instanceId)}
+          settlement={state.openingReceipt?.id===activeOpeningSummary.startedEvent.id?state.openingReceipt:undefined}
           cashSpent={activeOpeningSummary.startedEvent.cashCost}
           saleValue={activeOpeningSummary.autoSoldEvent?.salePrice ?? 0}
           skipAnimations={openingSession.skipAnimations}

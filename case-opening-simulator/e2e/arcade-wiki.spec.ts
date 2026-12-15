@@ -71,7 +71,7 @@ test('Progression exposes every upgrade with a distinct badge and usable details
     await cards.first().getByRole('button',{expanded:false}).click()
     await expect(cards.first()).toContainText('Current effect')
   }
-  expect(badges.size).toBe(22)
+  expect(badges.size).toBe(18) // Four pairs share one effective upgrade each.
   await page.getByText('More Career details').click()
   await expect(page.getByText('Career rank path')).toBeVisible()
 })

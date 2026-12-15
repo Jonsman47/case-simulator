@@ -232,7 +232,7 @@ export function calculateTradeUpOutcomes({
     const value = valuation.value
     const sourceGroupsForOutcome = [...entry.sourceGroups].sort()
     return [{
-      expectedContribution: roundCurrency(value * normalizedProbability),
+      expectedContribution: value * normalizedProbability,
       probability: normalizedProbability * 100,
       predictedFloat,
       predictedWear,

@@ -18,7 +18,10 @@ export function openingCost(capsule: StickerCapsule) {
     sum + chance * entries.reduce((subtotal, s) => subtotal + s.price, 0) / entries.length, 0)
   return Math.max(capsule.price, Math.ceil(expected / .75 * 100) / 100)
 }
-export const licenseCost = (capsule: StickerCapsule) => roundCurrency(licenseCostMultiplier * openingCost(capsule))
+export const licenseCost = (capsule: StickerCapsule) => roundCurrency(Math.min(
+  licenseCostMultiplier * openingCost(capsule),
+  3000 + Math.sqrt(Math.max(0, openingCost(capsule) - 250)) * 55,
+))
 
 export function capsuleTiers(capsule: StickerCapsule) {
   const tiers = [...new Set(capsule.stickers.map(grade))].sort((a,b) => a-b)

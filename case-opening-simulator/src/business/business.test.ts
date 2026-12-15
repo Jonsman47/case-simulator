@@ -112,7 +112,10 @@ describe('Business employee foundation', () => {
     let state = gameReducer(levelState(15), { type: 'HIRE_EMPLOYEE', roleId: 'caseOperator', requestId: 'hire-case', now: NOW })
     state = gameReducer(state, { type: 'ALLOCATE_EMPLOYEE_BUDGET', roleId: 'caseOperator', amount: 500, requestId: 'fund-case', now: NOW })
     state = gameReducer(state, { type: 'UPDATE_EMPLOYEE_SETTINGS', roleId: 'caseOperator', settings: { caseId: 'missing-legacy-case', maximumCasesPerShift: 2, stopLoss: 500 }, now: NOW })
-    state = { ...state, business: { ...state.business, employees: { ...state.business.employees, caseOperator: { ...state.business.employees.caseOperator, settings: { ...state.business.employees.caseOperator.settings, caseId: 'missing-legacy-case' } } } } }
+    const blocked = gameReducer(state, { type: 'TOGGLE_EMPLOYEE', roleId: 'caseOperator', isEnabled: true, now: NOW })
+    expect(blocked.business.employees.caseOperator.isEnabled).toBe(false)
+    expect(blocked.business.employees.caseOperator.availableCapital).toBe(500)
+    state = gameReducer(state, { type: 'UPDATE_EMPLOYEE_SETTINGS', roleId: 'caseOperator', settings: { caseId: 'starter_case' }, now: NOW })
     state = gameReducer(state, { type: 'TOGGLE_EMPLOYEE', roleId: 'caseOperator', isEnabled: true, now: NOW })
     const walletBefore = state.money
     const tickAt = state.business.employees.caseOperator.nextActionAt + 1

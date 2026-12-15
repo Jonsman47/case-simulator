@@ -1,3 +1,4 @@
+import { marketCatalog } from '../stickers/items'
 import { ArrowRight, BookOpen, BriefcaseBusiness, Boxes, ClipboardList, Gift, LockKeyhole, PackageOpen, ShoppingBag, Sparkles, Trophy, Wrench, type LucideIcon } from 'lucide-react'
 import { nanoid } from 'nanoid'
 import type { MouseEvent } from 'react'
@@ -16,7 +17,7 @@ import { canOpenCaseFromSelection } from '../utils/caseSelection'
 import { formatCurrency } from '../utils/format'
 
 function rewardLabel(reward: { money?: number; openingCredits?: number; careerXp?: number }) {
-  return [reward.money ? formatCurrency(reward.money) : '', reward.openingCredits ? `${formatCurrency(reward.openingCredits)} toward opening cases` : '', reward.careerXp ? `${reward.careerXp} XP` : ''].filter(Boolean).join(' · ') || 'Progress reward'
+  return [reward.money ? formatCurrency(reward.money) : '', reward.openingCredits ? `${formatCurrency(reward.openingCredits)} opening credits` : '', reward.careerXp ? `${reward.careerXp} XP` : ''].filter(Boolean).join(' · ') || 'Progress reward'
 }
 
 export function Main() {
@@ -28,9 +29,11 @@ export function Main() {
   const questsUnlocked = features.find((feature) => feature.id === 'quests')?.unlocked ?? false
   const openable = availableCases.filter((caseDef) => canOpenCaseFromSelection(caseDef, state)).sort((a, b) => a.cost - b.cost)
   const lastCaseId = state.ui.featureUnlocks?.selectedCaseId
-  const selectedCase = openable.find((caseDef) => caseDef.id === lastCaseId) ?? openable[0]
+  const selectedCase = openable.find(c => c.id === lastCaseId && getOpeningCreditQuote(c.cost, state.dailyRewards.openingCredits).cashCost <= state.money) ?? openable[0]
   const quote = selectedCase ? getOpeningCreditQuote(selectedCase.cost, state.dailyRewards.openingCredits) : undefined
   const canAfford = Boolean(quote && quote.cashCost <= state.money)
+  const targets = state.stickerBook.page ?? []
+  const found = targets.filter(id=>state.stickerBook.seen?.includes(id) || state.collectionBook.some(i=>i.skinId===id))
   const goals = state.quests.trackedQuestIds
     .map((id) => QUEST_DEFINITIONS.find((quest) => quest.id === id))
     .filter((quest) => quest && isQuestUnlocked(state, quest) && !getQuestProgressState(state, quest).completedAt)
@@ -76,6 +79,15 @@ export function Main() {
       <p className="font-mono text-xs text-cs-muted">Prestige {state.prestigeLevel}</p>
       {rewardCount > 0 ? <Link className="inline-flex min-h-9 items-center gap-1 border border-cs-green px-3 text-xs font-semibold text-cs-green" to={questRewardCount ? '/quests' : achievementRewardCount ? '/progress?tab=achievements' : '/rewards'}><Gift size={14} /> {rewardCount} rewards ready</Link> : null}
     </header>
+    {state.activeEvents.slice(0,2).map(event=><p key={event.id} className="text-sm text-cs-green">{event.name} · {event.effectSummary}</p>)}
+    <div className="flex flex-wrap items-center gap-3 border-l-2 border-rarity-special bg-cs-panel px-3 py-2 text-sm">
+      <Link className="mr-auto flex flex-wrap items-center gap-2 text-rarity-special" to="/album">
+        {targets.length ? <><b>My page · {found.length}/{targets.length}</b>{targets.map(id=><AssetImage key={id} className={'h-10 w-12 object-contain '+(found.includes(id)?'':'opacity-50 grayscale')} alt={marketCatalog.find(i=>i.id===id)?.finish} src={marketCatalog.find(i=>i.id===id)?.image}/>)}</> : 'Start a collection · Sticker album & designs →'}
+      </Link>
+      {state.prestigeLevel > 0 && <Link to="/album">Return challenge · Complete a page of three designs</Link>}
+      <Link to="/rewards">Goals & rewards</Link>
+      {rewardCount>0 && <button className="border border-cs-green px-2 py-1 text-cs-green" onClick={()=>dispatch({type:'COLLECT_AVAILABLE_REWARDS',now:Date.now()})}>Collect available</button>}
+    </div>
 
     <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(16rem,.7fr)]">
       <section className="relative min-w-0 overflow-hidden border border-rarity-special/60 bg-cs-surface p-4 sm:p-5" data-onboarding-target="home-continue">
@@ -84,7 +96,7 @@ export function Main() {
         <h3 className="mt-1 text-xl font-bold text-cs-text">Continue Opening</h3>
         {selectedCase ? <div className="mt-3 grid min-w-0 gap-4 sm:grid-cols-[minmax(9rem,14rem)_minmax(0,1fr)] sm:items-center">
           <div className="relative grid min-h-44 place-items-center border border-cs-border bg-cs-panel p-2"><AssetImage alt={selectedCase.name} className="h-40 w-full object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,.55)]" src={selectedCase.image} /><span className="absolute bottom-2 left-2 bg-cs-surface/90 px-2 py-1 font-mono text-[10px] uppercase text-cs-muted">Selected case</span></div>
-          <div className="min-w-0"><p className="text-lg font-semibold text-cs-text">{selectedCase.name}</p><p className="mt-1 text-xs text-cs-muted">The next opening uses the real case and key price.</p>
+          <div className="min-w-0"><p className="text-lg font-semibold text-cs-text">{selectedCase.name}</p><p className="mt-1 text-xs text-cs-muted">Opening credits apply first. Prices include the key.</p>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 border-y border-cs-border py-2 text-xs"><span>Case cost <strong className="block text-base text-cs-text">{formatCurrency(selectedCase.cost)}</strong></span>{quote?.creditUsed ? <span>Opening Funds <strong className="block text-base text-rarity-special">−{formatCurrency(quote.creditUsed)}</strong></span> : null}<span>Cash used <strong className="block text-base text-cs-green">{formatCurrency(quote?.cashCost ?? selectedCase.cost)}</strong></span></div>
             <p className="mt-2 text-xs text-cs-muted">Wallet {formatCurrency(state.money)} · <GlossaryText parts={[{ term: 'openingFunds', label: 'Case Opening Funds' }]} /> {formatCurrency(state.dailyRewards.openingCredits)}</p>
             <div className="mt-3 flex flex-wrap gap-2"><button className="inline-flex min-h-11 items-center gap-2 border border-rarity-special bg-rarity-special px-4 text-sm font-bold text-cs-bg transition-transform hover:-translate-y-0.5 motion-reduce:transform-none disabled:opacity-50" disabled={!canAfford} onClick={continueOpening} type="button">{state.statistics.casesOpened ? 'Continue Opening' : 'Choose your first case'} <ArrowRight size={16} /></button><Link className="inline-flex min-h-11 items-center border border-cs-border px-3 text-xs text-cs-muted hover:text-cs-text" to="/cases">Browse cases</Link></div>

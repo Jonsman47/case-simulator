@@ -34,7 +34,7 @@ export const WORK_MINIGAMES: WorkMiniGameDefinition[] = [
     name: 'Poop Cleaning',
     performanceMaxMultiplier: 1,
     performanceMinMultiplier: 1,
-    reward: 10,
+    reward: 3,
   },
   {
     cooldownMs: 20 * 60 * 1_000,
@@ -50,7 +50,7 @@ export const WORK_MINIGAMES: WorkMiniGameDefinition[] = [
     name: 'Precision Strike',
     performanceMaxMultiplier: 1.35,
     performanceMinMultiplier: 0.65,
-    reward: 14,
+    reward: 10,
   },
   {
     cooldownMs: 15 * 60 * 1_000,
@@ -65,7 +65,7 @@ export const WORK_MINIGAMES: WorkMiniGameDefinition[] = [
     id: 'diamondMiner',
     name: 'Diamond Miner',
     performanceMaxMultiplier: 1.3,
-    performanceMinMultiplier: 0.6,
+    performanceMinMultiplier: 0,
     reward: 20,
   },
   {
@@ -121,7 +121,7 @@ export function getWorkBaseReward(gameId: WorkMiniGameId, performance?: number, 
   if (distance !== undefined && (gameId === 'warehouseRush' || gameId === 'packageDelivery')) {
     if (!Number.isSafeInteger(distance) || distance <= 0) return 0
     const units = distance * (gameId === 'packageDelivery' ? 2 : 1)
-    return 3 + units * 0.45 + Math.min(units, 15) * 0.4
+    return 3 + Math.min(21, units * 0.45 + Math.min(units, 15) * 0.4)
   }
   const definition = workMiniGamesById.get(gameId)
 

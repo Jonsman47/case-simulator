@@ -22,9 +22,9 @@ describe('economy balance scenarios', () => {
     const mid = workIncomePerHour({ [UpgradeId.ClickIncome]: 3 }, ['minigame_3' as SkillNodeId], 0.6)
     const late = workIncomePerHour({ [UpgradeId.ClickIncome]: 10 }, ['minigame_10' as SkillNodeId], 1)
 
-    expect(early).toBeCloseTo(676.96, 1)
-    expect(mid).toBeCloseTo(676.96, 1)
-    expect(late).toBeCloseTo(783.68, 1)
+    expect(early).toBeCloseTo(490.46, 1)
+    expect(mid).toBeCloseTo(490.46, 1)
+    expect(late).toBeCloseTo(603.18, 1)
     expect(mid).toBe(early)
     expect(late).toBeGreaterThan(mid)
     expect(early).toBeLessThan(700)

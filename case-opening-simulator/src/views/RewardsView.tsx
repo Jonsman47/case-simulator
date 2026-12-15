@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import {
   CalendarDays,
   Check,
@@ -30,7 +31,7 @@ function formatCountdown(ms: number) {
 }
 
 function formatDailyReward(reward: DailyRewardDefinition) {
-  const creditText = reward.openingCredits ? ` + ${formatCurrency(reward.openingCredits)} toward opening cases` : ''
+  const creditText = reward.openingCredits ? ` + ${formatCurrency(reward.openingCredits)} in opening credits` : ''
   if (reward.kind === DailyRewardKind.Money) {
     return `${formatCurrency(reward.money ?? 0)}${creditText}`
   }
@@ -94,6 +95,7 @@ function formatChallengeKind(challenge: DailyChallenge) {
 
 export function RewardsView() {
   const {
+    dispatch,
     claimDailyChallenge,
     claimDailyReward,
     refreshDailyRewards,
@@ -128,7 +130,12 @@ export function RewardsView() {
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-special pl-4">
           <p className="font-mono text-xs uppercase text-rarity-special">Daily Circuit</p>
-          <h2 className="mt-1 text-3xl font-semibold text-cs-text sm:text-4xl">Rewards</h2>
+          <h2 className="mt-1 text-3xl font-semibold text-cs-text sm:text-4xl">Goals & rewards</h2>
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-rarity-special">
+            <Link to="/quests">Quests</Link><Link to="/progress?tab=achievements">Achievements</Link><Link to="/album">My collection</Link>
+            <button type="button" className="border border-cs-border px-3 py-2" onClick={()=>dispatch({type:'COLLECT_AVAILABLE_REWARDS',now:Date.now()})}>Collect available</button>
+          </div>
+          <p className="mt-2 text-sm text-cs-muted">New milestones pay automatically. Collect also settles ready stages they unlock. Login gifts and item deliveries stay separate.</p>
           <p className="mt-2 max-w-2xl text-sm text-cs-muted">
             Claim a daily streak reward, clear today&apos;s tasks, and build your bankroll.
           </p>
@@ -188,7 +195,7 @@ export function RewardsView() {
               Case Opening Funds
             </div>
             <p className="mt-1">
-              Opening Funds work like money, but you can only spend them on opening cases.
+              Opening credits pay for cases and sticker capsules first. Space left · {formatCurrency(Math.max(0,20-state.dailyRewards.openingCredits))}.
               They pay first; your wallet covers any remaining cost.
             </p>
           </div>

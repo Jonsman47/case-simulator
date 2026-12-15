@@ -1,3 +1,4 @@
+import { getInstantSaleQuote } from '../marketplace/marketplace'
 import { useMinuteNow } from '../hooks/useMinuteNow'
 import { resolveBuyableListing } from '../marketplace/buyOrders'
 import { AppliedStickerStrip } from './SkinArtwork'
@@ -52,6 +53,16 @@ import { PatternBadge } from './PatternInfo'
 import { BulkListingEditor } from './BulkListingEditor'
 
 type MarketplaceTab = 'browse' | 'orders' | 'sell' | 'history'
+// A blocked storage area should only forget scroll position and filters.
+const viewStorage = {
+  getItem(key: string) {
+    try { return sessionStorage.getItem(key) } catch { return null }
+  },
+  setItem(key: string, value: string) {
+    try { sessionStorage.setItem(key, value) } catch { /* Optional navigation state. */ }
+  },
+}
+
 type CatalogSort = 'most-offers' | 'lowest-starting' | 'highest-maximum' | 'alphabetical'
 const CATALOG_PAGE_SIZE = 30
 const LISTING_ROW_HEIGHT = 320
@@ -86,7 +97,7 @@ export function NpcMarketplace() {
     setSearchParams(next)
   }
   const selectSkin = (skinId: string) => {
-    sessionStorage.setItem('cswear:catalog-scroll', String(window.scrollY))
+    viewStorage.setItem('cswear:catalog-scroll', String(window.scrollY))
     navigate(`/cswear?skin=${encodeURIComponent(skinId)}${searchParams.get('guide')==='1' ? '&guide=1&step=2' : ''}`, { state: { fromCSWearCatalog: true } })
   }
   const returnToCatalog = () => {
@@ -133,7 +144,7 @@ function SkinMarketCatalog({ onSelectSkin }: { onSelectSkin: (skinId: string) =>
   const hasMore = visible.length < rows.length
 
   useEffect(() => {
-    const savedScroll = Number(sessionStorage.getItem('cswear:catalog-scroll'))
+    const savedScroll = Number(viewStorage.getItem('cswear:catalog-scroll'))
     if (Number.isFinite(savedScroll) && savedScroll > 0) {
       requestAnimationFrame(() => window.scrollTo({ top: savedScroll }))
     }
@@ -298,8 +309,8 @@ function ContinuousListingBrowser({
   const displayNow = useMinuteNow()
   const scrollKey = `cswear:list-scroll:${skin.id}:${sort}:${JSON.stringify(filters)}`
   const cursorStorageKey = `${scrollKey}:cursor`
-  const savedStartIndex = Math.max(0, Number(sessionStorage.getItem(scrollKey)) || 0)
-  const savedCursor = parseSavedListingFilters(sessionStorage.getItem(cursorStorageKey))
+  const savedStartIndex = Math.max(0, Number(viewStorage.getItem(scrollKey)) || 0)
+  const savedCursor = parseSavedListingFilters(viewStorage.getItem(cursorStorageKey))
   const generatePage = useCallback((page: number, pageFilters: VirtualListingFilters = filters) => generateVirtualListingPage({
     skin,
     marketValues: state.marketValues,
@@ -375,10 +386,10 @@ function ContinuousListingBrowser({
   }, [filters, generatePage, sort, totalCount])
 
   const handleRowsRendered = useCallback(({ startIndex, stopIndex }: { startIndex: number; stopIndex: number }) => {
-    sessionStorage.setItem(scrollKey, String(startIndex))
+    viewStorage.setItem(scrollKey, String(startIndex))
     const startPage = Math.floor(startIndex / VIRTUAL_MARKET_PAGE_SIZE)
     const startPageFilters = pageFiltersRef.current.get(startPage)
-    if (startPageFilters) sessionStorage.setItem(cursorStorageKey, JSON.stringify(startPageFilters))
+    if (startPageFilters) viewStorage.setItem(cursorStorageKey, JSON.stringify(startPageFilters))
     loadPageRange(startIndex, stopIndex)
     if (stopIndex >= loadedCount - 6 && loadedCount < totalCount) {
       setLoadedCount((count) => Math.min(totalCount, count + VIRTUAL_MARKET_PAGE_SIZE))
@@ -432,6 +443,7 @@ function PlayerSellingPanel({ askingPrice, selectedItemId, setAskingPrice, setSe
   const selectedItem = state.inventory.find((item) => item.instanceId === selectedItemId)
   const selectedFairValue = selectedItem ? getCurrentItemMarketValue(selectedItem, state.marketValues) : 0
   const numericAsk = Number(askingPrice)
+  const instant = selectedItem ? getInstantSaleQuote(selectedItem,state.marketValues).value : 0
   const feeRate = getSellerFeeRate(state.careerUpgrades)
   const expectedProceeds = getSellerProceeds(numericAsk, state.careerUpgrades)
   const expectedFee = Number.isFinite(numericAsk) ? Math.max(0, numericAsk - expectedProceeds) : 0
@@ -453,8 +465,10 @@ function PlayerSellingPanel({ askingPrice, selectedItemId, setAskingPrice, setSe
     setIsReviewing(false)
   }
 
-  return <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]"><section className="border border-cs-border bg-cs-surface p-4"><h4 className="flex items-center gap-2 text-lg font-semibold text-cs-text"><Tags size={18} className="text-rarity-special" /> List an Item for Sale</h4><label className="mt-4 block text-sm text-cs-muted">Skin<select className="mt-2 w-full border border-cs-border bg-cs-panel px-3 py-2 text-cs-text" onChange={(event) => selectItem(event.target.value)} value={selectedItemId}><option value="">Choose an unlocked item</option>{state.inventory.filter((item) => !item.isLocked).sort((a, b) => getCurrentItemMarketValue(b, state.marketValues) - getCurrentItemMarketValue(a, state.marketValues)).map((item) => <option key={item.instanceId} value={item.instanceId}>{item.weapon} | {item.finish} · {getWearLabel(item.wear)} · {formatCurrency(getCurrentItemMarketValue(item, state.marketValues))}</option>)}</select></label>
+  return <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]"><section className="border border-cs-border bg-cs-surface p-4"><h4 className="flex items-center gap-2 text-lg font-semibold text-cs-text"><Tags size={18} className="text-rarity-special" /> List an Item for Sale</h4><label className="mt-4 block text-sm text-cs-muted">Skin<select className="mt-2 w-full border border-cs-border bg-cs-panel px-3 py-2 text-cs-text" onChange={(event) => selectItem(event.target.value)} value={selectedItemId}><option value="">Choose an unlocked item</option>{state.inventory.filter((item) => !item.isLocked).sort((a, b) => getCurrentItemMarketValue(b, state.marketValues) - getCurrentItemMarketValue(a, state.marketValues)).map((item) => <option key={item.instanceId} value={item.instanceId}>{item.weapon} | {item.finish} · {item.stickerGrade ? item.stickerGrade + " · Unapplied" : getWearLabel(item.wear)} · {formatCurrency(getCurrentItemMarketValue(item, state.marketValues))}</option>)}</select></label>
     {selectedItem && <div className="ask-presets flex items-center gap-2 flex-wrap my-2">
+      <p className="w-full text-sm">Instant · {formatCurrency(instant)} {canList && <> · Listing net · {formatCurrency(expectedProceeds)} · Difference · {formatCurrency(expectedProceeds-instant)}</>}</p>
+      {draftAttractiveness?.score===0 && <p className="text-sm text-cs-amber">Automatic buyers will pass. A lower offer is still possible.</p>}
       <InspectButton thumbnail item={selectedItem}/><AppliedStickerStrip item={selectedItem}/>{!selectedItem.stickerGrade && <Quality item={selectedItem}/>}
       {[.96,1,1.05].map((rate,i)=><button className="chip-btn text-xs" key={rate} onClick={()=>{setAskingPrice(Math.max(.01,selectedFairValue*rate).toFixed(2));setIsReviewing(false)}}>{['−4%','Estimate','+5%'][i]}</button>)}
     </div>}
@@ -467,6 +481,8 @@ function TransactionHistory() {
 }
 
 function ListingCard({ canAfford, listing, now, onBuy, onNegotiate }: { canAfford: boolean; listing: NpcMarketListing; now: number; onBuy: () => void; onNegotiate: () => void }) {
+  const {state} = useGame()
+  const matching = state.inventory.find(i=>i.id===listing.item.id && i.wear===listing.item.wear && !!i.statTrak===!!listing.item.statTrak && !!i.souvenir===!!listing.item.souvenir)
   const difference = (listing.askingPrice / Math.max(.01, listing.fairMarketValue) - 1) * 100
   const reputation = 82 + (listing.seller.personalitySeed % 180) / 10
   const ageMs = Math.max(0, now - listing.createdAt)
@@ -486,9 +502,10 @@ function ListingCard({ canAfford, listing, now, onBuy, onNegotiate }: { canAffor
       <p><Clock className="inline" size={12}/> {expired?'Expired':'Expires in '+formatRemainingDuration(listing.expiresAt-now)}</p></div>
     <div><strong>{formatCurrency(listing.askingPrice)}</strong>
       <p>Est. {formatCurrency(listing.fairMarketValue)}</p>
+      {matching && <p>Owned equivalent · {formatCurrency(getCurrentItemMarketValue(matching,state.marketValues))}</p>}
       <span className={difference<=0?'text-cs-green':'text-cs-muted'}>{difference>=0?'+':''}{difference.toFixed(1)}% vs market</span></div>
     <div className="flex gap-2 flex-wrap">
-      <button data-guide-target="negotiate" className="chip-btn" disabled={expired} onClick={onNegotiate}><MessageCircle className="inline" size={14}/> {listing.negotiation?'Resume':'Negotiate'}</button>
+      <button data-guide-target="negotiate" className="chip-btn" disabled={expired || listing.askingPrice<=.01} title={listing.askingPrice<=.01?'Already at the minimum price':undefined} onClick={onNegotiate}><MessageCircle className="inline" size={14}/> {listing.negotiation?'Resume':'Negotiate'}</button>
       <button className="prime-btn" disabled={!canAfford||expired} onClick={onBuy}>Buy</button>
     </div>
   </article>
@@ -513,7 +530,7 @@ function styleOf(npc:NpcMarketListing['seller']){
 }
 function NegotiationModal({ originalPrice, listing, onBuy, onClose, onOffer }: { originalPrice: number; listing: NpcMarketListing; onBuy: (price: number) => void; onClose: () => void; onOffer: (offer: number) => void }) {
   const {state}=useGame()
-  const [offer, setOffer] = useState(() => Math.min(state.money, Math.max(.01, listing.negotiation?.currentCounterOffer ?? listing.askingPrice * .92)).toFixed(2))
+  const [offer, setOffer] = useState(() => Math.min(state.money, (Math.round(listing.askingPrice*100)-1)/100, Math.max(.01, listing.negotiation?.currentCounterOffer ?? listing.askingPrice * .92)).toFixed(2))
   const negotiation = listing.negotiation
   const acceptedPrice = negotiation?.status === 'accepted' ? negotiation.currentCounterOffer : undefined
   const reply=negotiation?.messages.at(-1)
@@ -528,8 +545,8 @@ function NegotiationModal({ originalPrice, listing, onBuy, onClose, onOffer }: {
   },[reply,waiting])
   const counter=negotiation?.currentCounterOffer
   const amount=Number(offer)
-  const limit = Math.min(state.money, listing.askingPrice)
-  const valid=amount>=.01 && amount<=listing.askingPrice && amount<=state.money && Math.round(amount*100)/100===amount
+  const limit = Math.min(state.money, (Math.round(listing.askingPrice*100)-1)/100)
+  const valid=amount>=.01 && amount<listing.askingPrice && amount<=state.money && Math.round(amount*100)/100===amount
   return <div className="fixed inset-0 z-[90] grid place-items-center bg-black/75 p-3" role="dialog" aria-modal="true">
     <section className="deal-chat">
       <header className="flex items-center gap-3"><NpcAvatar listing={listing}/>
@@ -551,7 +568,7 @@ function NegotiationModal({ originalPrice, listing, onBuy, onClose, onOffer }: {
         <>
           {counter!==undefined && <div className="flex justify-between items-center"><span>Counteroffer · {formatCurrency(counter)}</span>
             <button className="chip-btn" disabled={counter>state.money} onClick={()=>onOffer(counter)}>Agree on price</button></div>}
-          <div className="grid grid-cols-4 gap-2" aria-label="Offer percentage shortcuts">{[5,10,15,20].map(n=><button className="chip-btn" key={n} onClick={()=>setOffer(Math.max(.01,listing.askingPrice*(1-n/100)).toFixed(2))}>-{n}%</button>)}</div>
+          <div className="grid grid-cols-4 gap-2" aria-label="Offer percentage shortcuts">{[5,10,15,20].map(n=><button className="chip-btn" key={n} disabled={Number(Math.max(.01, listing.askingPrice*(1-n/100)).toFixed(2))>=listing.askingPrice} onClick={()=>setOffer(Math.max(.01,listing.askingPrice*(1-n/100)).toFixed(2))}>-{n}%</button>)}</div>
           <form className="flex gap-2" onSubmit={event=>{event.preventDefault(); if(valid) onOffer(amount)}}><input className="flex-1 min-w-0 bg-cs-panel p-2" aria-label="Offer amount" type="number" step=".01" min=".01" value={offer} onChange={e=>setOffer(e.target.value)}/>
           <button type="submit" className="prime-btn" disabled={!valid}>Send offer</button></form>
           <p className="text-xs text-cs-muted">{!valid?'Enter $0.01 to '+formatCurrency(limit)+' with up to two decimals. Wallet '+formatCurrency(state.money):negotiation && amount<=negotiation.bestPlayerOffer?'Repeating or lowering your offer can end the deal.':'You confirm the purchase after agreeing on a price.'}</p>

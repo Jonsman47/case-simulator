@@ -1,3 +1,4 @@
+import { CASE_DEFINITIONS } from '../data/cases'
 import { AutomationModuleId, Rarity, UpgradeId, WearCondition, type AutomationState, type SkinInstance, type UpgradeLevels } from '../data/models'
 import { getCareerLevelFromXp, type CareerState } from '../career/careerProgress'
 import { isExceptionalPattern, isSpecialPattern } from '../utils/skinPatterns'
@@ -110,6 +111,8 @@ export interface BusinessEmployeeState<Role extends EmployeeRoleId = EmployeeRol
   nextActionAt: number
   lastActionAt: number
   payrollSettledThrough: number
+  payrollCarry?: number
+  pauseWhenIdle?: boolean
   lastPauseReason?: string
   recentResult?: string
   settings: BusinessEmployeeSettingsMap[Role]
@@ -297,7 +300,7 @@ export function isEmployeeUnlocked(roleId: EmployeeRoleId, career: CareerState) 
 
 function defaultSettings(): BusinessEmployeeSettingsMap {
   return {
-    caseOperator: { caseId: 'starter_case', intervalMs: 30_000, batchSize: 1, maximumCasesPerShift: 20, minimumWalletReserve: 25, stopLoss: 250, inventoryCapacityReserve: 5, allowAutoSell: true },
+    caseOperator: { caseId: CASE_DEFINITIONS.find(c => c.id==='crate-4904')?.id ?? CASE_DEFINITIONS[0].id, intervalMs: 30_000, batchSize: 1, maximumCasesPerShift: 20, minimumWalletReserve: 25, stopLoss: 250, inventoryCapacityReserve: 5, allowAutoSell: true },
     salesAssistant: { intervalMs: 60_000, keepBestDuplicates: 1, allowedWeapons: [], allowedRarities: [Rarity.Consumer, Rarity.Industrial, Rarity.MilSpec, Rarity.Restricted], maximumItemValue: 250, minimumSaleQuote: 0.01, minimumListingPrice: 0.01, minimumProfitMargin: -0.25, maximumListingDiscount: 0.15, maximumActiveListings: 12, repricingIntervalMs: 6 * 60 * 60_000, relistExpired: false, mode: 'instant', confirmationThreshold: 500 },
     marketScout: { intervalMs: 5 * 60_000, minimumValuationConfidence: 0.5 },
     tradeUpSpecialist: { intervalMs: 2 * 60_000, maximumInputValue: 250, maximumDailyConsumedValue: 1_000, minimumExpectedProfit: 0.5, minimumExpectedRoi: 0.02, allowedCollections: [], allowedRarities: [Rarity.Consumer, Rarity.Industrial, Rarity.MilSpec, Rarity.Restricted, Rarity.Classified], maximumContractsPerShift: 5, confirmationThreshold: 500 },
@@ -324,6 +327,8 @@ function createEmployee<Role extends EmployeeRoleId>(roleId: Role): BusinessEmpl
     nextActionAt: 0,
     lastActionAt: 0,
     payrollSettledThrough: 0,
+    payrollCarry: 0,
+    pauseWhenIdle: false,
     settings,
   }
 }
@@ -486,9 +491,11 @@ export function normalizeBusinessState(value: unknown, now = Date.now()): Busine
       nextActionAt: Math.max(0, finite(raw.nextActionAt)),
       lastActionAt: Math.max(0, finite(raw.lastActionAt)),
       payrollSettledThrough: Math.max(0, finite(raw.payrollSettledThrough)),
+      payrollCarry: Math.max(-.005, Math.min(.005, finite(raw.payrollCarry))),
+      pauseWhenIdle: raw.pauseWhenIdle === true,
       lastPauseReason: typeof raw.lastPauseReason === 'string' ? raw.lastPauseReason : undefined,
       recentResult: typeof raw.recentResult === 'string' ? raw.recentResult : undefined,
-      settings: { ...base.settings, ...rawSettings },
+      settings: { ...base.settings, ...rawSettings, intervalMs: Math.max(10_000, Math.min(86_400_000, finite(rawSettings.intervalMs, base.settings.intervalMs))) },
     }]
   })) as BusinessEmployeesState
   const rawUsage = record(source.dailyUsage)

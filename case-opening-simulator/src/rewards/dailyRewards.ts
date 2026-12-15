@@ -131,14 +131,14 @@ const supportChallengeTemplates: ChallengeTemplate[] = [
     title: 'Sell $5 in items',
     description: 'Earn $5 selling spare skins or stickers.',
     target: 5,
-    reward: { money: 4 },
+    reward: { money: 1.5 },
   },
   {
     type: DailyChallengeType.CompleteTradeUps,
     title: 'Complete a trade-up',
     description: 'Finish one valid trade-up contract.',
     target: 1,
-    reward: { money: 5 },
+    reward: { openingCredits: 1 },
   },
   {
     type: DailyChallengeType.ObtainRarity,
@@ -146,7 +146,7 @@ const supportChallengeTemplates: ChallengeTemplate[] = [
     description: 'Pull or trade into any Restricted skin.',
     target: 1,
     rarity: Rarity.Restricted,
-    reward: { money: 6 },
+    reward: { money: 2 },
   },
 ]
 

@@ -22,14 +22,14 @@ describe('CaseOpenControls', () => {
     localStorage.clear()
   })
 
-  it('shows all compact quantities with non-wrapping labels', () => {
+  it('shows all compact quantities with the actual payment under each label', () => {
     const onOpen = vi.fn()
 
     render(<CaseOpenControls canOpen caseDef={caseDef} money={100} onOpen={onOpen} />)
 
     expect(screen.getByRole('button', { name: /^open 1$/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^open 10$/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^open 5$/i })).toHaveClass('whitespace-nowrap')
+    expect(screen.getByRole('button', { name: /^open 5$/i })).toHaveTextContent('$13.25 cash')
     expect(screen.queryByRole('button', { name: /open 100/i })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /^open 10$/i }))

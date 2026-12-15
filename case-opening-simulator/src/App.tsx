@@ -14,6 +14,7 @@ const AchievementsStats = lazy(() => import('./views/AchievementsStats').then((m
 const AdminPanel = lazy(() => import('./views/AdminPanel').then((module) => ({ default: module.AdminPanel })))
 const AutoSellView = lazy(() => import('./views/AutoSellView').then((module) => ({ default: module.AutoSellView })))
 const Business = lazy(() => import('./views/Business').then((module) => ({ default: module.Business })))
+const Album = lazy(() => import('./views/Album'))
 const StickerCapsules = lazy(() => import('./stickers/StickerCapsules'))
 const CaseSelectionView = lazy(() => import('./views/CaseSelectionView').then((module) => ({ default: module.CaseSelectionView })))
 const Career = lazy(() => import('./views/Career').then((module) => ({ default: module.Career })))
@@ -74,6 +75,7 @@ function App() {
             <Route element={<AppLayout />}>
               <Route index element={<Suspense fallback={<RouteFallback />}><Main /></Suspense>} />
               <Route path="poop-cleaning" element={<Navigate to="/work" replace />} />
+              <Route path="album" element={<Suspense fallback={<RouteFallback />}><Album /></Suspense>} />
               <Route path="stickers" element={<Suspense fallback={<RouteFallback />}><StickerCapsules /></Suspense>} />
               <Route path="cases" element={<Suspense fallback={<RouteFallback />}><CaseSelectionView /></Suspense>} />
               <Route path="inventory" element={<Suspense fallback={<RouteFallback />}><InventoryView /></Suspense>} />

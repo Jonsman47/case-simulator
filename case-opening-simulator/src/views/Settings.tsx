@@ -1,3 +1,5 @@
+import { lastSuccessfulSave } from '../utils/save'
+import { LanguagePicker } from '../i18n/LanguagePicker'
 import {
   AlertTriangle,
   Bell,
@@ -22,7 +24,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { type ChangeEvent, type ComponentType, type FormEvent, type ReactNode, useRef, useState } from 'react'
+import { type ChangeEvent, type ComponentType, type FormEvent, type ReactNode, useRef, useEffect, useState } from 'react'
 import { CLOUD_AVATAR_KEYS, type CloudProfile } from '../cloud/cloudSave'
 import { Link, useInRouterContext } from 'react-router-dom'
 import {
@@ -122,6 +124,12 @@ function ProfileSettingsForm({
 }
 
 export function Settings() {
+  const [savedAt, setSavedAt] = useState(lastSuccessfulSave)
+  useEffect(() => {
+    const update = (e: Event) => setSavedAt((e as CustomEvent<number>).detail)
+    window.addEventListener('game:saved', update)
+    return () => window.removeEventListener('game:saved', update)
+  }, [])
   const inRouter = useInRouterContext()
   const {
     cloud,
@@ -414,6 +422,7 @@ export function Settings() {
       ) : null}
 
       <div className="mt-8 grid gap-5 xl:grid-cols-[1fr_1fr]">
+        <div className="border border-cs-border bg-cs-panel p-4"><LanguagePicker/></div>
         <SettingsPanel icon={Save} title="Save Management">
           <div className="grid gap-3 md:grid-cols-2">
             <ToggleControl
@@ -430,7 +439,7 @@ export function Settings() {
             />
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <SummaryPill label="Last Save" value={formatSavedAt(state.lastSaved)} />
+            <SummaryPill label="Last Save" value={formatSavedAt(Math.max(state.lastSaved, savedAt))} />
             <SummaryPill label="Last Backup" value={formatSavedAt(state.lastBackupAt)} />
           </div>
           {isBackupDue ? (

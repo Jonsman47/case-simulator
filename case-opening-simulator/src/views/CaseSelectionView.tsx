@@ -477,8 +477,8 @@ function CaseDetailPanel({
   }
 
   return (
-    <aside
-      className="min-h-0 min-w-0 border border-rarity-special bg-cs-panel p-3 shadow-glow sm:p-4 xl:overflow-y-auto xl:overscroll-contain"
+    <aside id="case-quote" tabIndex={-1}
+      className="scroll-mt-24 max-xl:order-first min-h-0 min-w-0 border border-rarity-special bg-cs-panel p-3 shadow-glow sm:p-4 xl:overflow-y-auto xl:overscroll-contain"
       data-swipe-ignore="true"
       onTouchEnd={handlePanelTouchEnd}
       onTouchStart={handlePanelTouchStart}
@@ -487,7 +487,8 @@ function CaseDetailPanel({
         <div>
           <p className="font-mono text-xs uppercase text-rarity-special">Selected Case</p>
       <h3 className="mt-1 text-xl font-semibold text-cs-text">{caseDef.name}</h3>
-          <p className="mt-2 text-sm text-cs-muted">{getCaseStatusLabel(caseDef, state)}</p>
+          <button type="button" className="mt-1 min-h-10 text-sm text-cs-muted underline xl:hidden" onClick={() => document.querySelector<HTMLElement>('[data-case-selected="true"]')?.scrollIntoView({block:'center'})}>Back to selected card</button>
+          <p className="mt-2 text-sm text-cs-muted max-xl:hidden">{getCaseStatusLabel(caseDef, state)}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2">
           <button
@@ -700,7 +701,7 @@ function CaseDetailPanel({
 
 export function CaseSelectionView() {
   const { caseDefinitions, dispatch, openCase, purchaseCaseLicense, state, toggleCaseFavorite } = useGame()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useSessionStorageState<CaseFilter>('cases:filter', 'all')
   const [sort, setSort] = useSessionStorageState<CaseSort>('cases:sort', 'cost')
   const casesWithDisplayData = useMemo(() => {
@@ -709,9 +710,17 @@ export function CaseSelectionView() {
   const [selectedCaseId, setSelectedCaseId] = useSessionStorageState<string | undefined>('cases:selected-case', undefined)
   const selectCase = useCallback((caseId: string) => {
     setSelectedCaseId(caseId)
+    const params = new URLSearchParams(searchParams)
+    params.set('case', caseId)
+    setSearchParams(params, { replace: true, preventScrollReset: true })
+    if (window.innerWidth < 1280) requestAnimationFrame(() => {
+      const panel = document.getElementById('case-quote')
+      panel?.focus({preventScroll:true})
+      panel?.scrollIntoView?.({ block: 'start' })
+    })
     dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { selectedCaseId: caseId } })
     window.dispatchEvent(new CustomEvent('tutorial:case-selected', { detail: caseId }))
-  }, [dispatch, setSelectedCaseId])
+  }, [dispatch, searchParams, setSearchParams, setSelectedCaseId])
   const selectedCase = useMemo(() => {
     return (
       casesWithDisplayData.find((caseDef) => caseDef.id === searchParams.get('case')) ??
@@ -724,7 +733,7 @@ export function CaseSelectionView() {
     ? getBestPossibleDrop(selectedCase, skinsById, state.marketValues)
     : undefined
   const selectedCanOpen = selectedCase ? canOpenCaseFromSelection(selectedCase, state) : false
-  const starterCaseId = [...casesWithDisplayData].filter((candidate) => canOpenCaseFromSelection(candidate, state) && getOpeningCreditQuote(candidate.cost, state.dailyRewards.openingCredits).cashCost <= state.money).sort((a, b) => a.cost - b.cost)[0]?.id
+  const starterCaseId = [...caseDefinitions].filter((candidate) => canOpenCaseFromSelection(candidate, state) && getOpeningCreditQuote(candidate.cost, state.dailyRewards.openingCredits).cashCost <= state.money).sort((a, b) => a.cost - b.cost)[0]?.id
   const favoriteCaseIds = useMemo(() => new Set(state.favoriteCaseIds), [state.favoriteCaseIds])
   function handleOpenCase(quantity: number, options: CaseOpenOptions) {
     if (selectedCase) dispatch({ type: 'UPDATE_FEATURE_UNLOCK_STATE', featureUnlocks: { selectedCaseId: selectedCase.id } })
@@ -777,8 +786,8 @@ export function CaseSelectionView() {
       <TrackedQuestWidget />
       {!starterCaseId ? <section className="mt-4 border border-cs-amber/60 bg-cs-amber/10 p-4" aria-label="Running Low on Cash"><h2 className="text-lg font-semibold text-cs-text">Running Low on Cash?</h2><p className="mt-1 text-sm leading-6 text-cs-text">You can earn more money through Work or sell skins you don't want to keep.</p><div className="mt-3 flex flex-wrap gap-2"><Link className="inline-flex min-h-11 items-center border border-cs-amber px-3 text-sm font-semibold text-cs-text" to="/work">Earn Money</Link><Link className="inline-flex min-h-11 items-center border border-cs-border px-3 text-sm font-semibold text-cs-text" to="/inventory">View Inventory</Link></div></section> : null}
 
-      <div className="mt-2 grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(26rem,32rem)]">
-        <div className="case-catalog content-card-grid grid min-h-0 content-start gap-3 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <div className="mt-2 grid min-h-0 flex-1 gap-3 lg:max-xl:overflow-y-auto xl:grid-cols-[minmax(0,1fr)_minmax(26rem,32rem)]">
+        <div className="case-catalog content-card-grid grid min-h-0 content-start gap-3 xl:overflow-y-auto xl:overscroll-contain sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {casesWithDisplayData.map((caseDef) => (
             <CaseCard
               bestDrop={getBestPossibleDrop(caseDef, skinsById, state.marketValues)}

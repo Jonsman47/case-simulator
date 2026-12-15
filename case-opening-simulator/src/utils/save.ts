@@ -1,3 +1,4 @@
+import { previousAchievementCash } from '../data/achievements'
 import { unpackStickerBook } from '../stickers/state'
 import { validPlacement, canCraft } from '../stickers/economy'
 import {
@@ -1039,7 +1040,7 @@ function normalizeMarketplace(value: unknown): MarketplaceState {
       && typeof fill.listingId === 'string' && typeof fill.itemInstanceId === 'string'
       && typeof fill.transactionId === 'string' && isNumber(fill.price) && fill.price > 0
       && fill.price <= Number(entry.maxPriceEach) && isNumber(fill.filledAt))
-  if (value.buyOrders !== undefined && (!Array.isArray(value.buyOrders) || value.buyOrders.length > 200 || !value.buyOrders.every(isBuyOrder))) {
+  if (value.buyOrders !== undefined && (!Array.isArray(value.buyOrders) || value.buyOrders.length > 209 || value.buyOrders.filter(order => order?.status === 'open').length > 10 || !value.buyOrders.every(isBuyOrder))) {
     throw new SaveGameError('Save file has invalid Buy Orders. Reserved cash was not changed.')
   }
   const buyOrders = (value.buyOrders ?? []) as BuyOrder[]
@@ -1090,6 +1091,7 @@ function normalizeAchievements(value: unknown, fallbackUnlockedAt: number): Achi
     if (typeof entry === 'string') {
       achievementsById.set(`${entry}:lifetime`, {
         id: entry,
+        rewardCash: previousAchievementCash(entry),
         isClaimed: false,
         unlockedAt: fallbackUnlockedAt,
       })
@@ -1102,6 +1104,7 @@ function normalizeAchievements(value: unknown, fallbackUnlockedAt: number): Achi
       achievementsById.set(`${entry.id}:${runId ?? 'lifetime'}`, {
         id: entry.id,
         isClaimed: entry.isClaimed,
+        rewardCash: typeof entry.rewardCash === 'number' && Number.isFinite(entry.rewardCash) ? entry.rewardCash : previousAchievementCash(entry.id),
         unlockedAt: entry.unlockedAt,
         scope,
         runId,
@@ -2043,7 +2046,7 @@ function playerStateToGameState(state: PlayerState): GameState {
 
   return {
     ...defaultGameState,
-    stickerBook: migrated.book,
+    stickerBook: restoreAlbum(migrated.book, inventory),
     economyLedger: { ...defaultGameState.economyLedger, itemCostBasis: { ...migrated.basis } },
     money: normalizeMoney(state.money, defaultGameState.money),
     inventory,
@@ -2103,6 +2106,22 @@ function isGameState(value: GameState | PlayerState): value is GameState {
   return 'casesUnlocked' in value
 }
 
+function restoreAlbum(book: GameState['stickerBook'], items: SkinInstance[]) {
+  const seen = new Set(book.seen)
+  const memories = [...(book.memories ?? [])]
+  const recorded = new Set(memories.map(m=>m.id.slice(0, m.id.lastIndexOf(':'))))
+  for (const item of items) {
+    if (item.stickerGrade) seen.add(item.id)
+    if (!item.appliedStickers?.length) continue
+    for (const p of item.appliedStickers) seen.add(p.stickerId)
+    if (!recorded.has(item.instanceId)) {
+      recorded.add(item.instanceId)
+      memories.push({id:item.instanceId+':legacy', name:item.finish, skinId:item.id, at:item.discoveredAt, placements:item.appliedStickers})
+    }
+  }
+  return {...book, seen:[...seen], memories}
+}
+
 function normalizeGameState(value: unknown, savedAt: number): GameState {
   if (!isRecord(value)) {
     throw new SaveGameError('Save file data is not a valid object.')
@@ -2157,7 +2176,7 @@ function normalizeGameState(value: unknown, savedAt: number): GameState {
 
   return {
     ...defaultGameState,
-    stickerBook: migrated.book,
+    stickerBook: restoreAlbum(migrated.book, [...inventory,...marketplace.playerListings.map(l=>l.item)]),
     money: normalizeMoney(value.money, defaultGameState.money),
     inventory,
     inventoryValue,
@@ -2307,6 +2326,7 @@ export function createSaveEnvelope(state: GameState | PlayerState): SaveEnvelope
     savedAt: currentTime,
     state: {
       ...gameState,
+      storageBlocked: undefined, receipt: undefined, workSettlement: undefined,
       money: normalizeMoney(gameState.money, defaultGameState.money),
       inventory,
       inventoryValue,
@@ -2376,7 +2396,10 @@ export function exportGameStateToFile(
   }
 }
 
-export function saveGame(state: GameState | PlayerState): void {
+let lastSuccessfulWrite = 0
+export function lastSuccessfulSave() { return lastSuccessfulWrite }
+
+export function saveGame(state: GameState | PlayerState) {
   if (typeof window === 'undefined') {
     return
   }
@@ -2389,7 +2412,10 @@ export function saveGame(state: GameState | PlayerState): void {
     writePoopCleanupLastCompleted(lastPoopCleaningAt)
   }
 
-  window.localStorage.setItem(SAVE_STORAGE_KEY, serializeGameState(state))
+  const envelope = createSaveEnvelope(state)
+  window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(envelope))
+  lastSuccessfulWrite = envelope.savedAt
+  return envelope.savedAt
 }
 
 function withPersistedPoopCleaningTimestamp(state: GameState): GameState {
@@ -2437,7 +2463,16 @@ export function loadGameState(): GameState | null {
 }
 
 export function loadGameStateOrDefault() {
-  return loadGameState() ?? withPersistedPoopCleaningTimestamp(defaultGameState)
+  try {
+    const saved = loadGameState()
+    if (saved) return saved
+    if (typeof window !== 'undefined' && window.localStorage.getItem(SAVE_STORAGE_KEY)) {
+      return { ...defaultGameState, storageBlocked: true }
+    }
+    return withPersistedPoopCleaningTimestamp(defaultGameState)
+  } catch {
+    return { ...defaultGameState, storageBlocked: true }
+  }
 }
 
 export function clearSavedGame() {

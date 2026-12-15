@@ -85,7 +85,7 @@ nav [role=menu] svg {color:rgb(var(--rarity-industrial))}
 [role=dialog]:has(.arcade-shell){border-radius:18px;border:1px solid #465576}
 .arcade-shell {display:flex;align-items:center;justify-content:center;gap:22px}
 .arcade-screen {position:relative;width:min(62%,88dvh);touch-action:none;overflow:hidden;border-radius:12px;box-shadow:0 8px 36px #0006}
-.arcade-banner {position:absolute;bottom:5%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:9px 18px;font-size:14px;font-weight:700;background:#0a102cec;border-radius:2rem;color:white;box-shadow:0 4px 15px #10162b50}
+.arcade-banner {position:absolute;bottom:5%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:9px 18px;font-size:14px;font-weight:700;background:#0a102cec;max-width:95%;white-space:normal;border-radius:4px;color:white;box-shadow:0 4px 15px #10162b50}
 .arcade-hud {display:grid;gap:16px;width:min(34%,264px)}
 .arcade-hud strong {display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-size:20px}
 .arcade-hud button {display:flex;justify-content:center;align-items:center;gap:4px;min-height:44px;padding:0 8px;border-radius:10px;background:#1a293e;touch-action:manipulation;font-weight:600;font-size:14px}

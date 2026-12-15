@@ -1,3 +1,4 @@
+import { openingBenchmarks } from '../data/openingBenchmarks'
 import { Lock, PackageOpen, Ticket } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
 import type { CaseDefinition } from '../data/models'
@@ -35,6 +36,7 @@ export const CaseOpenControls = memo(function CaseOpenControls({
   requiresLicense = false,
   quickOpeningLevel = 0,
 }: CaseOpenControlsProps) {
+  const proceeds = openingBenchmarks[caseDef.id]
   void quickOpeningLevel
   const [skipAnimations, setSkipAnimations] = useState(() => {
     try {
@@ -68,23 +70,24 @@ export const CaseOpenControls = memo(function CaseOpenControls({
     .filter((quantity) => quantity <= normalizedMaxQuantity)
     .sort((a, b) => a - b)
   const effectiveLastQuantity = openQuantities.includes(lastQuantity) ? lastQuantity : 1
+  const [cap, setCap] = useSessionStorageState('cases:payment-limit','')
   const selectedQuote = getOpeningCreditQuote(caseDef.cost, openingCredits, effectiveLastQuantity)
 
   return (
     <div>
-      <p className="mb-2 text-xs text-cs-muted">Manual limit · {normalizedMaxQuantity} {unit} per opening. Set automatic batches separately in Business → Case Operator.</p>
+      <p className="mb-2 text-xs text-cs-muted">Manual limit · {normalizedMaxQuantity} {unit}</p>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2">
         {openQuantities.map((quantity) => {
           const quote = getOpeningCreditQuote(caseDef.cost, openingCredits, quantity)
           const canAffordQuantity = money >= quote.cashCost
-          const disabled = (!canOpen && !requiresLicense) || !canAffordQuantity
+          const disabled = (!canOpen && !requiresLicense) || !canAffordQuantity || (cap!=='' && quote.fullCost>Number(cap))
 
           return (
             <button
               aria-label={`Open ${quantity}`}
               data-guide-target={quantity === 1 ? 'open-one-button' : undefined}
               aria-pressed={effectiveLastQuantity === quantity}
-              className={`inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-2 whitespace-nowrap border px-3 py-2 text-sm font-semibold transition hover:-translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special active:translate-y-0 disabled:cursor-not-allowed disabled:border-cs-border disabled:bg-transparent disabled:text-cs-muted disabled:opacity-60 disabled:hover:translate-y-0 ${effectiveLastQuantity === quantity ? 'border-rarity-special bg-rarity-special/25 text-rarity-special shadow-glow' : 'border-rarity-special bg-rarity-special/10 text-rarity-special hover:bg-rarity-special/20'}`}
+              className={`inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-2 whitespace-normal border px-3 py-2 text-sm font-semibold transition hover:-translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special active:translate-y-0 disabled:cursor-not-allowed disabled:border-cs-border disabled:bg-transparent disabled:text-cs-muted disabled:opacity-60 disabled:hover:translate-y-0 ${effectiveLastQuantity === quantity ? 'border-rarity-special bg-rarity-special/25 text-rarity-special shadow-glow' : 'border-rarity-special bg-rarity-special/10 text-rarity-special hover:bg-rarity-special/20'}`}
               disabled={disabled}
               key={quantity}
               onClick={() => { setLastQuantity(quantity); onOpen(quantity, { skipAnimations }) }}
@@ -98,7 +101,7 @@ export const CaseOpenControls = memo(function CaseOpenControls({
               type="button"
             >
               {disabled || requiresLicense ? <Lock className="shrink-0" size={16} /> : <PackageOpen className="shrink-0" size={16} />}
-              <span className="min-w-0">Open {quantity}<span className="block text-[10px] font-normal">{formatCurrency(quote.cashCost)} cash</span></span>
+              <span className="min-w-0">Open {quantity}<span className="block text-[10px] font-normal">{formatCurrency(quote.cashCost)} cash{quote.creditUsed>0 && <> + {formatCurrency(quote.creditUsed)} credit</>}</span></span>
             </button>
           )
         })}
@@ -133,6 +136,11 @@ export const CaseOpenControls = memo(function CaseOpenControls({
           </p>
         )}
       </div>
+      {proceeds && <p className="mt-2 text-xs text-cs-muted">Instant sale at starting prices · Median {formatCurrency(proceeds[0])} · Mean {formatCurrency(proceeds[1])} · Rare drops can lift the average.</p>}
+      <details className="mt-2 text-sm text-cs-muted">
+        <summary className="cursor-pointer">Batch spending limit {cap && formatCurrency(Number(cap))}</summary>
+        <label>Maximum per click including credits <input className="max-w-28 bg-cs-surface p-2" type="number" placeholder="No limit" min="0" step=".01" value={cap} onChange={e=>setCap(e.target.value)}/></label>
+      </details>
       <div className="mt-3 border border-cs-border bg-cs-panel p-3 text-xs text-cs-muted" aria-label="Opening payment breakdown">
         <p>Open {effectiveLastQuantity} cost: <strong className="text-cs-text">{formatCurrency(selectedQuote.fullCost)}</strong></p>
         {selectedQuote.creditUsed > 0 ? <p className="mt-1 flex items-center gap-1"><Ticket size={13} /> Case Opening Funds used: −{formatCurrency(selectedQuote.creditUsed)}</p> : null}

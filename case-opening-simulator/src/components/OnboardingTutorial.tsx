@@ -1,3 +1,5 @@
+import { LanguagePicker } from '../i18n/LanguagePicker'
+import { confirmLanguage, translate } from '../i18n/language'
 import './tutorial.css'
 import { getCareerSnapshot } from '../career/careerProgress'
 import { getCurrentItemMarketValue } from '../utils/inventory'
@@ -119,7 +121,7 @@ function getPanelStyle(rect: DOMRect | undefined, guide: { width: number; height
 }
 
 function isOpeningDialogVisible() {
-  return [...document.querySelectorAll('[aria-label="Case opening animation"]')].some((element) => {
+  return [...document.querySelectorAll('[data-ui-label="Case opening animation"]')].some((element) => {
     const rect = element.getBoundingClientRect()
     const style = getComputedStyle(element)
     return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0' && element.getAttribute('aria-hidden') !== 'true'
@@ -127,7 +129,7 @@ function isOpeningDialogVisible() {
 }
 
 export function OnboardingTutorial() {
-  const { dispatch, state, updateOnboardingState, availableCases } = useGame()
+  const { dispatch, state, updateOnboardingState, availableCases, updateSettings } = useGame()
   const location = useLocation()
   const navigate = useNavigate()
   const onboarding = state.ui.onboarding
@@ -139,6 +141,32 @@ export function OnboardingTutorial() {
   const [guess, setGuess] = useState<number>()
   const [saleStage, setSaleStage] = useState(0)
   const guideRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const guide = guideRef.current
+    if (!guide || !open || step.mode === 'wait') return
+    const previous = document.activeElement
+    const focusables = () => {
+      const target = document.querySelector<HTMLElement>('[data-onboarding-target="'+step.target+'"]')
+      const selector = 'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled)'
+      const active = step.mode === 'spotlight' && target ? target.matches(selector) ? [target] : [...target.querySelectorAll<HTMLElement>(selector)] : []
+      return [...active, ...guide.querySelectorAll<HTMLElement>(selector)].filter(el => el.getClientRects().length > 0)
+    }
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || document.querySelector('dialog[open]')) return
+      const list = focusables()
+      if (!list.length) return
+      const at = list.indexOf(document.activeElement as HTMLElement)
+      e.preventDefault()
+      e.stopPropagation()
+      list[(at + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus()
+    }
+    guide.querySelector<HTMLElement>('.lesson-main, header button')?.focus({preventScroll:true})
+    document.addEventListener('keydown', trap, true)
+    return () => {
+      document.removeEventListener('keydown', trap, true)
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true})
+    }
+  }, [open, step, inspectionStage, saleStage])
   const walkthroughGuideRef = useRef<HTMLElement>(null)
   const [guideSize, setGuideSize] = useState({ width: 360, height: 300 })
   const [walkthroughGuideSize, setWalkthroughGuideSize] = useState({ width: 360, height: 240 })
@@ -188,7 +216,7 @@ export function OnboardingTutorial() {
   const [walkthroughBlocked, setWalkthroughBlocked] = useState(false)
   useEffect(() => {
     if (!walkthroughOpen) return
-    const check = () => setWalkthroughBlocked(Boolean(document.querySelector('[aria-label="Case opening animation"], [aria-label="Trade-Up reveal"], [aria-label$="minigame"], .deal-chat, .st-dialog[open]')))
+    const check = () => setWalkthroughBlocked(Boolean(document.querySelector('[data-ui-label="Case opening animation"], [data-ui-label="Trade-Up reveal"], [data-ui-label$="minigame"], .deal-chat, .st-dialog[open]')))
     const observer = new MutationObserver(check)
     observer.observe(document.body, { childList: true, subtree: true })
     check()
@@ -292,7 +320,7 @@ export function OnboardingTutorial() {
     if (step.id === 'cases_nav' && location.pathname === '/cases') advance(index + 1)
     else if (step.id === 'select_starter_case' && selectedCaseEvent > selectedCaseBaseline.current && location.pathname === '/cases') advance(index + 1)
     else if (step.id === 'open_case' && state.statistics.casesOpened > (onboarding.caseOpenBaseline ?? state.statistics.casesOpened)) advance(index + 1)
-    else if (step.id === 'await_opening_result' && onboarding.openedItemId && document.querySelector(`[data-reveal-complete="${onboarding.openedItemId}"]`)) advance(index + 1)
+    else if (step.id === 'await_opening_result' && onboarding.openedItemId && document.querySelector(`[data-reveal-complete="${onboarding.openedItemId}"],[data-ui-label="Case opening batch summary"]`)) advance(index + 1)
     else if (step.id === 'inventory_nav' && location.pathname === '/inventory') advance(index + 1)
     else if (step.id === 'inspect_item' && inspectionStage === 0 && onboarding.openedItemId && document.querySelector(`[data-onboarding-target="item-details"][data-item-instance-id="${onboarding.openedItemId}"]`)) queueMicrotask(() => setInspectionStage(1))
     else if (step.id === 'selling_vs_cswear' && saleStage === 0 && document.querySelector('[data-onboarding-target="sale-confirmation"]')) queueMicrotask(() => setSaleStage(1))
@@ -324,20 +352,21 @@ export function OnboardingTutorial() {
     const title = inspectionLesson?.title ?? step.title
     const body = inspectionLesson?.body ?? (step.id === 'selling_vs_cswear' && saleStage === 1 ? "This is the cash you'll receive. Confirm Sale to sell the skin, or Cancel if you want to keep it." : step.body)
     const displayTitle = step.id === 'selling_vs_cswear' && saleStage === 1 ? 'Review Your Sale' : title
-    const closeItem = () => document.querySelector<HTMLButtonElement>('[aria-label="Close item details"]')?.click()
+    const closeItem = () => document.querySelector<HTMLButtonElement>('[data-ui-label="Close item details"]')?.click()
     const keepSkin = () => {
-      const cancel = [...document.querySelectorAll<HTMLButtonElement>('[data-testid="instant-sale-dialog"] button')].find((button) => button.textContent?.trim() === 'Cancel')
+      const cancel = [...document.querySelectorAll<HTMLButtonElement>('[data-testid="instant-sale-dialog"] button')].find((button) => button.textContent?.trim() === translate('Cancel'))
       cancel?.click()
       window.setTimeout(closeItem, 0)
       advance(index + 1)
     }
     const choose = (path: string) => { finish(); navigate(path) }
     const next = () => {
+      if (step.id==='welcome') confirmLanguage()
       if (step.id === 'understand_drop') {
-        document.querySelector<HTMLButtonElement>('[aria-label="Case opening animation"] [aria-label="Skip opening animation"]')?.click()
-        const closeResults = () => document.querySelector<HTMLButtonElement>('[aria-label="Case opening batch summary"] [aria-label="Close opening summary"]')?.click()
+        document.querySelector<HTMLButtonElement>('[data-ui-label="Case opening animation"] [data-ui-label="Skip opening animation"]')?.click()
+        const closeResults = () => document.querySelector<HTMLButtonElement>('[data-ui-label="Case opening batch summary"] [data-ui-label="Close opening summary"]')?.click()
         const observer = new MutationObserver(() => {
-          if (document.querySelector('[aria-label="Case opening batch summary"]')) { closeResults(); observer.disconnect() }
+          if (document.querySelector('[data-ui-label="Case opening batch summary"]')) { closeResults(); observer.disconnect() }
         })
         observer.observe(document.body, { childList: true, subtree: true })
         closeResults()
@@ -362,9 +391,16 @@ export function OnboardingTutorial() {
       <aside aria-label="Interactive beginner tutorial" className={`lesson fixed ${openingDialogOpen ? 'z-[110]' : 'z-[70]'} ${centered ? 'left-1/2 top-1/2 w-[min(28rem,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2' : ''}`} data-testid="onboarding-tutorial" ref={guideRef} style={centered ? undefined : getPanelStyle(targetRect,guideSize)}>
         <div className="lesson-progress"><i style={{width:Math.min(100,(index+1)*9.1)+'%'}}/></div>
         <header><span>{chapter}</span>
-          <button type="button" aria-label="Skip beginner tutorial" onClick={()=>updateOnboardingState({isDismissed:true,isPaused:false,isReviewing:false})}><X size={16}/> Skip</button>
+          <button type="button" aria-label="Skip beginner tutorial" onClick={()=>{confirmLanguage();updateOnboardingState({isDismissed:true,isPaused:false,isReviewing:false})}}><X size={16}/> Skip</button>
         </header>
         <div key={step.id+':'+inspectionStage+':'+saleStage} className="lesson-page">
+          {step.id==='welcome' && <div className="mb-3 space-y-2">
+            <LanguagePicker/>
+            <div className="flex flex-wrap gap-4 text-sm">
+              <label><input type="checkbox" checked={state.settings.soundEnabled} onChange={e=>updateSettings({soundEnabled:e.target.checked})}/> Sound</label>
+              <label><input type="checkbox" checked={state.settings.animationSpeed==='skip'} onChange={e=>updateSettings({animationSpeed:e.target.checked?'skip':'normal'})}/> Skip animations</label>
+            </div>
+          </div>}
           {step.id==='welcome' && starter && <div className="lesson-hero">
             <img src={starter.image} alt=""/><div><b>{starter.name}</b><span>{formatCurrency(cost)} · 1 random skin</span></div>
           </div>}
@@ -373,7 +409,7 @@ export function OnboardingTutorial() {
           {step.id==='cash' && starter && <div className="lesson-quote">
             <span>Wallet<b>{formatCurrency(state.money)}</b></span><ArrowRight size={14}/>
             <span>First case<b>−{formatCurrency(cash)}</b></span><ArrowRight size={14}/>
-            <span>After<b>{formatCurrency(Math.max(0,state.money-cash))}</b></span>
+            <span>Before rewards<b>{formatCurrency(Math.max(0,state.money-cash))}</b></span>
           </div>}
           {inspectionLesson && <nav aria-label="Inspect this drop" className="kit-topics">
             {['Name','Rarity','Wear','Pattern','Price'].map((topic,i)=><button type="button" aria-pressed={i===inspectionStage-1} key={topic} onClick={()=>setInspectionStage(i+1)}>{topic}</button>)}
@@ -382,10 +418,11 @@ export function OnboardingTutorial() {
             <img alt="" src={drop.image}/>
             <div><strong>{drop.weapon} · {drop.finish}</strong>
               {inspectionLesson?.target==='inspection-float' ? <><p>Float {drop.floatValue.toFixed(4)} · {getWearLabel(drop.wear)}</p><div className="kit-wear"><i style={{left:drop.floatValue*100+'%'}}/></div></> :
-                <p>Estimate {formatCurrency(estimate)}{(step.id==='selling_vs_cswear'||inspectionLesson?.target==='inspection-value') && <> · Sell now {formatCurrency(instant)}</>}</p>}
+                <p>Estimate {formatCurrency(estimate)}{(step.id==='understand_drop'||step.id==='selling_vs_cswear'||inspectionLesson?.target==='inspection-value') && <> · Sell now {formatCurrency(instant)}</>}</p>}
             </div>
           </div>}
-          {step.id==='understand_drop' && <p className="lesson-earned">✓ Saved to Inventory · {career.currentRunXp.toLocaleString()} XP this run</p>}
+          {step.id==='understand_drop' && <p className="lesson-earned">✓ Saved to Inventory</p>}
+          {step.id==='understand_drop' && <div className="flex flex-wrap gap-2"><button onClick={()=>{ next(); choose('/stickers') }}>Try a design</button><button onClick={()=>{ next(); choose('/inventory') }}>Keep or sell</button></div>}
           {inspectionLesson?.target==='inspection-float' && <div className="lesson-check">
             <p>Which copy shows less wear?</p>
             {[.04,.72].map(v=><button key={v} onClick={()=>setGuess(v)} aria-pressed={guess===v}>{v.toFixed(2)}</button>)}

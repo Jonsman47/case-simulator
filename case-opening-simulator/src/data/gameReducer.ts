@@ -75,7 +75,7 @@ import {
   rememberMarketplaceRequest,
   tickMarketplace,
 } from '../marketplace/marketplace'
-import { achievementsById, getAchievementProgress, getAchievementScope, getNewAchievementUnlocks } from './achievements'
+import { achievementsById, previousAchievementCash, getAchievementProgress, getAchievementScope, getNewAchievementUnlocks } from './achievements'
 import { getMarketAdjustedSkinConditionPrice } from './skinPrices'
 import {
   applyPatternPremium,
@@ -382,6 +382,7 @@ function completeWorkMiniGame(
     money: roundCurrency(clampNumber(state.money) + reward),
     lastPoopCleaningAt: gameId === 'poopCleaning' ? now : state.lastPoopCleaningAt,
     workMiniGameCooldowns,
+    workSettlement: { id: gameId, paid: reward },
     lastError: undefined,
     statistics: {
       ...state.statistics,
@@ -929,11 +930,12 @@ function openCase(
     inventory = [item, ...inventory]
 
     const activeAutoSellRules = state.settings.autoSellEnabled ? state.autoSellRules : []
-    const directSaleItems = shouldAutoSell(item, activeAutoSellRules, inventory) ? [item] : []
+    const first = state.stickerBook.protectFirst && !inventory.slice(1).some(copy => copy.id === item.id)
+    const directSaleItems = !first && shouldAutoSell(item, activeAutoSellRules, inventory) ? [item] : []
     const duplicateSaleItems = getKeepBestDuplicateSaleCandidates(inventory, activeAutoSellRules)
     const exhibited = trophyItemIds(state)
     const saleItemsById = new Map(
-      [...directSaleItems, ...duplicateSaleItems].filter(copy => !exhibited.has(copy.instanceId) && (copy.instantSaleAvailableAt ?? 0) <= openedAt).map((saleItem) => [saleItem.instanceId, saleItem]),
+      [...directSaleItems, ...duplicateSaleItems].filter(copy => !state.stickerBook.page?.includes(copy.id) && !exhibited.has(copy.instanceId) && (copy.instantSaleAvailableAt ?? 0) <= openedAt).map((saleItem) => [saleItem.instanceId, saleItem]),
     )
 
     if (saleItemsById.size > 0) {
@@ -944,6 +946,11 @@ function openCase(
         autoSoldItems.push(saleItem)
       }
       inventory = inventory.filter((inventoryItem) => !autoSaleQuotes.has(inventoryItem.instanceId))
+    }
+    if (useOpeningCredits && state.stickerBook.stopOnTarget && state.stickerBook.page?.includes(item.id)
+      && !knownSkinIds.has(item.id) && !state.stickerBook.seen?.includes(item.id)) {
+      actualQuantity = index + 1
+      break
     }
   }
 
@@ -957,10 +964,10 @@ function openCase(
     [...autoSaleQuotes.values()].reduce((total, quote) => total + quote.value, 0),
   )
   const money = roundCurrency(currentMoney - totalCost + autoSellValue)
-  const rareDrops = openedItems.filter((item) => isRareDrop(item.rarity)).length
+  const rareDrops = openedItems.filter((item) => !item.stickerGrade && isRareDrop(item.rarity)).length
   const patternDrops = openedItems.filter(isSpecialPattern).length
   const exceptionalPatternDrops = openedItems.filter(isExceptionalPattern).length
-  const dropsByRarity = openedItems.reduce(
+  const dropsByRarity = openedItems.filter(item => !item.stickerGrade).reduce(
     (counts, item) => ({
       ...counts,
       [item.rarity]: counts[item.rarity] + 1,
@@ -969,7 +976,7 @@ function openCase(
   )
   const casesOpened = state.statistics.casesOpened + actualQuantity
   const partialOpenMessage =
-    actualQuantity < quantity ? `Opened ${actualQuantity} of ${quantity} requested cases.` : undefined
+    actualQuantity < quantity && !state.stickerBook.stopOnTarget ? `Opened ${actualQuantity} of ${quantity} requested cases.` : undefined
   const events: GameUiEvent[] = [
     {
       id: openingEventId ?? nanoid(),
@@ -1004,7 +1011,7 @@ function openCase(
 
   const openedState = withInventoryValuation({
     ...state,
-    stickerBook: capsule ? { ...state.stickerBook, opened: state.stickerBook.opened + actualQuantity } : state.stickerBook,
+    stickerBook: capsule ? { ...state.stickerBook, seen: [...new Set([...(state.stickerBook.seen ?? []), ...openedItems.map(item => item.id)])], opened: state.stickerBook.opened + actualQuantity } : state.stickerBook,
     money,
     dailyRewards: {
       ...state.dailyRewards,
@@ -1052,7 +1059,7 @@ function openCase(
       dropsByRarity,
     },
   }, discoveredAt)
-  const caseProgressState = withDailyChallengeProgress(
+  const caseProgressState = capsule ? openedState : withDailyChallengeProgress(
     openedState,
     {
       type: 'cases_opened',
@@ -1386,6 +1393,7 @@ function prestigeRun(
 
   const prestigedState = withInventoryValuation({
     ...defaultGameState,
+    stickerBook: { ...state.stickerBook, opened: 0, previousOpens: (state.stickerBook.previousOpens ?? 0) + state.stickerBook.opened },
     statistics: { ...defaultGameState.statistics, itemSaleRevenue: state.statistics.itemSaleRevenue },
     achievementLifetime: {
       casesOpened: state.achievementLifetime.casesOpened + state.statistics.casesOpened,
@@ -2004,6 +2012,10 @@ function spendWithTransitionCredit(state: GameState, cost: number) {
 }
 
 function getEffectiveEmployeeInterval(state: GameState, roleId: EmployeeRoleId, trainingLevel: number) {
+  return Math.max(state.business.employees[roleId].settings.intervalMs, minimumInterval(state, roleId, trainingLevel))
+}
+
+function minimumInterval(state: GameState, roleId: EmployeeRoleId, trainingLevel: number) {
   return Math.max(10_000, Math.round(
     getEmployeeOperationInterval(roleId, trainingLevel) * getCareerBusinessIntervalMultiplier(state.careerUpgrades),
   ))
@@ -2031,6 +2043,7 @@ function hireBusinessEmployee(state: GameState, roleId: EmployeeRoleId, requestI
   const hired = {
     ...employee,
     isHired: true,
+    pauseWhenIdle: roleId !== 'caseOperator',
     status: 'paused' as const,
     payrollSettledThrough: now,
     nextActionAt: now + getEffectiveEmployeeInterval(state, roleId, 0),
@@ -2060,11 +2073,22 @@ function trainBusinessEmployee(state: GameState, roleId: EmployeeRoleId, request
   return appendBusinessProcessedId(next, requestId)
 }
 
+function assignmentIssue(state: GameState, roleId: EmployeeRoleId) {
+  if (roleId === 'marketScout' && !state.business.watchlists.some(w => w.enabled)) return 'Enable a watchlist before scanning.'
+  if (roleId === 'caseOperator') {
+    const { caseId } = state.business.employees.caseOperator.settings
+    const target = capsuleCases.get(caseId) ?? CASE_DEFINITIONS.find(c => c.id === caseId)
+    if (!target || !canOpenCase(target, state)) return 'Choose an available case before starting.'
+  }
+}
+
 function toggleBusinessEmployee(state: GameState, roleId: EmployeeRoleId, isEnabled: boolean | undefined, now: number) {
   const employee = state.business.employees[roleId]
   if (!employee?.isHired) return { ...state, lastError: 'Hire this employee first.' }
   const enable = isEnabled ?? !employee.isEnabled
   if (enable && getActiveEmployeeCount(state.business) >= getOperatingCapacity(state.business) + getCareerOperatingCapacityBonus(state.careerUpgrades) && !employee.isEnabled) return { ...state, lastError: 'Business operating capacity is full. Pause another employee first.' }
+  const issue = enable && assignmentIssue(state, roleId)
+  if (issue) return pauseEmployee(state, roleId, issue, now)
   if (enable && employee.availableCapital < getEffectiveEmployeeHourlyWage(state, roleId, employee.trainingLevel)) return { ...state, lastError: 'Allocate enough operating funds to cover at least one hour of wages.' }
   return {
     ...state,
@@ -2086,10 +2110,10 @@ function updateBusinessEmployeeSettings(state: GameState, roleId: EmployeeRoleId
   }
   if (roleId === 'caseOperator') {
     const caseSettings = employee.settings as typeof state.business.employees.caseOperator.settings
-    const caseId = typeof update.caseId === 'string' && (capsuleCases.has(update.caseId) || CASE_DEFINITIONS.some((entry) => entry.id === update.caseId)) ? update.caseId : caseSettings.caseId
+    const caseId = typeof update.caseId === 'string' ? update.caseId : caseSettings.caseId
     Object.assign(nextSettings, {
       caseId,
-      intervalMs: Math.max(getEffectiveEmployeeInterval(state, roleId, employee.trainingLevel), finite('intervalMs', caseSettings.intervalMs, 10_000, 24 * 60 * 60_000)),
+      intervalMs: Math.max(minimumInterval(state, roleId, employee.trainingLevel), finite('intervalMs', caseSettings.intervalMs, 10_000, 24 * 60 * 60_000)),
       batchSize: Math.max(1, Math.min(getEffectiveCaseOperatorBatch(state, employee.trainingLevel), Math.floor(finite('batchSize', caseSettings.batchSize, 1, 10)))),
       maximumCasesPerShift: Math.floor(finite('maximumCasesPerShift', caseSettings.maximumCasesPerShift, 1, 10_000)),
       minimumWalletReserve: finite('minimumWalletReserve', caseSettings.minimumWalletReserve),
@@ -2100,7 +2124,7 @@ function updateBusinessEmployeeSettings(state: GameState, roleId: EmployeeRoleId
   } else if (roleId === 'salesAssistant') {
     const current = employee.settings as typeof state.business.employees.salesAssistant.settings
     Object.assign(nextSettings, {
-      intervalMs: Math.max(getEffectiveEmployeeInterval(state, roleId, employee.trainingLevel), finite('intervalMs', current.intervalMs, 10_000, 24 * 60 * 60_000)),
+      intervalMs: Math.max(minimumInterval(state, roleId, employee.trainingLevel), finite('intervalMs', current.intervalMs, 10_000, 24 * 60 * 60_000)),
       keepBestDuplicates: Math.floor(finite('keepBestDuplicates', current.keepBestDuplicates, 1, 100)),
       allowedWeapons: Array.isArray(update.allowedWeapons) ? update.allowedWeapons.filter((value): value is string => typeof value === 'string').slice(0, 100) : current.allowedWeapons,
       allowedRarities: Array.isArray(update.allowedRarities) ? update.allowedRarities.filter((value): value is Rarity => Object.values(Rarity).includes(value as Rarity)) : current.allowedRarities,
@@ -2118,13 +2142,13 @@ function updateBusinessEmployeeSettings(state: GameState, roleId: EmployeeRoleId
   } else if (roleId === 'marketScout') {
     const current = employee.settings as typeof state.business.employees.marketScout.settings
     Object.assign(nextSettings, {
-      intervalMs: Math.max(getEffectiveEmployeeInterval(state, roleId, employee.trainingLevel), finite('intervalMs', current.intervalMs, 10_000, 24 * 60 * 60_000)),
+      intervalMs: Math.max(minimumInterval(state, roleId, employee.trainingLevel), finite('intervalMs', current.intervalMs, 10_000, 24 * 60 * 60_000)),
       minimumValuationConfidence: finite('minimumValuationConfidence', current.minimumValuationConfidence, 0, 1),
     })
   } else if (roleId === 'tradeUpSpecialist') {
     const current = employee.settings as typeof state.business.employees.tradeUpSpecialist.settings
     Object.assign(nextSettings, {
-      intervalMs: Math.max(getEffectiveEmployeeInterval(state, roleId, employee.trainingLevel), finite('intervalMs', current.intervalMs, 10_000, 24 * 60 * 60_000)),
+      intervalMs: Math.max(minimumInterval(state, roleId, employee.trainingLevel), finite('intervalMs', current.intervalMs, 10_000, 24 * 60 * 60_000)),
       maximumInputValue: finite('maximumInputValue', current.maximumInputValue, .01),
       maximumDailyConsumedValue: finite('maximumDailyConsumedValue', current.maximumDailyConsumedValue, .01),
       minimumExpectedProfit: finite('minimumExpectedProfit', current.minimumExpectedProfit, 0),
@@ -2138,7 +2162,7 @@ function updateBusinessEmployeeSettings(state: GameState, roleId: EmployeeRoleId
     const current = employee.settings as typeof state.business.employees.juniorTrader.settings
     const minimumFloat = finite('minimumFloat', current.minimumFloat, 0, 1)
     Object.assign(nextSettings, {
-      intervalMs: Math.max(getEffectiveEmployeeInterval(state, roleId, employee.trainingLevel), finite('intervalMs', current.intervalMs, 10_000, 24 * 60 * 60_000)),
+      intervalMs: Math.max(minimumInterval(state, roleId, employee.trainingLevel), finite('intervalMs', current.intervalMs, 10_000, 24 * 60 * 60_000)),
       maximumPurchasePrice: finite('maximumPurchasePrice', current.maximumPurchasePrice, .01),
       maximumDailyTransactions: Math.floor(finite('maximumDailyTransactions', current.maximumDailyTransactions, 1, 100)),
       minimumDiscount: finite('minimumDiscount', current.minimumDiscount, 0, .9),
@@ -2154,7 +2178,9 @@ function updateBusinessEmployeeSettings(state: GameState, roleId: EmployeeRoleId
       manualApprovalThreshold: finite('manualApprovalThreshold', current.manualApprovalThreshold, .01),
     })
   }
-  return { ...state, business: { ...state.business, employees: { ...state.business.employees, [roleId]: { ...employee, settings: nextSettings, nextActionAt: employee.isEnabled ? Math.min(employee.nextActionAt || now, now + getEffectiveEmployeeInterval(state, roleId, employee.trainingLevel)) : employee.nextActionAt } } }, lastError: undefined }
+  return { ...state, business: { ...state.business, employees: { ...state.business.employees, [roleId]: { ...employee, settings: nextSettings,
+      pauseWhenIdle: typeof update.pauseWhenIdle === 'boolean' ? update.pauseWhenIdle : employee.pauseWhenIdle,
+      nextActionAt: employee.isEnabled && nextSettings.intervalMs !== employee.settings.intervalMs ? now + nextSettings.intervalMs : employee.nextActionAt } } }, lastError: undefined }
 }
 
 function allocateEmployeeBudget(state: GameState, roleId: EmployeeRoleId, amount: number, requestId: string) {
@@ -2187,16 +2213,18 @@ function settleEmployeePayroll(state: GameState, roleId: EmployeeRoleId, now: nu
   const elapsed = Math.min(24 * 60 * 60_000, Math.max(0, now - from))
   if (elapsed < 60_000) return state
   const wage = getEffectiveEmployeeHourlyWage(state, roleId, employee.trainingLevel)
-  const due = roundCurrency(wage * elapsed / 3_600_000)
+  const accrued = wage * elapsed / 3_600_000 + (employee.payrollCarry ?? 0)
+  const due = roundCurrency(accrued)
   if (due <= 0) return state
   if (employee.availableCapital < due) return pauseEmployee(state, roleId, `Paused: needs $${due.toFixed(2)} payroll, but only $${employee.availableCapital.toFixed(2)} is allocated.`, now)
   const operation: BusinessOperation = { id: `payroll:${roleId}:${from}:${now}`, employeeRole: roleId, type: 'payroll', timestamp: now, description: `${EMPLOYEE_ROLE_DEFINITIONS[roleId].name} payroll`, grossVolume: 0, revenue: 0, expense: due, realizedProfit: -due, relatedItemIds: [] }
-  const paid = { ...employee, availableCapital: roundCurrency(employee.availableCapital - due), spentCapital: roundCurrency(employee.spentCapital + due), totalOperatingExpenses: roundCurrency(employee.totalOperatingExpenses + due), payrollSettledThrough: now }
+  const paid = { ...employee, availableCapital: roundCurrency(employee.availableCapital - due), spentCapital: roundCurrency(employee.spentCapital + due), totalOperatingExpenses: roundCurrency(employee.totalOperatingExpenses + due), payrollSettledThrough: now, payrollCarry: accrued - due }
   return { ...state, business: rememberBusinessOperation({ ...state.business, employees: { ...state.business.employees, [roleId]: paid } }, operation), statistics: { ...state.statistics, moneySpent: roundCurrency(state.statistics.moneySpent + due) } }
 }
 
 function trophyItemIds(state: GameState) {
-  return new Set(Object.values(state.trophyAssignments).flatMap((entry) => entry?.itemId ? [entry.itemId] : []))
+  return new Set([...Object.values(state.trophyAssignments).flatMap((entry) => entry?.itemId ? [entry.itemId] : []),
+    ...state.inventory.filter(i=>state.stickerBook.page?.includes(i.id)).map(i=>i.instanceId)])
 }
 
 function finishEmployeeOperation(state: GameState, roleId: EmployeeRoleId, operation: BusinessOperation, now: number, recentResult: string) {
@@ -2211,8 +2239,8 @@ function runCaseOperator(state: GameState, now: number, prng: Prng) {
   const employee = state.business.employees[roleId]
   const settings = employee.settings
   const selectedCase = capsuleCases.get(settings.caseId) ?? CASE_DEFINITIONS.find((candidate) => candidate.id === settings.caseId)
-  const caseDef = selectedCase && canOpenCase(selectedCase, state) ? selectedCase : CASE_DEFINITIONS.find((candidate) => canOpenCase(candidate, state))
-  if (!caseDef) return pauseEmployee(state, roleId, 'Paused: no case is currently available.', now)
+  const caseDef = selectedCase && canOpenCase(selectedCase, state) ? selectedCase : undefined
+  if (!caseDef) return pauseEmployee(state, roleId, 'Paused: select an available case.', now)
   const effectiveCase = getEffectiveCaseDefinition(state, caseDef, now)
   const monitoredReserve = settings.inventoryCapacityReserve
   if (state.money < settings.minimumWalletReserve) return pauseEmployee(state, roleId, 'Paused: player wallet reserve reached.', now)
@@ -2225,7 +2253,7 @@ function runCaseOperator(state: GameState, now: number, prng: Prng) {
     const reason = freeSlots <= 0 ? 'Paused: inventory capacity reserve reached.' : shiftRemaining <= 0 ? 'Paused: shift case limit reached.' : 'Paused: assigned budget cannot cover the selected case.'
     return pauseEmployee(state, roleId, reason, now)
   }
-  if (employee.spentCapital + effectiveCase.cost * batch > settings.stopLoss) return pauseEmployee(state, roleId, 'Paused: configured stop-loss reached.', now)
+  if (employee.spentCapital + effectiveCase.cost * batch > settings.stopLoss) return pauseEmployee(state, roleId, 'Paused: gross spend cap reached.', now)
   const beforeFund = employee.availableCapital
   const wallet = state.money
   const opened = openCase({ ...state, money: beforeFund, autoSellRules: settings.allowAutoSell ? state.autoSellRules : [] }, caseDef.id, batch, now, `business-case:${now}:${employee.completedOperationCount}`)
@@ -2367,7 +2395,7 @@ function runJuniorTrader(state: GameState, now: number) {
   const settings = employee.settings
   if (state.business.dailyUsage.juniorTraderPurchases >= settings.maximumDailyTransactions) return pauseEmployee(state, roleId, 'Paused: daily purchase limit reached.', now)
   if (state.money < settings.walletReserve) return pauseEmployee(state, roleId, 'Paused: player wallet reserve reached.', now)
-  if (state.business.dailyUsage.juniorTraderSpend >= settings.stopLoss) return pauseEmployee(state, roleId, 'Paused: daily stop-loss reached.', now)
+  if (state.business.dailyUsage.juniorTraderSpend >= settings.stopLoss) return pauseEmployee(state, roleId, 'Paused: daily purchase cap reached.', now)
   const affordable = Math.min(settings.maximumPurchasePrice, employee.availableCapital)
   if (affordable <= 0) return pauseEmployee(state, roleId, 'Paused: assigned purchase budget is empty.', now)
   const start = employee.completedOperationCount % SKIN_DEFINITIONS.length
@@ -2404,16 +2432,33 @@ function tickBusiness(state: GameState, now: number, prng: Prng = Math.random, m
       alerts: state.business.alerts.map((alert) => alert.status === 'new' && (alert.expiresAt <= now || removedListings.has(alert.listingId)) ? { ...alert, status: 'unavailable' as const } : alert),
     },
   }
-  for (const roleId of EMPLOYEE_ROLE_IDS) next = settleEmployeePayroll(next, roleId, now)
+  for (const roleId of EMPLOYEE_ROLE_IDS) {
+    const employee = next.business.employees[roleId]
+    if (!employee.isEnabled) continue
+    const issue = assignmentIssue(next, roleId)
+    if (issue) next = pauseEmployee(next, roleId, issue, now)
+    else if (!employee.pauseWhenIdle || roleId === 'caseOperator') next = settleEmployeePayroll(next, roleId, now)
+  }
   const schedulerCapacity = Math.max(1, Math.min(10, maxOperations + Math.floor(getCareerUpgradeEffect(state.careerUpgrades, 'business.schedulerOperations'))))
   for (let count = 0; count < schedulerCapacity; count += 1) {
     const due = EMPLOYEE_ROLE_IDS.map((roleId) => next.business.employees[roleId]).filter((employee) => employee.isHired && employee.isEnabled && employee.nextActionAt <= now).sort((a, b) => a.nextActionAt - b.nextActionAt || a.roleId.localeCompare(b.roleId))[0]
     if (!due) break
+    // Charge an opt-in shift only when the scheduled attempt finds work.
+    const before = next
+    const conditionalPay = due.pauseWhenIdle && due.roleId !== 'caseOperator'
+    if (conditionalPay) {
+      next = settleEmployeePayroll(next, due.roleId, now)
+      if (!next.business.employees[due.roleId].isEnabled) continue
+    }
     if (due.roleId === 'caseOperator') next = runCaseOperator(next, now, prng)
     else if (due.roleId === 'salesAssistant') next = runSalesAssistant(next, now)
     else if (due.roleId === 'marketScout') next = runMarketScout(next, now)
     else if (due.roleId === 'tradeUpSpecialist') next = runTradeUpSpecialist(next, now, prng)
     else next = runJuniorTrader(next, now)
+    const result = next.business.employees[due.roleId]
+    if (conditionalPay && result.completedOperationCount === due.completedOperationCount && result.status !== 'awaiting-approval') {
+      next = pauseEmployee(before, due.roleId, result.lastPauseReason ?? result.recentResult ?? 'No eligible work', now)
+    }
   }
   return { ...next, business: { ...next.business, lastSchedulerAt: now } }
 }
@@ -2446,6 +2491,7 @@ function tradeUpItems(state: GameState, itemIds: string[], now = Date.now(), prn
     .map((itemId) => state.inventory.find((item) => item.instanceId === itemId))
     .filter((item): item is SkinInstance => Boolean(item))
 
+  if (selectedItems.some(item => trophyItemIds(state).has(item.instanceId))) return failTradeUp(state, 'Unpin or remove displayed items before using them in a contract.')
   if (selectedItems.length !== uniqueItemIds.length) {
     return failTradeUp(state, 'One or more selected skins are no longer in your inventory.')
   }
@@ -2591,6 +2637,7 @@ function sellItem(state: GameState, itemId: string): GameState {
 
 function sellItems(state: GameState, itemIds: string[], expectedTotal?: number): GameState {
   const uniqueItemIds = Array.from(new Set(itemIds))
+  if (state.inventory.some(i=>state.stickerBook.page?.includes(i.id) && uniqueItemIds.includes(i.instanceId))) return failItemSale(state, 'bulk', 'Unpin your page before selling these designs in bulk.')
   const saleSummary = getBulkSaleSummary(state.inventory, state.marketValues, uniqueItemIds)
 
   if (saleSummary.selectedItems.length === 0) {
@@ -2759,7 +2806,7 @@ function placeBuyOrder(state: GameState, action: Extract<GameAction, { type: 'PL
   const maxPriceEach = roundCurrency(action.maxPriceEach)
   const reserved = roundCurrency(maxPriceEach * action.quantity)
   if (reserved > state.money) return { ...state, lastError: 'Not enough available cash to reserve this order.' }
-  return { ...state, money: roundCurrency(state.money - reserved), marketplace: { ...state.marketplace, buyOrders: [{ id: action.orderId, skinId: action.skinId, quantity: action.quantity, maxPriceEach, wear: action.wear, edition: action.edition, patternId: action.patternId, createdAt: now, lastMatchedAt: now, status: 'open' as const, fills: [] }, ...state.marketplace.buyOrders].slice(0, 200) }, lastError: undefined }
+  return { ...state, money: roundCurrency(state.money - reserved), marketplace: { ...state.marketplace, buyOrders: [{ id: action.orderId, skinId: action.skinId, quantity: action.quantity, maxPriceEach, wear: action.wear, edition: action.edition, patternId: action.patternId, createdAt: now, lastMatchedAt: now, status: 'open' as const, fills: [] }, ...state.marketplace.buyOrders.filter(order => order.status === 'open'), ...state.marketplace.buyOrders.filter(order => order.status !== 'open').slice(0, 199)] }, lastError: undefined }
 }
 
 function cancelBuyOrder(state: GameState, orderId: string, now: number): GameState {
@@ -2990,12 +3037,12 @@ function claimAchievementReward(
     }
   }
 
-  const convertedLegacyCash = (reward.upgradePoints ?? 0) * 100 + (reward.skillPoints ?? 0) * 50
+  const paid = progress.rewardCash ?? previousAchievementCash(progress.id)
 
   return {
     ...state,
-    money: roundCurrency(clampNumber(state.money) + (reward.money ?? 0) + convertedLegacyCash),
-    uiEvents: appendEvents(state, [{ id: `achievement-claim:${achievementId}:${progress.runId ?? 'lifetime'}`, type: 'achievement_reward_claimed', count: 1, cash: roundCurrency((reward.money ?? 0) + convertedLegacyCash), createdAt: now }]),
+    money: roundCurrency(clampNumber(state.money) + paid),
+    uiEvents: appendEvents(state, [{ id: `achievement-claim:${achievementId}:${progress.runId ?? 'lifetime'}`, type: 'achievement_reward_claimed', count: 1, cash: roundCurrency(paid), createdAt: now }]),
     achievements: state.achievements.map((entry) => {
       if (entry !== progress) {
         return entry
@@ -3026,9 +3073,8 @@ function claimAllAchievementRewards(state: GameState, now = Date.now()): GameSta
   const totals = state.achievements.reduce((rewardTotals, progress) => {
     const key = `${progress.id}:${progress.runId ?? 'lifetime'}`
     if (!claimableKeys.has(key)) return rewardTotals
-    const reward = achievementsById.get(progress.id)?.reward
     return {
-      money: rewardTotals.money + (reward?.money ?? 0) + (reward?.upgradePoints ?? 0) * 100 + (reward?.skillPoints ?? 0) * 50,
+      money: rewardTotals.money + (progress.rewardCash ?? previousAchievementCash(progress.id)),
     }
   }, { money: 0 })
 
@@ -3395,6 +3441,19 @@ function deliverQuestItem(state: GameState, questId: string, itemId: string, req
 
 function reduceGameState(state: GameState, action: GameAction): GameState {
   switch (action.type) {
+    case 'SET_PAGE': {
+      const page = [...new Set(action.ids)].filter(id => skinDefinitionsById.has(id)).slice(0,5)
+      return { ...state, stickerBook: { ...state.stickerBook, page }, lastError: undefined }
+    }
+    case 'PAGE_OPTIONS':
+      return { ...state, stickerBook: { ...state.stickerBook, stopOnTarget: action.stopOnTarget ?? state.stickerBook.stopOnTarget, protectFirst: action.protectFirst ?? state.stickerBook.protectFirst } }
+    case 'NAME_MEMORY':
+      return { ...state, stickerBook: { ...state.stickerBook, memories: state.stickerBook.memories?.map(m => m.id === action.id ? { ...m, name: action.name.trim().slice(0,48) || m.name } : m) } }
+    case 'RECORD_SCORE': {
+      const scores = state.stickerBook.bestScores ?? {}
+      if (!Number.isFinite(action.score) || action.score <= (scores[action.game] ?? 0)) return state
+      return { ...state, stickerBook: { ...state.stickerBook, bestScores: { ...scores, [action.game]: action.score } } }
+    }
     case 'APPLY_STICKER': {
       const updated = transactSticker(state, action)
       return updated.inventory === state.inventory ? updated : withInventoryValuation(updated)
@@ -4093,7 +4152,57 @@ function processOnlineBuyOrders(state: GameState, action: GameAction): GameState
   return current
 }
 
+// Keep the transaction API useful for manual collection and ledger replays.
+// The live player session settles newly earned fixed milestones automatically.
+export function playerReducer(state: GameState, action: GameAction): GameState {
+  return resolveAction(state, action, true)
+}
+
 export function gameReducer(state: GameState, action: GameAction): GameState {
+  return resolveAction(state, action, false)
+}
+
+function resolveAction(state: GameState, action: GameAction, automatic: boolean): GameState {
+  let next = settleAction(state, action)
+  const beforeAwards = next.money
+  if (automatic && next.achievements.length > state.achievements.length && !next.lastError &&
+      !['REPLACE_GAME_STATE','APPLY_OFFLINE_PROGRESS','RESET_GAME','PRESTIGE','CLAIM_ACHIEVEMENT_REWARD'].includes(action.type)) {
+    for (const earned of next.achievements.slice(state.achievements.length)) {
+      if (earned.isClaimed || earned.rewardCash === undefined) continue
+      next = settleAction(next, { type: 'CLAIM_ACHIEVEMENT_REWARD', achievementId: earned.id, now: earned.unlockedAt })
+    }
+  }
+  if (next === state || next.lastError || action.type === 'PRESTIGE' || action.type === 'REPLACE_GAME_STATE' || action.type === 'APPLY_OFFLINE_PROGRESS') return next
+  if (state.inventory !== next.inventory) {
+    const seen = new Set(next.stickerBook.seen)
+    for (const i of next.inventory) {
+      if (i.stickerGrade) seen.add(i.id)
+      for (const p of i.appliedStickers ?? []) seen.add(p.stickerId)
+    }
+    if (seen.size > (next.stickerBook.seen?.length ?? 0)) next = { ...next, stickerBook: { ...next.stickerBook, seen: [...seen] } }
+  }
+  const sale = roundCurrency(next.statistics.itemSaleRevenue - state.statistics.itemSaleRevenue)
+  if (action.type === 'OPEN_CASE' && next.statistics.casesOpened > state.statistics.casesOpened) {
+    const event = next.uiEvents.find(e=>e.type === 'case_opening_started' && (!action.payload.openingEventId || e.id===action.payload.openingEventId))
+    if (event?.type === 'case_opening_started') return {...next, openingReceipt: {
+      id: event.id, balance: next.money, bonus: roundCurrency(next.money - state.money + (event.cashCost ?? 0) - sale),
+    }}
+  }
+  const job = next.workSettlement !== state.workSettlement ? next.workSettlement : undefined
+  const claim = action.type === 'COLLECT_AVAILABLE_REWARDS' && next!==state
+  const purchase = ['BUY_MARKET_LISTING','BUY_MARKET_LISTINGS','FILL_BUY_ORDER'].includes(action.type)
+  if (!job && !(sale > 0) && !claim && !purchase && beforeAwards===next.money) return next
+  const base = job?.paid ?? (purchase || (!sale && !claim) ? roundCurrency(beforeAwards-state.money) : claim ? roundCurrency(next.money - state.money) : sale)
+  return { ...next, receipt: {
+    at: 'now' in action && typeof action.now === 'number' ? action.now : Date.now(),
+    label: job ? 'Job pay' : claim ? 'Rewards' : purchase ? (action.type==='FILL_BUY_ORDER'?'Reserve returned':'Purchase') : sale ? 'Sale proceeds' : 'Wallet change',
+    base, extras: roundCurrency(next.money - state.money - base),
+    credits: roundCurrency(next.dailyRewards.openingCredits - state.dailyRewards.openingCredits),
+    xp: next.career.currentRunXp - state.career.currentRunXp, balance: next.money,
+  } }
+}
+
+function settleAction(state: GameState, action: GameAction): GameState {
   if (action.type === 'COLLECT_AVAILABLE_REWARDS') {
     let collected = state
     if (state.achievements.some((entry) => !entry.isClaimed && achievementsById.get(entry.id)?.reward)) {

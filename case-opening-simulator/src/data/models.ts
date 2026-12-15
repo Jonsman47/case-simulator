@@ -508,6 +508,7 @@ export interface AchievementReward {
 }
 
 export interface AchievementProgress {
+  rewardCash?: number
   id: string
   isClaimed: boolean
   unlockedAt: number

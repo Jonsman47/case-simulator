@@ -146,7 +146,8 @@ function getLedgerValue(
 }
 
 function getLifetimeCount(state: PlayerState, key: 'casesOpened' | 'moneySpent' | 'tradeUpsCompleted' | 'auctionPurchases') {
-  return (state.achievementLifetime?.[key] ?? 0) + state.statistics[key]
+  const total = (state.achievementLifetime?.[key] ?? 0) + state.statistics[key]
+  return key === 'casesOpened' ? Math.max(0, total - (state.stickerBook?.opened ?? 0) - (state.stickerBook?.previousOpens ?? 0)) : total
 }
 
 function getLifetimeRarityDrops(state: PlayerState, rarity: Rarity) {
@@ -897,8 +898,8 @@ const careerIntegrationAchievements: Achievement[] = [
     category: 'Opening',
     displayCategory: 'Case Opening',
     scope: 'currentRun',
-    condition: (state) => state.statistics.casesOpened >= 250,
-    getProgress: (state) => state.statistics.casesOpened,
+    condition: (state) => state.statistics.casesOpened - (state.stickerBook?.opened ?? 0) >= 250,
+    getProgress: (state) => state.statistics.casesOpened - (state.stickerBook?.opened ?? 0),
     target: 250,
     reward: { money: 40, careerXp: 80 },
   },
@@ -995,9 +996,27 @@ const baseProgressTargets: Record<string, { target: number; getProgress: (state:
   auction_first_purchase: { target: 1, getProgress: (state) => getLifetimeCount(state, 'auctionPurchases') },
 }
 
+import { achievementCash } from './achievementCash'
+const legacyCash = new Map<string, number>()
+export function previousAchievementCash(id: string) { return legacyCash.get(id) ?? 0 }
+const albumGoals: Achievement[] = [10, 100, 500].map((target, i) => ({
+  id: 'album_' + target, name: ['First sheet', 'Sticker hunter', 'Album curator'][i],
+  description: 'Open ' + target + ' sticker capsules.', category: 'Collection', target,
+  getProgress: state => (state.stickerBook?.opened ?? 0) + (state.stickerBook?.previousOpens ?? 0),
+  condition: state => (state.stickerBook?.opened ?? 0) + (state.stickerBook?.previousOpens ?? 0) >= target,
+  reward: {money: [.25, .75, 2][i]},
+}))
 export const ACHIEVEMENTS: Achievement[] = Array.from(
-  new Map([...BASE_ACHIEVEMENTS, ...generatedAchievements].map((achievement) => [achievement.id, achievement])).values(),
+  new Map([...BASE_ACHIEVEMENTS, ...generatedAchievements, ...albumGoals].map((achievement) => [achievement.id, achievement])).values(),
 ).map((achievement) => {
+  const reward = achievement.reward
+  if (reward) {
+    legacyCash.set(achievement.id, (reward.money ?? 0) + 100 * (reward.upgradePoints ?? 0) + 50 * (reward.skillPoints ?? 0))
+    if (!achievement.isRetired && !achievement.id.startsWith('album_')) {
+      const money = achievementCash[achievement.id] ?? 0
+      achievement = { ...achievement, reward: { money, badge: reward.badge, careerXp: reward.careerXp } }
+    }
+  }
   if (achievement.isRetired || achievement.getProgress) return achievement
   const progress = baseProgressTargets[achievement.id]
   return { ...achievement, target: progress?.target ?? 1, getProgress: progress?.getProgress ?? ((state) => achievement.condition(state) ? 1 : 0) }
@@ -1022,6 +1041,7 @@ export function getAchievementBlockedReason(achievement: Achievement, state: Gam
 export function toAchievementPlayerState(state: GameState): PlayerState {
   return {
     money: state.money,
+    stickerBook: state.stickerBook,
     inventory: state.inventory,
     inventoryValue: state.inventoryValue,
     inventoryValueHistory: state.inventoryValueHistory,
@@ -1084,6 +1104,7 @@ export function getNewAchievementUnlocks(state: GameState, unlockedAt = Date.now
   })
   const progress = unlockedDefinitions.map((achievement): AchievementProgress => ({
     id: achievement.id,
+    rewardCash: achievement.reward?.money,
     isClaimed: false,
     unlockedAt,
     scope: getAchievementScope(achievement),

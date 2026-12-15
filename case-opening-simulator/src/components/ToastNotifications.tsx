@@ -48,6 +48,23 @@ export function ToastNotifications() {
     timers.current.clear()
   }, [])
 
+  const receipt = state.receipt
+  const [closed, close] = useState<typeof receipt>()
+  useEffect(() => {
+    if (!receipt || blocked) return
+    const id = window.setTimeout(() => close(receipt), 6500)
+    return () => window.clearTimeout(id)
+  }, [blocked, receipt])
+  if (!blocked && receipt && closed !== receipt && !toastEvents.some(e=>getToastPriority(e)==='critical')) return (
+    <aside className="fixed right-2 top-24 z-[75] w-[min(21rem,calc(100%-1rem))] border border-cs-green bg-cs-surface p-3 text-sm text-cs-text shadow-lg" role="status">
+      <button className="float-right p-2" aria-label="Close receipt" onClick={()=>close(receipt)}><X size={16}/></button>
+      <b className="text-cs-green">{receipt.label} · {formatCurrency(receipt.base)}</b>
+      {receipt.extras !== 0 && <p>Other cash · {formatCurrency(receipt.extras)}</p>}
+      <p>{receipt.xp} XP · {formatCurrency(receipt.credits)} opening credits</p>
+      <p>Wallet · {formatCurrency(receipt.balance)}</p>
+    </aside>
+  )
+
   if (toastEvents.length === 0) {
     return null
   }
@@ -58,7 +75,7 @@ export function ToastNotifications() {
       className="pointer-events-none fixed right-2 top-[calc(env(safe-area-inset-top)+6.5rem)] z-[75] flex max-h-[min(60dvh,30rem)] w-[min(21rem,calc(100%-1rem))] flex-col gap-2 overflow-y-auto sm:right-4 sm:top-24"
       data-testid="toast-stack"
     >
-      {toastEvents.map((event) => (
+      {toastEvents.slice(0,1).map((event) => (
         <div
           className={[
             'pointer-events-auto w-full min-w-0 max-w-full border bg-cs-surface p-2.5 shadow-lg sm:p-3',

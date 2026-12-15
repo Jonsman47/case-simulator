@@ -273,7 +273,7 @@ describe('Settings', () => {
     })
 
     expect(screen.queryByLabelText('Music')).not.toBeInTheDocument()
-    expect(screen.queryByText('Language')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Language')).toHaveValue('en')
   })
 
   it('applies theme, large text, simplified animation and rarity colours in the layout', () => {

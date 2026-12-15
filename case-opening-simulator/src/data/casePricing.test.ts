@@ -62,19 +62,19 @@ describe('case pricing balance', () => {
       'weapon_1',
     ])
     expect(balancedCases[0]).toMatchObject({
-      cost: 2.65,
+      cost: 1.15,
       status: CaseStatus.Unlocked,
       caseLicenseCost: undefined,
     })
     expect(balancedCases[1]).toMatchObject({
-      cost: 2.72,
+      cost: 1.22,
       status: CaseStatus.Unlocked,
       caseLicenseCost: undefined,
     })
     expect(balancedCases[2]).toMatchObject({
-      cost: 2.79,
+      cost: 1.69,
       status: CaseStatus.Locked,
-      caseLicenseCost: 33.48,
+      caseLicenseCost: 20.28,
     })
     expect(balancedCases[3]).toMatchObject({
       cost: 121.49,

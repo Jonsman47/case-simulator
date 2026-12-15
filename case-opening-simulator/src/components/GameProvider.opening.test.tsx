@@ -124,7 +124,7 @@ describe('GameProvider opening session', () => {
 
     expect(screen.getByRole('dialog', { name: 'Case opening animation' })).toBeInTheDocument()
     expect(screen.getByTestId('opening-economy')).toHaveTextContent(
-      JSON.stringify({ casesOpened: 1, inventoryCount: 1, money: 99.8 }),
+      JSON.stringify({ casesOpened: 1, inventoryCount: 1, money: 102.8 }),
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear notifications' }))
@@ -153,7 +153,7 @@ describe('GameProvider opening session', () => {
     fireEvent.click(openButton)
 
     expect(screen.getByTestId('opening-economy')).toHaveTextContent(
-      JSON.stringify({ casesOpened: 2, inventoryCount: 2, money: 99.8 }),
+      JSON.stringify({ casesOpened: 2, inventoryCount: 2, money: 102.8 }),
     )
   })
 })

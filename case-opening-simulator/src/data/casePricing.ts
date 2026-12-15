@@ -8,11 +8,14 @@ export interface CasePricingRule {
   unlockedByDefault: boolean
 }
 
+// Starter key subsidy. Taper it on the next few licenses, leaving the
+// higher-return pools at full price. Container odds stay unchanged.
 const keyCost = 2.49
 export const licenseCostMultiplier = 12
 
 function price(csFloatPrice: number, unlockedByDefault = false): CasePricingRule {
-  const gamePrice = Number((csFloatPrice + keyCost).toFixed(2))
+  const subsidy = unlockedByDefault ? 1.50 : csFloatPrice <= .6 ? 1.10 : csFloatPrice <= 1.25 ? .60 : 0
+  const gamePrice = Number((csFloatPrice + keyCost - subsidy).toFixed(2))
 
   return {
     csFloatPrice,
@@ -167,7 +170,7 @@ function balanceDropTable(
 }
 
 // Pricing source: user-provided CSFloat table from CSGOSKINS.GG, dated 2026-06-24.
-// The in-game open price is CSFloat case price + the $2.49 key price.
+// The reference price includes the key. Entry prices taper toward that reference.
 // One license costs twelve openings. Two starter cases remain free to access.
 // Drop-table multipliers are deliberately rank-based: early cases get modest rare-tier help,
 // middle cases stay close to imported rarity balance, and expensive cases keep rare payouts scarce.

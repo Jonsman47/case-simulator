@@ -32,12 +32,12 @@ const categoryIcons: Record<AchievementDisplayCategory, LucideIcon> = {
   'Career & Prestige': Medal,
 }
 
-function formatReward(achievement: Achievement, careerXp = 0) {
+function formatReward(achievement: Achievement, careerXp = 0, earned?: number) {
   const reward = achievement.reward
 
   return [
     (reward?.money || reward?.upgradePoints || reward?.skillPoints)
-      ? `${formatCurrency((reward?.money ?? 0) + (reward?.upgradePoints ?? 0) * 100 + (reward?.skillPoints ?? 0) * 50)} cash${reward?.upgradePoints || reward?.skillPoints ? ' (includes legacy point conversion)' : ''}`
+      ? `${formatCurrency(earned ?? reward?.money ?? 0)} cash${reward?.upgradePoints || reward?.skillPoints ? ' (includes legacy point conversion)' : ''}`
       : undefined,
     reward?.badge ? `${reward.badge} badge` : undefined,
     careerXp > 0 ? `${careerXp} Career XP` : undefined,
@@ -228,7 +228,7 @@ export function Achievements() {
                         achievement,
                         state.career.legacyAchievementIds.includes(achievement.id)
                           ? 0
-                          : getAchievementCareerXp(achievement.id),
+                          : getAchievementCareerXp(achievement.id), progress?.rewardCash,
                       )
 
                   return (

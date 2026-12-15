@@ -3,7 +3,7 @@ import type { SkinInstance } from '../data/models'
 import { getCareerLevelFromXp } from '../career/careerProgress'
 import { getReservedBuyOrderCash } from '../marketplace/buyOrders'
 
-export type PrestigePathId = 'opening' | 'trading' | 'patterns' | 'tradeUps' | 'business'
+export type PrestigePathId = 'opening' | 'trading' | 'patterns' | 'tradeUps' | 'business' | 'curator'
 export type PrestigePerkId = 'xpAcceleration' | 'startingCash' | 'researchRetention' | 'legacyVault' | 'businessEfficiency' | 'careerCosmetics'
 
 export interface PrestigeTierDefinition {
@@ -226,7 +226,8 @@ export function getPrestigePathProgress(state: GameState, tier = getNextPrestige
   })
   return [
     make('opening', 'Case Opening & Collecting', state.statistics.casesOpened, Math.round(320 * scale), state.career.currentRunDiscoveryKeys.length, Math.round(55 * scale), 'Paid openings plus genuinely new run discoveries.'),
-    make('trading', 'Trading', ledger.realizedTradingProfit, Math.round(350 * scale), state.statistics.marketSales, Math.round(12 * scale), 'Ledger-backed realized profit and completed market sales.'),
+    make('trading', 'Trading', state.statistics.marketSales, Math.round(24 * scale), state.statistics.marketSales, Math.round(8 * scale), 'Close CSWEAR sales. Instant sales do not count.'),
+    make('curator', 'Curator', state.currentRunCollectionBook.length, Math.round(65 * scale), state.currentRunCollectionBook.length, Math.round(30 * scale), 'Find distinct skin designs in this run. Selling a discovery keeps its place.'),
     make('patterns', 'Pattern Hunting', specialDiscoveries, Math.max(2, Math.round(3 * scale)), state.statistics.patternDrops, Math.max(8, Math.round(12 * scale)), 'Special pattern discoveries; ordinary seed rerolls do not count.'),
     make('tradeUps', 'Trade-Ups', state.statistics.tradeUpsCompleted, Math.round(16 * scale), ledger.tradeUpOutputValue, Math.round(180 * scale), 'Completed contracts and honest output value.'),
     make('business', 'Business', businessOperations, Math.round(36 * scale), ledger.businessRevenue, Math.round(300 * scale), 'Completed employee operations and ledger-backed revenue.'),

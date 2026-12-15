@@ -1,3 +1,4 @@
+import { Link, useInRouterContext } from 'react-router-dom'
 import { Award, CheckCircle, ChevronLeft, ChevronRight, Info, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { AssetImage } from '../components/AssetImage'
@@ -475,6 +476,7 @@ function clampPage(page: number, pageCount: number) {
 }
 
 export function CollectionBookView() {
+  const inRouter = useInRouterContext()
   const { assignTrophyItem, sellItem, state, toggleItemFavorite, toggleItemLock } = useGame()
   const [hideUndiscovered, setHideUndiscovered] = useState(true)
   const [scope, setScope] = useState<'allTime' | 'currentRun'>('allTime')
@@ -589,7 +591,7 @@ export function CollectionBookView() {
     <section className="w-full border border-cs-border bg-cs-surface p-4 sm:p-5" data-onboarding-target="collection-book">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="border-l-4 border-rarity-classified pl-4">
-          <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Collection Book</h1>
+          <h1 className="text-2xl font-semibold text-cs-text sm:text-3xl">Collection Book</h1>{inRouter && <Link className="text-sm text-rarity-special underline" to="/album">Pinned designs · Sticker album · Craft memories</Link>}
           <p className="mt-1 text-sm text-cs-muted">Discover skins and track how much of each collection you've completed.</p>
           <details className="mt-2 text-sm text-cs-muted"><summary className="cursor-pointer text-cs-text">How It Works</summary><p className="mt-1">Finding a new skin records it in your Collection Book. Your collection progress is separate from the skins currently in your inventory.</p></details>
           <p className="mt-2 text-sm text-cs-muted">

@@ -1,104 +1,132 @@
-// Draw at logical size. Cache the scenery and repeated traffic, so each
-// crossing frame only needs blits, the player and a few landing sparks.
-export function arcadeArt(screen:CanvasRenderingContext2D) {
-  let c=screen
-  function box(x:number,y:number,w:number,h:number,color:string,r=0){
-    c.fillStyle=color
-    if(!r){c.fillRect(x,y,w,h);return}
-    c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+// Draw at 360 × 320 logical pixels. The two static landscapes are cached
+// once per game. Moving objects share the same coordinates as their hit boxes.
+export function arcadeArt(screen: CanvasRenderingContext2D) {
+  let c = screen
+  function rect(x:number,y:number,w:number,h:number,ink:string) {
+    c.fillStyle=ink
+    c.fillRect(x,y,w,h)
   }
-  function dot(x:number,y:number,w:number,h:number,color:string){
-    c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()
+  function poly(ink:string,...xy:number[]) {
+    c.fillStyle=ink
+    c.beginPath()
+    c.moveTo(xy[0],xy[1])
+    for(let i=2;i<xy.length;i+=2)c.lineTo(xy[i],xy[i+1])
+    c.closePath()
+    c.fill()
   }
-  function sprite(w:number,h:number,paint:()=>void){
-    const sheet=document.createElement('canvas')
-    sheet.width=w*2;sheet.height=h*2
-    c=sheet.getContext('2d')!
-    c.scale(2,2);paint();c=screen
-    return (x:number,y:number)=>screen.drawImage(sheet,x,y,w,h)
+  function disc(x:number,y:number,r:number,ink:string) {
+    c.fillStyle=ink
+    c.beginPath()
+    c.arc(x,y,r,0,Math.PI*2)
+    c.fill()
   }
-  const ink='#393246', cream='#fff8db'
-  const day=sprite(360,320,()=>{
-    const g=c.createLinearGradient(0,0,0,320)
-    g.addColorStop(0,'#5ac5f4');g.addColorStop(.72,'#b8f5fb');g.addColorStop(1,'#ffeeae')
-    c.fillStyle=g;c.fillRect(0,0,360,320)
-    dot(249,63,34,34,'#fff9d44d');dot(249,63,26,26,'#fff6b8')
-    for(let i=0;i<10;i++) dot(i*42,260,55,49+i*17%44,'#88dfd7')
-    for(let i=0;i<13;i++) dot(i*32,290,42,38+i*11%38,'#4fc4bc')
-    box(0,274,360,46,'#81e3ed')
-    for(let i=0;i<40;i++) box(i*73%360,276+i*19%44,12,2,'#cffbff',1)
+  function layer(paint:()=>void) {
+    const canvas=document.createElement('canvas')
+    canvas.width=720
+    canvas.height=640
+    c=canvas.getContext('2d')!
+    c.scale(2,2)
+    paint()
+    c=screen
+    return canvas
+  }
+  const ridge=layer(()=>{
+    const dusk=c.createLinearGradient(0,0,0,300)
+    dusk.addColorStop(0,'#394065')
+    dusk.addColorStop(.52,'#ba797a')
+    dusk.addColorStop(.81,'#f8ba85')
+    dusk.addColorStop(1,'#ae6672')
+    c.fillStyle=dusk
+    c.fillRect(0,0,360,320)
+    disc(254,165,36,'#ffdea2')
+    for(let i=0;i<32;i++)disc(i*59%359,i*71%95,.4+i%3*.13,'#fff6db99')
+    poly('#925c6a',0,209,59,172,140,231,214,188,253,214,305,169,360,182,360,320,0,320)
+    poly('#543e5b',0,185,87,244,140,216,224,259,323,205,360,222,360,320,0,320)
+    poly('#302e4b',0,244,53,229,174,278,252,239,332,260,360,230,360,320,0,320)
   })
-  const cloud=sprite(98,42,()=>{
-    dot(28,26,20,14,'white');dot(48,21,21,21,'white');dot(72,28,16,13,'white')
-    box(1,30,96,11,'white',6)
+  const lowlands=layer(()=>{
+    for(let i=0;i<96;i++){
+      const x=i*4, y=284+Math.sin(i*.14)*9-(i*41%17)
+      poly('#171f36',x-6,304,x,y,x+6,304)
+    }
+    rect(0,300,360,20,'#171f36')
   })
-  function sky(offset:number,t:number){
-    day(0,0)
-    for(let i=0;i<4;i++)cloud(((i*138-offset*.18-t*3)%540+540)%540-100,25+i*37)
+  function sky(offset:number) {
+    c.drawImage(ridge,0,0,360,320)
+    const x=-offset*.25%360
+    c.drawImage(lowlands,x,0,360,320)
+    c.drawImage(lowlands,x+360,0,360,320)
   }
-  function gate(x:number,mid:number,gap:number){
+  function gate(x:number,mid:number,gap:number) {
     for(const dir of [-1,1]){
-      c.save();c.translate(x,mid+dir*gap);c.scale(1,dir)
-      box(3,3,28,290,'#8e4835',3);box(6,5,19,290,'#d8773f');box(8,7,5,290,'#f99e54')
-      for(let j=40;j<295;j+=42)box(4,j,25,4,'#a95035',2)
-      box(0,0,34,20,'#125d51',5);box(1,1,32,14,'#24ac67',5);box(2,2,30,6,'#a0ed61',4)
-      dot(24,16,5,10,'#18794e');dot(23,14,3,8,'#62cd50')
-      dot(8,11,4,4,cream);dot(8,11,2,2,'#ffa833')
+      c.save()
+      c.translate(x,mid+dir*gap)
+      c.scale(1,dir)
+      rect(0,0,34,320,'#152538')
+      rect(2,0,4,320,'#274056')
+      rect(29,0,3,320,'#0e1929')
+      rect(0,0,34,3,'#ffdd9e')
+      rect(0,4,34,3,'#cf7747')
+      for(let y=15;y<300;y+=30)rect(8,y,18,1,'#263f52')
       c.restore()
     }
   }
-  function finch(y:number,vy:number,t:number){
-    c.save();c.translate(84,y);c.rotate(Math.min(.7,vy/520))
-    dot(-12,-1,7,4,ink);dot(-13,-1,5,2,'#e56b40')
-    dot(-4,-10,3,5,ink);dot(-4,-10,1.5,3,'#ffb238')
-    dot(0,0,15,13,ink);dot(0,0,13,11,'#ffb52e');dot(2,4,10,6,cream)
-    dot(7,-3,6,7,ink);dot(7,-3,5,6,'white');dot(9,-3,2,3,ink)
-    dot(9,-4,1,1,'white');dot(14,2,6,3.8,ink);dot(14,2,4.5,2,'#f9683b')
-    c.translate(-6,1);c.rotate(Math.sin(t*21)*.82)
-    dot(-6,1,8,5.4,ink);dot(-6,1,6.6,4,'#ffe382');dot(-8,0,3,1,cream)
+  function finch(y:number,vy:number,t:number) {
+    c.save()
+    c.translate(84,y)
+    c.rotate(Math.max(-.55,Math.min(.7,vy*.002)))
+    poly('#162037',-8,-2,-18,-6,-12,4,0,6)
+    poly('#ffeecd',-12,0,1,-6,9,-7,11,2,1,8,-6,5)
+    poly('#fcad37',-10,0,3,-9,9,-8,12,0,0,4)
+    poly('#132436',2,-4,9,-6,15,-2,8,0)
+    disc(7,-4,.95,'#fff6da')
+    const lift=Math.sin(t*17)*4+Math.min(5,vy*.02)
+    poly('#172336',2,1,-5,-5+lift*.4,-16,-11+lift,-7,3)
+    poly('#f4eee1',-3,0,-13,-8+lift,-6,1)
     c.restore()
   }
-  const road=sprite(360,41,()=>{
-    box(0,0,360,41,'#535875')
-    for(let i=0;i<10;i++){ box(i*40,0,21,2,'#ece8d5');box(i*43,11+i%3*8,9,2,'#494f6c') }
-  })
-  const meadow=sprite(360,41,()=>{
-    box(0,0,360,41,'#a3dc62');box(0,0,360,4,'#d9f788');box(0,35,360,6,'#62aa57')
-    for(let i=0;i<29;i++){
-      const x=i*79%360,y=8+i*23%24
-      box(x,y,5,3,'#7ec457',1)
-      if(i%4===0){dot(x,y,3,3,i%8?'white':'#ff8295');dot(x,y,1.5,1.5,'#ffbe3c')}
+  function street(lane:number,top:number,safe:boolean) {
+    rect(0,top,360,41,safe?'#24544f':lane%2?'#202c3c':'#263345')
+    if(safe){
+      for(const y of [0,36]){
+        rect(0,top+y,360,3,'#64988b')
+        for(let x=0;x<360;x+=30)rect(x,top+y,1,4,'#173943')
+      }
+      for(let x=18;x<360;x+=40)rect(x,top+19,4,2,'#90c9ae80')
+    } else {
+      for(let x=10;x<360;x+=36)rect(x,top,17,1,'#63707b')
+      for(let x=24;x<360;x+=120) {
+        const d=lane%2?1:-1
+        poly('#425163',x,top+16,x+d*7,top+20,x,top+24,x+d*3,top+20)
+      }
     }
-  })
-  function street(lane:number,top:number,safe:boolean){ (safe?meadow:road)(0,Math.floor(top))
-    if(lane===0 || lane>0 && safe)box(0,Math.floor(top)+38,360,2,'#448865')
   }
-  const cars=['#ff6355','#ffca45','#43c9ed','#c68afa','#fa92ba'].map(color=>sprite(60,40,()=>{
-    box(1,10,58,27,'#25234170',9)
-    for(const x of [10,41]){box(x,4,10,32,ink,3);box(x-5,9,4,22,ink,2)}
-    box(0,6,59,27,ink,8);box(1,7,57,24,color,7);box(4,8,48,3,'#ffffff60',2)
-    box(9,8,36,22,'#1c3559',5);box(34,10,9,16,'#5489af',3)
-    box(16,7,18,23,color,4);box(18,9,14,3,'#ffffff70',2)
-    for(const y of [10,22]){box(53,y,5,6,cream,2);box(1,y,4,6,'#bf2844',1)}
-  }))
-  function car(a:number,top:number,dir:number,lane:number){
-    c.save();c.translate(a+(dir<0?59:0),top);c.scale(dir,1);cars[lane%cars.length](0,0);c.restore()
-  }
-  function runner(x:number,y:number,t:number){
-    dot(x,266,13,5,'#272e4866')
-    c.save();c.translate(x,y);const leap=Math.min(1,(256-y)/12)
-    c.scale(1-leap*.12,1+leap*.13)
-    for(const side of [-1,1]){
-      const a=side*6
-      dot(a,-10,4.8,10,ink);dot(a,-10,3,8,cream);dot(a,-11,1.5,5,'#ff9b96')
-      dot(a,9,5,4,ink);dot(a,9,3,2,cream)
+  function car(a:number,top:number,dir:number,lane:number) {
+    c.save()
+    c.translate(dir===1?a:a+58,top+8)
+    c.scale(dir,1)
+    const paint=['#d97951','#89afce','#c6bdab','#cd5661'][lane%4]
+    rect(1,3,57,24,'#0d1627')
+    poly(paint,0,3,4,0,53,0,58,4,58,20,53,24,4,24,0,21)
+    rect(10,2,33,20,'#14283c')
+    rect(16,3,19,18,paint)
+    rect(5,1,47,1,'#ffffff77')
+    for(const y of [3,16]){
+      rect(55,y,3,5,'#fff4c2')
+      rect(0,y,2,5,'#ff4c53')
     }
-    box(-11,-9,22,20,ink,7);box(-9,-7,18,16,cream,6)
-    box(-11,5,22,4,'#ee503e',2);box(-14,6,7,4,'#ff7445',2)
-    for(const side of [-1,1]){
-      dot(side*5,-1,1.5,t%3<.12?.4:2,ink);dot(side*6,2,2,1.3,'#fda29a')
-    }
-    dot(0,1,1.3,1,ink);c.restore()
+    c.restore()
   }
-  return {sky,gate,finch,street,car,runner,glow:(x:number,y:number,r:number,color:string)=>dot(x,y,r,r,color)}
+  function runner(x:number,y:number) {
+    c.save()
+    c.translate(x,y)
+    disc(0,5,10,'#101e31')
+    poly('#f5f2e8',-7,-3,-9,-18,-5,-20,-2,-6,2,-6,5,-20,9,-18,7,-3,9,5,5,11,-5,11,-9,5)
+    poly('#c7d6de',-7,-13,-4,-4,-6,-6)
+    poly('#c7d6de',7,-13,4,-4,6,-6)
+    rect(-8,-1,16,4,'#ffa733')
+    disc(0,10,3,'#fff')
+    c.restore()
+  }
+  return {sky,gate,finch,street,car,runner}
 }

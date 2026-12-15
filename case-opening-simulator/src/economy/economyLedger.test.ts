@@ -73,8 +73,8 @@ describe('authoritative economy ledger', () => {
     expect(first.economyLedger.recentTransactions).toHaveLength(1)
     expect(first.economyLedger.recentTransactions[0]).toMatchObject({
       type: 'work-reward',
-      moneyDelta: 10,
-      allocation: { workIncome: 10 },
+      moneyDelta: 3,
+      allocation: { workIncome: 3 },
     })
     expect(replayed.economyLedger.recentTransactions).toHaveLength(1)
     expect(replayed.money).toBe(first.money)

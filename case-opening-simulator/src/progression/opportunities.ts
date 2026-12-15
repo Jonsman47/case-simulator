@@ -38,7 +38,7 @@ export function getOpportunities(state: GameState, openingCash: number): Opportu
     ideas.push({ title: free + ' free inventory slots', detail: 'Lock favorites, then sell duplicates or use spare skins in a contract.', action: 'Make room', path: '/inventory' })
     recommendUpgrade('collecting.storage-cases', 'Keep your collection intact with 50 more spaces for skins and stickers.')
   }
-  if (state.money < openingCash || state.money < 3) ideas.push({
+  if (state.money < openingCash || (state.money === 0 && state.dailyRewards.openingCredits === 0)) ideas.push({
     title: 'Build up your wallet', detail: 'Jobs are free to play. Your level gives you ' + getWorkPayMultiplier(state.career).toFixed(2) + '× base pay, so you can keep your favorite items.',
     action: 'Go to Work', path: '/work',
   })
@@ -53,7 +53,7 @@ export function getOpportunities(state: GameState, openingCash: number): Opportu
     title: 'You have a matching set', detail: 'See what ' + contract.target + ' spare skins could become. Compare the possible results with selling them separately.',
     path: '/trade-ups', action: 'Preview a contract',
   })
-  if (unlocked('business') && !staff && level >= 15) ideas.push({
+  if (unlocked('business') && !staff && level >= 15 && state.money >= getEmployeeHireCost('caseOperator') + openingCash) ideas.push({
     title: 'Open cases while you trade', detail: 'A Case Operator costs ' + formatCurrency(getEmployeeHireCost('caseOperator')) + ' to hire. Set aside wages and a separate opening budget.',
     path: '/business', action: 'Explore shifts',
   })

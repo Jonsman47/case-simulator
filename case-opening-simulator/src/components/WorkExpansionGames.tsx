@@ -72,7 +72,9 @@ export function DiamondMinerJob() {
   const [status, setStatus] = useState<'idle' | 'running' | 'finished'>('idle')
   const [performance, setPerformance] = useState(0)
   const completedRef = useRef(false)
-  const reward = useRewardPreview('diamondMiner', performance)
+  const settled = useGame().state.workSettlement
+  const preview = useRewardPreview('diamondMiner', performance)
+  const reward = settled?.id === 'diamondMiner' ? settled.paid : preview
   const currentEarnings = useRewardPreview('diamondMiner', calculateMiningPerformance(resources, deepestRow))
 
   const complete = useCallback((score: number) => {
@@ -175,7 +177,9 @@ export function CircuitRepairJob() {
   const [hintId, setHintId] = useState<string>()
   const [feedback, setFeedback] = useState('Connect every tile from INPUT to OUTPUT.')
   const completedRef = useRef(false)
-  const reward = useRewardPreview('circuitRepair', performance)
+  const settled = useGame().state.workSettlement
+  const preview = useRewardPreview('circuitRepair', performance)
+  const reward = settled?.id === 'circuitRepair' ? settled.paid : preview
   const solved = useMemo(() => isCircuitSolved(pieces), [pieces])
   const poweredIds = useMemo(() => getPoweredCircuitIds(pieces), [pieces])
 

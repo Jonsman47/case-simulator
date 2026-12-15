@@ -1,25 +1,21 @@
-import { RefreshCw, Wifi, X } from 'lucide-react'
+import { RefreshCw, X } from 'lucide-react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 export function PWAUpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
-    offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisterError(error) {
       console.error('Service worker registration failed', error)
     },
   })
-  const isVisible = needRefresh || offlineReady
-
-  if (!isVisible) {
+  if (!needRefresh) {
     return null
   }
 
   function dismiss() {
     setNeedRefresh(false)
-    setOfflineReady(false)
   }
 
   return (
@@ -31,10 +27,10 @@ export function PWAUpdatePrompt() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase text-rarity-special">
-            {needRefresh ? 'Update Available' : 'Offline Ready'}
+            Update Available
           </p>
           <h2 className="mt-1 text-base font-semibold text-cs-text">
-            {needRefresh ? 'A new build is ready' : 'Case Opening Simulator works offline'}
+            A new build is ready
           </h2>
         </div>
         <button
@@ -47,11 +43,8 @@ export function PWAUpdatePrompt() {
         </button>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-cs-muted">
-        {needRefresh
-          ? 'Reload to use the latest cached release.'
-          : 'The app shell and core assets are cached for offline play.'}
+        Reload to use the latest cached release.
       </p>
-      {needRefresh ? (
         <button
           className="mt-3 inline-flex min-h-10 items-center gap-2 border border-rarity-special bg-rarity-special/10 px-3 py-2 text-sm font-semibold text-rarity-special transition-colors hover:bg-rarity-special/20"
           onClick={() => void updateServiceWorker(true)}
@@ -60,12 +53,7 @@ export function PWAUpdatePrompt() {
           <RefreshCw size={16} />
           Reload
         </button>
-      ) : (
-        <div className="mt-3 inline-flex min-h-10 items-center gap-2 border border-cs-green/70 bg-cs-green/10 px-3 py-2 text-sm font-semibold text-cs-green">
-          <Wifi size={16} />
-          Cached
-        </div>
-      )}
+
     </aside>
   )
 }

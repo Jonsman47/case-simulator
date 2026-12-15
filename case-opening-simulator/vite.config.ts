@@ -34,7 +34,7 @@ export default defineConfig({
     },
   },
   plugins: [
-    react(),
+    react({jsxImportSource:'/src/i18n'}),
     stickerArtwork(),
     VitePWA(pwaOptions),
   ],

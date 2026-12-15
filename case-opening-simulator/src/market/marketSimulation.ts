@@ -756,7 +756,12 @@ export function tickMarket({
     const randomWalkChange = getRandomWalkChange(skin, prng, elapsedMs)
 
     previousValues[skin.id] = previousValue
-    nextValues[skin.id] = roundMarketValue(previousValue * (1 + randomWalkChange))
+    // Mean-revert in log space. A six-hour half-life absorbs old shocks
+    // without forcing the sign of the next price move. Scale offline too.
+    const reference = Math.max(MIN_MARKET_VALUE, skin.baseValue)
+    const pull = 1 - 2 ** (-Math.max(0, elapsedMs) / 21_600_000)
+    const anchor = Math.log(reference / Math.max(MIN_MARKET_VALUE, previousValue)) * pull
+    nextValues[skin.id] = roundMarketValue(previousValue * Math.exp(randomWalkChange + anchor))
   }
 
   const combinedEventImpact = new Map<string, number>()

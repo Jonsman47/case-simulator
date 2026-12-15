@@ -27,14 +27,13 @@ describe('toast notification presentation', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => { cleanup(); vi.useRealTimers() })
 
-  it('dismisses only one event and brings in the queued fourth', () => {
+  it('shows only one notice and admits the next when dismissed', () => {
     render(<Harness />)
-    expect(screen.getAllByRole('status')).toHaveLength(3)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Dismiss game event ended notification' })[1])
-    expect(screen.getByText('Event 1')).toBeInTheDocument()
-    expect(screen.queryByText('Event 2')).not.toBeInTheDocument()
-    expect(screen.getByText('Event 3')).toBeInTheDocument()
-    expect(screen.getByText('Event 4')).toBeInTheDocument()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss game event ended notification' }))
+    expect(screen.queryByText('Event 1')).not.toBeInTheDocument()
+    expect(screen.getByText('Event 2')).toBeInTheDocument()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 
   it('expires routine toasts independently and keeps critical failures', () => {
@@ -50,18 +49,18 @@ describe('toast notification presentation', () => {
   it('does not let earlier timers expire a newly admitted queued toast', () => {
     render(<Harness />)
     act(() => vi.advanceTimersByTime(1_000))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Dismiss game event ended notification' })[1])
-    expect(screen.getByText('Event 4')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss game event ended notification' }))
+    expect(screen.getByText('Event 2')).toBeInTheDocument()
     act(() => vi.advanceTimersByTime(3_100))
     expect(screen.queryByText('Event 1')).not.toBeInTheDocument()
-    expect(screen.getByText('Event 4')).toBeInTheDocument()
+    expect(screen.getByText('Event 2')).toBeInTheDocument()
     act(() => vi.advanceTimersByTime(1_000))
-    expect(screen.queryByText('Event 4')).not.toBeInTheDocument()
+    expect(screen.queryByText('Event 2')).not.toBeInTheDocument()
   })
 
   it('bounds the noncritical queue and keeps critical alerts while blocked', () => {
     const failure: GameUiEvent = { id: 'failure', type: 'case_opening_failed', caseId: 'starter', message: 'No space.', createdAt: 5 }
-    expect(selectVisibleToasts([...events, failure], false)).toHaveLength(4)
+    expect(selectVisibleToasts([...events, failure], false)).toHaveLength(2)
     expect(selectVisibleToasts([...events, failure], true)).toEqual([failure])
     expect(getToastLifetime(failure)).toBeUndefined()
   })

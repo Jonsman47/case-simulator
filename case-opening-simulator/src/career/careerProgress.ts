@@ -256,7 +256,7 @@ export function getLevelOpeningFunds(level: number) {
 }
 
 export function getWorkPayMultiplier(career: CareerState) {
-  return 1 + .08 * Math.min(50, getCareerLevelFromXp(career.currentRunXp) - 1)
+  return 1 + .04 * Math.min(50, getCareerLevelFromXp(career.currentRunXp) - 1)
 }
 
 export function getCareerRankForLevel(level: number) {
@@ -722,7 +722,7 @@ function getWorkEvents(before: GameState, after: GameState, action: GameAction):
     id: `work:${action.gameId}:${completedAt}`,
     type: 'work-performance',
     category: 'work',
-    baseXp: Math.round(25 + 40 * performance),
+    baseXp: action.gameId === 'poopCleaning' ? 9 : Math.round(15 + 45 * performance),
     reason: `${action.gameId} completed at ${Math.round(performance * 100)}% performance`,
     timestamp: completedAt,
     signature: `work:${action.gameId}`,

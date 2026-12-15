@@ -55,5 +55,5 @@ export function selectVisibleToasts(events: GameUiEvent[], blocked: boolean) {
   const critical = grouped.filter((event) => getToastPriority(event) === 'critical')
   if (blocked) return critical
   const noncritical = grouped.filter((event) => getToastPriority(event) !== 'critical')
-  return [...critical, ...noncritical.slice(0, 3)]
+  return [...critical, ...noncritical.slice(0, 1)]
 }

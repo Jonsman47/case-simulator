@@ -35,6 +35,10 @@ describe('case result selling', () => {
       onClose: vi.fn(), openedCount: 2, saleValue: 0, skipAnimations: true,
     }
     const view = render(<BatchOpenSummaryModal {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: /Select spares/ }))
+    expect(screen.getByText('1 of 2 Selected')).toBeInTheDocument()
+    expect(onSellSelected).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Selection' }))
     fireEvent.click(screen.getByRole('checkbox', { name: /case 1/i }))
     expect(screen.getByText('1 of 2 Selected')).toBeInTheDocument()
     expect(screen.getByText('Instant Sale Total: $25.00')).toBeInTheDocument()

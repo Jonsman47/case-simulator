@@ -10,10 +10,10 @@ vi.mock('../hooks/useGame', () => ({ useGame: () => ({ dispatch, state: { career
 
 describe('Work expansion input', () => {
   afterEach(cleanup)
-  it('pays for progress beyond the old cap and pays nothing for a missed start', () => {
+  it('caps earnings for long practice runs and pays nothing for a missed start', () => {
     for (const id of ['packageDelivery','warehouseRush'] as const) {
       expect(getWorkBaseReward(id,1,0)).toEqual(0)
-      expect(getWorkBaseReward(id,1,200)).toBeGreaterThan(getWorkBaseReward(id,1,100))
+      expect(getWorkBaseReward(id,1,200)).toBe(getWorkBaseReward(id,1,100))
     }
   })
   it('keeps Diamond Miner mechanics intact with concise, accurate instructions', () => {

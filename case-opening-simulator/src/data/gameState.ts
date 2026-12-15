@@ -437,6 +437,10 @@ export type GameUiEvent =
     }
 
 export interface GameState {
+  storageBlocked?: boolean
+  workSettlement?: { id: string, paid: number }
+  openingReceipt?: { id: string, balance: number, bonus: number }
+  receipt?: { at: number, label: string, base: number, extras: number, credits: number, xp: number, balance: number }
   stickerBook: StickerBook
   money: number
   inventory: InventoryItem[]
@@ -496,6 +500,10 @@ export interface GameState {
 
 export type GameAction =
   | StickerAction
+  | { type: 'SET_PAGE'; ids: string[] }
+  | { type: 'PAGE_OPTIONS'; stopOnTarget?: boolean; protectFirst?: boolean }
+  | { type: 'NAME_MEMORY'; id: string; name: string }
+  | { type: 'RECORD_SCORE'; game: string; score: number }
   | { type: 'ADD_MONEY'; amount: number }
   | { type: 'COMPLETE_POOP_CLEANING'; now?: number }
   | { type: 'COMPLETE_POOP_CLEANUP_MINIGAME'; reward?: number; now?: number }
@@ -678,7 +686,7 @@ export const defaultGameState: GameState = {
   quests: createDefaultQuestSystem(0),
   dropJournal: createDefaultDropJournal(),
   settings: {
-    animationSpeed: 'normal',
+    animationSpeed: typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'skip' : 'normal',
     animationsEnabled: true,
     autosaveEnabled: true,
     autoSellNotificationsEnabled: true,
