@@ -44,8 +44,8 @@ function levelState(level: number) {
 describe('career specialization upgrades', () => {
   it('keeps all 95 legacy IDs while offering only consumer-backed upgrades', () => {
     expect(LEGACY_CAREER_UPGRADE_DEFINITIONS).toHaveLength(95)
-    expect(CAREER_UPGRADE_COUNTS).toEqual({ caseOpening: 3, trading: 4, collecting: 2, tradeUps: 3, business: 10, total: 22 })
-    expect(new Set(CAREER_UPGRADE_DEFINITIONS.map((definition) => definition.id)).size).toBe(22)
+    expect(CAREER_UPGRADE_COUNTS).toEqual({ caseOpening: 4, trading: 4, collecting: 2, tradeUps: 3, business: 10, total: 23 })
+    expect(new Set(CAREER_UPGRADE_DEFINITIONS.map((definition) => definition.id)).size).toBe(23)
     for (const definition of CAREER_UPGRADE_DEFINITIONS) {
       expect(definition.consumer.length).toBeGreaterThan(5)
       expect(definition.description.length).toBeGreaterThan(20)
@@ -67,7 +67,7 @@ describe('career specialization upgrades', () => {
       'business.warehouse-racks': 1,
       'business.operating-desk': 2,
     }
-    expect(getCareerOpeningAnimationSpeedBonus(upgrades)).toBe(0)
+    expect(getCareerOpeningAnimationSpeedBonus(upgrades)).toBe(.2)
     expect(getCareerMultiOpenBatch(upgrades)).toBe(25)
     expect(getCareerInventoryCapacityBonus(upgrades)).toBe(200)
     expect(getCareerOperatingCapacityBonus(upgrades)).toBe(2)
@@ -122,8 +122,8 @@ describe('career specialization upgrades', () => {
     state = gameReducer({ ...state, careerUpgrades: { ...state.careerUpgrades, levels: { ...state.careerUpgrades.levels, 'case-opening.batch-controls': 4 } } }, { type: 'PURCHASE_CAREER_UPGRADE', upgradeId: 'case-opening.batch-controls', now: 101 })
     expect(state.careerUpgrades.levels['case-opening.batch-controls']).toBe(4)
     expect(state.lastError).toBe('Career upgrade is already maxed.')
-    const retired = gameReducer(state, { type: 'PURCHASE_CAREER_UPGRADE', upgradeId: 'case-opening.presentation-drive', now: 102 })
-    expect(retired.careerUpgrades.levels['case-opening.presentation-drive']).toBeUndefined()
+    const retired = gameReducer(state, { type: 'PURCHASE_CAREER_UPGRADE', upgradeId: 'case-opening.repeat-presets', now: 102 })
+    expect(retired.careerUpgrades.levels['case-opening.repeat-presets']).toBeUndefined()
   })
 
   it('converts legacy progression once into bounded noncash credit and round-trips v37', () => {
@@ -140,11 +140,11 @@ describe('career specialization upgrades', () => {
     const old = {
       ...createDefaultCareerUpgradeState(),
       schemaVersion: 1,
-      levels: { 'case-opening.presentation-drive': 2, 'case-opening.batch-controls': 1 },
-      purchasedAt: { 'case-opening.presentation-drive': 100, 'case-opening.batch-controls': 101 },
+      levels: { 'case-opening.repeat-presets': 2, 'case-opening.batch-controls': 1 },
+      purchasedAt: { 'case-opening.repeat-presets': 100, 'case-opening.batch-controls': 101 },
     }
     const migrated = normalizeCareerUpgradeState(old, 200)
-    const quick = LEGACY_CAREER_UPGRADE_DEFINITIONS.find((entry) => entry.id === 'case-opening.presentation-drive')!
+    const quick = LEGACY_CAREER_UPGRADE_DEFINITIONS.find((entry) => entry.id === 'case-opening.repeat-presets')!
     expect(migrated.migration.transitionCredit).toBe(getCareerUpgradeCost(quick, 0) + getCareerUpgradeCost(quick, 1))
     expect(migrated.levels).toEqual(old.levels)
     expect(getCareerMultiOpenBatch(migrated)).toBe(15)

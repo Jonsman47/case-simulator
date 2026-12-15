@@ -26,15 +26,15 @@ describe('case opening performance', () => {
     vi.restoreAllMocks()
   })
 
-  it('opens a 100-case batch without blocking the reducer budget', () => {
+  it('opens 100 cases in legal batches without blocking the reducer budget', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
 
     const state = makeState()
     const start = performance.now()
-    const nextState = gameReducer(state, {
-      type: 'OPEN_CASE',
-      payload: { caseId: 'starter_case', quantity: 100 },
-    })
+    let nextState = state
+    for (let count=0; count<100; count+=10) {
+      nextState = gameReducer(nextState, {type:'OPEN_CASE', payload:{caseId:'starter_case',quantity:10}})
+    }
     const duration = performance.now() - start
 
     expect(nextState.inventory).toHaveLength(100)
@@ -42,7 +42,7 @@ describe('case opening performance', () => {
     expect(duration).toBeLessThan(750)
   })
 
-  it('handles a 1000-case stress batch without dropping count or going negative', () => {
+  it('handles 1000 cases in legal batches without dropping count or going negative', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
 
     const state = makeState({
@@ -59,10 +59,10 @@ describe('case opening performance', () => {
       },
     })
     const start = performance.now()
-    const nextState = gameReducer(state, {
-      type: 'OPEN_CASE',
-      payload: { caseId: 'starter_case', quantity: 1_000 },
-    })
+    let nextState = state
+    for (let count=0; count<1_000; count+=10) {
+      nextState = gameReducer(nextState, {type:'OPEN_CASE', payload:{caseId:'starter_case',quantity:10}})
+    }
     const duration = performance.now() - start
 
     expect(nextState.inventory).toHaveLength(1_000)

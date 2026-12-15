@@ -241,6 +241,11 @@ export function getSkinMarketPriceRange(
   skin: SkinBase,
   currentRepresentativeValue?: number,
 ): MarketPriceRange {
+  if (skin.stickerGrade) {
+    const value = currentRepresentativeValue ?? skin.baseValue
+    const variant: MarketPriceRangeVariant = { value, wear: WearCondition.FactoryNew, edition: 'normal', patternName: skin.stickerGrade, confidence: 'simulator-estimate', source: 'Sticker market' }
+    return { minimum: value, maximum: value, minimumVariant: variant, maximumVariant: variant, hasExceptionalVariant: false }
+  }
   const marketRatio = getCurrentMarketRatio(skin, currentRepresentativeValue)
   let minimumVariant: MarketPriceRangeVariant | undefined
   let maximumVariant: MarketPriceRangeVariant | undefined

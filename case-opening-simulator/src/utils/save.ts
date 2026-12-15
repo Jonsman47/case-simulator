@@ -1,4 +1,4 @@
-import { readStickerBook } from '../stickers/state'
+import { unpackStickerBook } from '../stickers/state'
 import { validPlacement, canCraft } from '../stickers/economy'
 import {
   defaultDropsByRarity,
@@ -578,6 +578,7 @@ function normalizeInventoryFilters(value: unknown): InventoryFilters {
         ? value.specialPatternsOnly
         : defaultInventoryFilters.specialPatternsOnly,
     stickeredOnly: value.stickeredOnly === true,
+    looseOnly: value.looseOnly === true,
   }
 }
 
@@ -2024,7 +2025,8 @@ export function toPlayerState(state: GameState): PlayerState {
 }
 
 function playerStateToGameState(state: PlayerState): GameState {
-  const inventory = dedupeSkinInstances(state.inventory)
+  const migrated = unpackStickerBook(state.stickerBook, state.lastSaved)
+  const inventory = [...dedupeSkinInstances(state.inventory), ...migrated.items]
   const marketValues = {
     ...defaultGameState.marketValues,
     ...state.marketValues,
@@ -2041,7 +2043,8 @@ function playerStateToGameState(state: PlayerState): GameState {
 
   return {
     ...defaultGameState,
-    stickerBook: readStickerBook(state.stickerBook),
+    stickerBook: migrated.book,
+    economyLedger: { ...defaultGameState.economyLedger, itemCostBasis: { ...migrated.basis } },
     money: normalizeMoney(state.money, defaultGameState.money),
     inventory,
     inventoryValue,
@@ -2050,7 +2053,7 @@ function playerStateToGameState(state: PlayerState): GameState {
       inventoryValue,
       state.lastSaved,
     ),
-    casesUnlocked: state.unlockedCases,
+    casesUnlocked: [...new Set([...state.unlockedCases, ...migrated.licenses])],
     autoSellRules: state.autoSellRules,
     marketplace: normalizeMarketplace(state.marketplace),
     automation: normalizeAutomation(state.automation),
@@ -2116,7 +2119,8 @@ function normalizeGameState(value: unknown, savedAt: number): GameState {
     throw new SaveGameError('Save file is missing player statistics.')
   }
 
-  const inventory = readSkinInstances(value.inventory, 'inventory')
+  const migrated = unpackStickerBook(value.stickerBook, savedAt)
+  const inventory = [...readSkinInstances(value.inventory, 'inventory'), ...migrated.items]
   const mergedMarketValues = {
     ...defaultGameState.marketValues,
     ...marketValues,
@@ -2140,6 +2144,7 @@ function normalizeGameState(value: unknown, savedAt: number): GameState {
     lastSaved,
     [...inventory, ...marketplace.playerListings.map((listing) => listing.item)],
   )
+  Object.assign(economyLedger.itemCostBasis, migrated.basis)
   const achievements = normalizeAchievements(value.achievements, lastSaved)
   const collectionBook = normalizeCollectionBook(value.collectionBook)
   const career = normalizeCareerState(value.career, {
@@ -2152,7 +2157,7 @@ function normalizeGameState(value: unknown, savedAt: number): GameState {
 
   return {
     ...defaultGameState,
-    stickerBook: readStickerBook(value.stickerBook),
+    stickerBook: migrated.book,
     money: normalizeMoney(value.money, defaultGameState.money),
     inventory,
     inventoryValue,
@@ -2161,7 +2166,7 @@ function normalizeGameState(value: unknown, savedAt: number): GameState {
       inventoryValue,
       lastSaved,
     ),
-    casesUnlocked: readStringArray(value.casesUnlocked, defaultGameState.casesUnlocked),
+    casesUnlocked: [...new Set([...readStringArray(value.casesUnlocked, defaultGameState.casesUnlocked), ...migrated.licenses])],
     favoriteCaseIds: readStringArray(value.favoriteCaseIds),
     specialEventCaseIds: readStringArray(value.specialEventCaseIds),
     autoSellRules: normalizeAutoSellRules(value.autoSellRules),

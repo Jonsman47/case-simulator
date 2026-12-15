@@ -45,10 +45,10 @@ function item(instanceId: string, overrides: Partial<SkinInstance> = {}): SkinIn
 
 describe('Business employee foundation', () => {
   it('uses fixed acquisition tiers and the documented training and wage formulas', () => {
-    expect(getEmployeeHireCost('caseOperator')).toBe(2_500)
-    expect(getEmployeeHireCost('salesAssistant')).toBe(5_375)
-    expect(getEmployeeTrainingCost('marketScout', 0)).toBe(1_620)
-    expect(getEmployeeHourlyWage('caseOperator', 0)).toBe(25)
+    expect(getEmployeeHireCost('caseOperator')).toBe(120)
+    expect(getEmployeeHireCost('salesAssistant')).toBe(198)
+    expect(getEmployeeTrainingCost('marketScout', 0)).toBe(49)
+    expect(getEmployeeHourlyWage('caseOperator', 0)).toBe(12)
     expect(getEmployeeHourlyWage('juniorTrader', 4)).toBeGreaterThan(getEmployeeHourlyWage('caseOperator', 4))
   })
 
@@ -59,7 +59,7 @@ describe('Business employee foundation', () => {
     const hired = gameReducer(eligible, { type: 'HIRE_EMPLOYEE', roleId: 'caseOperator', requestId: 'hire-1', now: NOW })
     const replay = gameReducer(hired, { type: 'HIRE_EMPLOYEE', roleId: 'caseOperator', requestId: 'hire-1', now: NOW })
     expect(hired.business.employees.caseOperator.isHired).toBe(true)
-    expect(hired.money).toBe(eligible.money - 2_500)
+    expect(hired.money).toBe(eligible.money - 120)
     expect(replay.money).toBe(hired.money)
     const maxed = { ...hired, business: { ...hired.business, employees: { ...hired.business.employees, caseOperator: { ...hired.business.employees.caseOperator, trainingLevel: BUSINESS_MAX_TRAINING_LEVEL } } } }
     expect(gameReducer(maxed, { type: 'TRAIN_EMPLOYEE', roleId: 'caseOperator', requestId: 'train-max', now: NOW }).money).toBe(maxed.money)
@@ -92,9 +92,9 @@ describe('Business employee foundation', () => {
     const state = levelState(15, { business: { ...createDefaultBusinessState(NOW), employees: { ...createDefaultBusinessState(NOW).employees, caseOperator: employee } } })
     const paid = gameReducer(state, { type: 'TICK_BUSINESS', now: NOW + 60 * 60_000 })
     const replay = gameReducer(paid, { type: 'TICK_BUSINESS', now: NOW + 60 * 60_000 })
-    expect(paid.business.employees.caseOperator.availableCapital).toBe(75)
-    expect(paid.business.financials.payroll).toBe(25)
-    expect(replay.business.employees.caseOperator.availableCapital).toBe(75)
+    expect(paid.business.employees.caseOperator.availableCapital).toBe(88)
+    expect(paid.business.financials.payroll).toBe(12)
+    expect(replay.business.employees.caseOperator.availableCapital).toBe(88)
     expect(replay.business.recentOperations.filter((operation) => operation.type === 'payroll')).toHaveLength(1)
     expect(replay.career.specializations.business.currentRunXp).toBe(0)
   })

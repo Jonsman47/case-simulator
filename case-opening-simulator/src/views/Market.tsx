@@ -1,3 +1,5 @@
+import { Dialog } from '../stickers/Dialog'
+import { getInstantProceeds } from '../marketplace/sellingFees'
 import { ArrowDownWideNarrow, Search, Sparkles, Users } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { List } from 'react-window'
@@ -5,7 +7,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AssetImage } from '../components/AssetImage'
 import { MarketSkinDetails } from '../components/MarketSkinDetails'
 import { getSkinRarityColor } from '../data/rarities'
-import { SKIN_DEFINITIONS } from '../data/skins'
+import { marketCatalog } from '../stickers/items'
 import { useMarket } from '../hooks/useMarket'
 import { useGame } from '../hooks/useGame'
 import { type MarketTrendArrow } from '../market/marketSimulation'
@@ -26,7 +28,7 @@ const trendClasses: Record<MarketTrendArrow, string> = {
 
 const MARKET_ROW_HEIGHT = 68
 const MARKET_LIST_MAX_HEIGHT = 640
-const marketSearchIndex = createMarketSearchIndex(SKIN_DEFINITIONS)
+const marketSearchIndex = createMarketSearchIndex(marketCatalog)
 const marketGridColumns =
   'minmax(20rem,2fr) minmax(9rem,1fr) minmax(13rem,1fr) minmax(4rem,.35fr)'
 const marketGridColumnsWithOffers = `${marketGridColumns} minmax(12rem,.75fr)`
@@ -123,7 +125,7 @@ function MarketRow({
         <div className="min-w-0 border-r border-cs-border px-2 py-1.5">
           <div className="flex min-w-0 items-center gap-1.5 font-mono text-sm font-semibold text-cs-green">
             {row.priceRange.hasExceptionalVariant ? <Sparkles aria-hidden="true" className="shrink-0 text-rarity-special" size={14} /> : null}
-            <span className="truncate">{formatCurrency(row.priceRange.minimum)} – {formatCurrency(row.priceRange.maximum)}</span>
+            <span className="truncate">{row.skin.stickerGrade ? formatCurrency(row.marketValue) : <>{formatCurrency(row.priceRange.minimum)} – {formatCurrency(row.priceRange.maximum)}</>}</span>
           </div>
           <span className={`mt-0.5 block font-mono text-[10px] uppercase ${row.priceRange.maximumVariant.confidence === 'simulator-estimate' ? 'text-rarity-special' : 'text-cs-muted'}`}>
             {maximumConfidenceLabel(row)}
@@ -202,20 +204,20 @@ export function Market() {
       <p className="mt-4 text-sm text-cs-muted">Compare estimated values, valid conditions and editions, and available trading listings.</p>
 
       <div className="mt-4 grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <label className="min-w-0 text-sm text-cs-muted"><span className="mb-1 block text-xs font-semibold text-cs-text">Search Skins</span><span className="flex min-h-11 min-w-0 items-center gap-3 border border-cs-border bg-cs-panel px-3 py-1.5">
+        <label className="min-w-0 text-sm text-cs-muted"><span className="mb-1 block text-xs font-semibold text-cs-text">Search items</span><span className="flex min-h-11 min-w-0 items-center gap-3 border border-cs-border bg-cs-panel px-3 py-1.5">
           <Search size={17} className="shrink-0 text-rarity-special" />
           <input
             className="min-h-8 min-w-0 flex-1 bg-transparent text-cs-text outline-none placeholder:text-cs-muted"
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search weapon, finish, or rarity"
+            placeholder="Search skins, stickers or rarity"
             type="search"
             value={searchQuery}
           />
           <span className="shrink-0 font-mono text-[10px] uppercase">
-            {rows.length.toLocaleString()} skins
+            {rows.length.toLocaleString()} items
           </span>
         </span></label>
-        <label className="min-w-0 text-sm text-cs-muted"><span className="mb-1 block text-xs font-semibold text-cs-text">Sort Skins</span><span className="flex min-h-11 min-w-0 items-center gap-2 border border-cs-border bg-cs-panel px-3">
+        <label className="min-w-0 text-sm text-cs-muted"><span className="mb-1 block text-xs font-semibold text-cs-text">Sort items</span><span className="flex min-h-11 min-w-0 items-center gap-2 border border-cs-border bg-cs-panel px-3">
           <ArrowDownWideNarrow aria-hidden="true" className="shrink-0 text-rarity-special" size={16} />
           <select className="min-w-0 flex-1 bg-cs-panel text-cs-text outline-none" onChange={(event) => setSort(event.target.value as MarketSortOption)} value={sort}>
             {marketSortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -260,7 +262,7 @@ export function Market() {
           </div>
         </div>
       </div>
-      {selectedRow ? <MarketSkinDetails currentMarketValue={selectedRow.marketValue} marketPriceRange={selectedRow.priceRange} onClose={() => setSelectedRow(undefined)} skin={selectedRow.skin} /> : null}
+      {selectedRow?.skin.stickerGrade ? <Dialog label="Sticker price" className="st-small" close={()=>setSelectedRow(undefined)}><div className="st-pad"><img className="mx-auto w-36" src={selectedRow.skin.image} alt=""/><p>{selectedRow.skin.stickerGrade} · {selectedRow.skin.collections?.[0]}</p><h2>{selectedRow.skin.finish}</h2><p>Estimate {formatCurrency(prices[selectedRow.skin.id])} · Instant sale {formatCurrency(getInstantProceeds(prices[selectedRow.skin.id]))}</p><button className="mt-3 st-primary" onClick={()=>navigate("/cswear?skin="+selectedRow.skin.id)}>View CSWEAR offers</button></div></Dialog> : selectedRow ? <MarketSkinDetails currentMarketValue={selectedRow.marketValue} marketPriceRange={selectedRow.priceRange} onClose={() => setSelectedRow(undefined)} skin={selectedRow.skin} /> : null}
     </section>
   )
 }

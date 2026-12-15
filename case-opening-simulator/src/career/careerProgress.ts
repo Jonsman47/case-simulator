@@ -57,7 +57,7 @@ export interface CareerRankDefinition {
 export const CAREER_RANKS: CareerRankDefinition[] = [
   {
     id: 'case-addict',
-    name: 'Case Addict',
+    name: 'New Collector',
     minimumLevel: 1,
     description: 'Learning the economy through cases, Work, inventory, and basic sales.',
     milestone: 'Begin the trading career.',
@@ -232,10 +232,8 @@ function createSpecializations(): Record<CareerSpecializationId, CareerSpecializ
 
 export function getCumulativeXpForLevel(rawLevel: number) {
   const level = Math.min(CAREER_LEVEL_CAP, Math.max(1, Math.floor(rawLevel)))
-  return Math.round(
-    850 * Math.pow(level - 1, 1.66) +
-    5_000 * Math.pow(Math.max(0, level - 25), 1.3),
-  )
+  const n = level - 1
+  return 300 * n + 17 * n ** 2 + 3 * Math.max(0, n - 54) ** 2
 }
 
 export function getCareerLevelFromXp(rawXp: number) {
@@ -248,6 +246,17 @@ export function getCareerLevelFromXp(rawXp: number) {
     else high = middle - 1
   }
   return low
+}
+
+// Opening-only funds are useful across playstyles without increasing resale prices.
+export function getLevelOpeningFunds(level: number) {
+  if (level === 3) return 3
+  if (level < 5 || level % 5 !== 0) return 0
+  return Math.min(10, 3 + Math.floor(level / 5))
+}
+
+export function getWorkPayMultiplier(career: CareerState) {
+  return 1 + .08 * Math.min(50, getCareerLevelFromXp(career.currentRunXp) - 1)
 }
 
 export function getCareerRankForLevel(level: number) {
@@ -563,7 +572,7 @@ function getCaseOpeningEvents(before: GameState, after: GameState, action: GameA
       : after.automation.autoOpener.caseId ?? 'automation'
   return openedItems.map((item, index) => {
     const unusualBonus = isExceptionalPattern(item) ? 45 : isSpecialPattern(item) ? 20 : 0
-    const raw = 12 + 8 * rarityIndex[item.rarity] + Math.min(40, Math.log2(Math.max(1, item.marketValue)) * 3) + unusualBonus
+    const raw = item.stickerGrade ? 5 + rarityIndex[item.rarity] * 2 : 12 + 8 * rarityIndex[item.rarity] + Math.min(40, Math.log2(Math.max(1, item.marketValue)) * 3) + unusualBonus
     return {
       id: action.type === 'OPEN_CASE' && action.payload.openingEventId
         ? `case-session:${action.payload.openingEventId}:${index}`
@@ -602,17 +611,19 @@ function getCollectionEvents(before: GameState, after: GameState, action: GameAc
   if (!legitimateSources.has(action.type)) return []
   const beforeEntries = new Map(before.collectionBook.map((entry) => [entry.skinId, entry]))
   const lifetimeKeys = new Set(before.career.lifetimeDiscoveryKeys)
+  const runKeys = new Set(before.career.currentRunDiscoveryKeys)
+  const returning = before.prestigeLevel > 0
   const events: PendingCareerEvent[] = []
   for (const item of getNewItems(before, after)) {
     const weight = rarityDiscoveryWeight[item.rarity]
     const previous = beforeEntries.get(item.id)
     const candidates = [
-      !previous ? {
+      !previous || returning ? {
         key: `skin:${item.id}`,
-        baseXp: Math.round(25 * weight),
-        reason: `First skin discovery: ${item.weapon} | ${item.finish}`,
+        baseXp: Math.round((item.stickerGrade ? 12 : 25) * weight),
+        reason: `First discovery: ${item.weapon} | ${item.finish}`,
       } : undefined,
-      !previous?.foundWearConditions.includes(item.wear) ? {
+      !item.stickerGrade && (returning || !previous?.foundWearConditions.includes(item.wear)) ? {
         key: `wear:${item.id}:${item.wear}`,
         baseXp: Math.round(12 * weight),
         reason: `New wear discovery: ${item.weapon} | ${item.finish} (${item.wear})`,
@@ -624,21 +635,34 @@ function getCollectionEvents(before: GameState, after: GameState, action: GameAc
       } : undefined,
     ].filter((candidate): candidate is { key: string; baseXp: number; reason: string } => Boolean(candidate))
     for (const candidate of candidates) {
-      const hashedKey = hashDiscoveryKey(candidate.key)
-      if (lifetimeKeys.has(hashedKey)) continue
-      lifetimeKeys.add(hashedKey)
+      const hash = hashDiscoveryKey(candidate.key)
+      // Preserve the type separately from the opaque hash for Prestige path counts.
+      const hashedKey = candidate.key.startsWith('pattern:') ? 'pattern:' + hash : hash
+      if (runKeys.has(hash) || runKeys.has(hashedKey)) continue
+      const known = lifetimeKeys.has(hash) || lifetimeKeys.has(hashedKey)
+      if (known && !returning) continue
+      runKeys.add(hashedKey)
       events.push({
-        id: `discovery:${hashedKey}`,
+        id: 'discovery:' + before.career.runId + ':' + hashedKey,
         type: 'collection-discovery',
         category: 'collecting',
-        baseXp: candidate.baseXp,
-        reason: candidate.reason,
+        baseXp: known ? Math.ceil(candidate.baseXp / 3) : candidate.baseXp,
+        reason: known ? 'Rediscovered this run · ' + item.finish : candidate.reason,
         timestamp: item.discoveredAt,
         discoveryKey: hashedKey,
       })
     }
   }
   return events
+}
+
+function getCraftEvents(before: GameState, after: GameState, action: GameAction): PendingCareerEvent[] {
+  if (action.type !== 'APPLY_STICKER' || before.stickerBook.revision === after.stickerBook.revision) return []
+  const skin = after.inventory.find(i=>i.instanceId===action.instanceId)
+  if (!skin || skin.appliedStickers?.length !== 1) return []
+  const key = 'craft:' + hashDiscoveryKey(skin.id)
+  return [{ id: key, type: 'collection-discovery', category: 'collecting', baseXp: 40,
+    discoveryKey: key, reason: 'First customization of ' + skin.finish, timestamp: getActionTimestamp(action, after) }]
 }
 
 function getTradeUpEvents(before: GameState, after: GameState, action: GameAction): PendingCareerEvent[] {
@@ -658,7 +682,7 @@ function getTradeUpEvents(before: GameState, after: GameState, action: GameActio
     id: `trade-up:${output.instanceId}`,
     type: 'trade-up',
     category: 'tradeUps',
-    baseXp: 30 + 10 * rarityIndex[inputRarity],
+    baseXp: 70 + 20 * rarityIndex[inputRarity],
     reason: `${inputs.length}-item ${inputRarity} contract produced ${output.weapon} | ${output.finish}`,
     timestamp: output.discoveredAt,
     signature: `trade-up:${hashDiscoveryKey(signature)}`,
@@ -678,7 +702,7 @@ function getBusinessEvents(before: GameState, after: GameState, action: GameActi
       id: `business:${operation.id}`,
       type: 'business-operation',
       category: 'business',
-      baseXp: Math.min(160, Math.max(1, Math.round(8 * Math.log(1 + grossVolume)))),
+      baseXp: Math.min(160, Math.round(12 + 10 * Math.log(1 + grossVolume))),
       reason: operation.description,
       timestamp: operation.timestamp,
       signature: `business:${operation.employeeRole}`,
@@ -698,7 +722,7 @@ function getWorkEvents(before: GameState, after: GameState, action: GameAction):
     id: `work:${action.gameId}:${completedAt}`,
     type: 'work-performance',
     category: 'work',
-    baseXp: Math.round(15 + 30 * performance),
+    baseXp: Math.round(25 + 40 * performance),
     reason: `${action.gameId} completed at ${Math.round(performance * 100)}% performance`,
     timestamp: completedAt,
     signature: `work:${action.gameId}`,
@@ -784,7 +808,7 @@ function applyPendingEvents(career: CareerState, pending: PendingCareerEvent[], 
 
   for (const candidate of pending) {
     if (processed.has(candidate.id)) continue
-    if (candidate.discoveryKey && lifetimeDiscoveryKeys.has(candidate.discoveryKey)) continue
+    if (candidate.discoveryKey && (currentRunDiscoveryKeys.has(candidate.discoveryKey) || (candidate.discoveryKey.startsWith('craft:') && lifetimeDiscoveryKeys.has(candidate.discoveryKey)))) continue
     let multiplier = 1
     if (candidate.signature && candidate.windowMs && candidate.softCap !== undefined) {
       const previous = windows[candidate.signature]
@@ -797,6 +821,8 @@ function applyPendingEvents(career: CareerState, pending: PendingCareerEvent[], 
         windowMs: candidate.windowMs,
       }
       multiplier = getDiminishingXpMultiplier(count, candidate.softCap)
+      // Experienced manual players keep making progress during long sessions.
+      if (candidate.type === 'case-opening' && candidate.signature.endsWith(':manual') && oldLevel >= 25) multiplier = Math.max(.4, multiplier)
     }
     const boundedPermanentMultiplier = Math.min(1.4, Math.max(1, permanentMultiplier))
     const xp = Math.max(1, Math.round(candidate.baseXp * multiplier * boundedPermanentMultiplier))
@@ -842,7 +868,7 @@ function applyPendingEvents(career: CareerState, pending: PendingCareerEvent[], 
       id: `level:${next.runId}:${level}`,
       type: 'level' as const,
       title: `Career Level ${level}`,
-      description: `Reached ${getCumulativeXpForLevel(level).toLocaleString()} current-run XP.`,
+      description: `Reached ${getCumulativeXpForLevel(level).toLocaleString()} current-run XP.` + (getLevelOpeningFunds(level) ? ' Earned $' + getLevelOpeningFunds(level) + ' in opening funds (wallet cap $20).' : ''),
       timestamp: newestTimestamp,
     })
   }
@@ -907,6 +933,7 @@ export function recordCareerAction(before: GameState, after: GameState, action: 
     ...getCaseOpeningEvents(before, after, action),
     ...getTradingEvents(before, after),
     ...getCollectionEvents(before, after, action),
+    ...getCraftEvents(before, after, action),
     ...getTradeUpEvents(before, after, action),
     ...getWorkEvents(before, after, action),
     ...getAchievementEvents(before, after, action),

@@ -1,9 +1,9 @@
 import type { GameState } from '../data/gameState'
 import type { AppliedSticker } from '../data/models'
-import { getInstantProceeds } from '../marketplace/sellingFees'
+import { looseSticker, stickerItems } from './items'
 import { roundCurrency } from '../utils/safeNumbers'
 import { capsules } from './catalog'
-import { canCraft, licenseCost, openingCost, rollSticker, stickerAsk, stickerById, stickerQuote, validPlacement } from './economy'
+import { canCraft, stickerById, validPlacement } from './economy'
 
 export interface StickerBook {
   licenses: string[]
@@ -32,91 +32,54 @@ export function readStickerBook(input: unknown): StickerBook {
   }
 }
 
-export type StickerAction = { revision: number } & (
-  | { type: 'LICENSE_CAPSULE'; capsuleId: string }
-  | { type: 'OPEN_CAPSULE'; capsuleId: string; roll: number }
-  | { type: 'BUY_STICKER' | 'SELL_STICKER'; stickerId: string; quote: number }
-  | { type: 'APPLY_STICKER'; instanceId: string; placement: AppliedSticker }
-)
+// Split old stacked costs in cents, including any remainder, before clearing the stacks.
+export function unpackStickerBook(input: unknown, savedAt: number) {
+  const legacy = readStickerBook(input)
+  const items = []
+  const basis: Record<string, number> = {}
+  let total = 0
+  for (const [id, count] of Object.entries(legacy.counts)) {
+    total += count
+    if (total > 100_000) throw new Error('This save contains too many sticker copies to import safely.')
+    const skin = stickerItems.get(id)!
+    const cost = Math.round((legacy.basis?.[id] ?? 0) * 100)
+    for (let i = 0; i < count; i++) {
+      const instanceId = 'legacy-' + id + '-' + i
+      items.push(looseSticker(skin, instanceId, savedAt, skin.baseValue))
+      if (cost) basis[instanceId] = (Math.floor(cost / count) + Number(i < cost % count)) / 100
+    }
+  }
+  return { items, basis, licenses: legacy.licenses,
+    book: { ...emptyStickerBook, opened: legacy.opened, revision: legacy.revision } }
+}
+
+export type StickerAction = {
+  type: 'APPLY_STICKER'
+  revision: number
+  instanceId: string
+  stickerInstanceId: string
+  placement: AppliedSticker
+}
 
 export function transactSticker(state: GameState, action: StickerAction): GameState {
-  const current = state.stickerBook
-  if (current.revision !== action.revision) return state
-  const book = { ...current, revision: current.revision + 1, counts: { ...current.counts }, basis: { ...current.basis } }
-  const fail = (lastError: string) => ({ ...state, lastError })
-  const consume = (id: string) => {
-    if (!book.counts[id]) return false
-    const cost = book.basis[id] ?? 0
-    book.basis[id] = roundCurrency(cost - cost / book.counts[id])
-    if (--book.counts[id] === 0) {
-      delete book.counts[id]
-      delete book.basis[id]
-    }
-    return true
+  const item = state.inventory.find(i => i.instanceId === action.instanceId)
+  const copy = state.inventory.find(i => i.instanceId === action.stickerInstanceId)
+  const p = action.placement
+  if (state.stickerBook.revision !== action.revision) return state
+  if (!item || item.isLocked || !canCraft(item) || !validPlacement(p) ||
+      (item.appliedStickers?.length ?? 0) >= 5 || !copy?.stickerGrade || copy.id !== p.stickerId ||
+      copy.isLocked || copy.isFavorited || Object.values(state.trophyAssignments).some(t => t?.itemId === copy.instanceId)) {
+    return { ...state, lastError: 'Choose an available sticker and an unlocked skin with an empty slot.' }
   }
-  let cost = 0
-  let income = 0
-  switch (action.type) {
-    case 'LICENSE_CAPSULE':
-    case 'OPEN_CAPSULE': {
-      const capsule = capsules.find(c => c.id === action.capsuleId)
-      if (!capsule) return state
-      const licensed = current.licenses.includes(capsule.id)
-      if (action.type === 'LICENSE_CAPSULE') {
-        if (licensed) return state
-        cost = licenseCost(capsule)
-        book.licenses = [...current.licenses, capsule.id]
-      } else {
-        if (!licensed || !(action.roll >= 0 && action.roll < 1)) return state
-        cost = openingCost(capsule)
-        const reward = rollSticker(capsule, action.roll)
-        book.basis[reward.id] = roundCurrency((book.basis[reward.id] ?? 0) + cost)
-        book.lastDrop = reward.id
-        book.opened++
-        book.counts[reward.id] = (book.counts[reward.id] ?? 0) + 1
-      }
-      break
-    }
-    case 'BUY_STICKER':
-    case 'SELL_STICKER': {
-      const sticker = stickerById.get(action.stickerId)
-      if (!sticker) return state
-      if (action.type === 'BUY_STICKER') {
-        cost = stickerAsk(sticker, state.lastMarketTick)
-        book.basis[sticker.id] = roundCurrency((book.basis[sticker.id] ?? 0) + cost)
-        book.counts[sticker.id] = (book.counts[sticker.id] ?? 0) + 1
-      } else {
-        if (!consume(sticker.id)) return state
-        income = getInstantProceeds(stickerQuote(sticker, state.lastMarketTick))
-      }
-      if (action.quote !== cost + income) return fail('This sticker quote has changed. Check the refreshed price.')
-      break
-    }
-    case 'APPLY_STICKER': {
-      const item = state.inventory.find(i => i.instanceId === action.instanceId)
-      const p = action.placement
-      if (!item || item.isLocked || !canCraft(item) || !validPlacement(p) ||
-        (item.appliedStickers?.length ?? 0) >= 5 || !consume(p.stickerId)) return state
-      const updated = { ...item, appliedStickers: [...(item.appliedStickers ?? []), { ...p }] }
-      const replace = (i: typeof updated | typeof item) => i.instanceId === updated.instanceId ? updated : i
-      // Transfer the consumed copy's actual cost into the skin. Otherwise
-      // selling a loss-making craft could manufacture profitable trade XP.
-      const ledger = state.economyLedger
-      const basis = ledger.itemCostBasis[item.instanceId]
-      const spent = (current.basis?.[p.stickerId] ?? 0) - (book.basis[p.stickerId] ?? 0)
-      const economyLedger = basis === undefined ? ledger : {
-        ...ledger, itemCostBasis: { ...ledger.itemCostBasis, [item.instanceId]: roundCurrency(basis + spent) },
-      }
-      return { ...state, economyLedger, stickerBook: book, inventory: state.inventory.map(replace),
-        recentDrops: state.recentDrops.map(replace), lastOpenedItems: state.lastOpenedItems.map(replace), lastError: undefined }
-    }
-  }
-  if (state.money < cost) return fail('Not enough cash for this purchase.')
-  return {
-    ...state, stickerBook: book, money: roundCurrency(state.money - cost + income), lastError: undefined,
-    statistics: { ...state.statistics,
-      moneySpent: roundCurrency(state.statistics.moneySpent + cost),
-      moneyEarned: roundCurrency(state.statistics.moneyEarned + income),
-    },
-  }
+  const updated = { ...item, appliedStickers: [...(item.appliedStickers ?? []), { ...p }] }
+  const replace = (i: typeof item) => i.instanceId === updated.instanceId ? updated : i
+  const basis = { ...state.economyLedger.itemCostBasis }
+  if (basis[item.instanceId] !== undefined && basis[copy.instanceId] !== undefined) {
+    basis[item.instanceId] = roundCurrency(basis[item.instanceId] + basis[copy.instanceId])
+  } else delete basis[item.instanceId]
+  delete basis[copy.instanceId]
+  return { ...state, stickerBook: { ...state.stickerBook, revision: action.revision + 1 },
+    economyLedger: { ...state.economyLedger, itemCostBasis: basis },
+    inventory: state.inventory.filter(i => i !== copy).map(replace),
+    recentDrops: state.recentDrops.map(replace), lastOpenedItems: state.lastOpenedItems.map(replace), lastError: undefined }
 }

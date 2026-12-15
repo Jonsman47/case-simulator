@@ -23,22 +23,22 @@ describe('career economy simulation framework', () => {
     expect(first).toEqual(second)
     expect(first).toHaveLength(30)
     expect(first.every((entry) => entry.sampleSize === 100)).toBe(true)
-    expect(first.find((entry) => entry.profile === 'regular' && entry.quality === 'competent')?.hoursToLevel15.median).toBeGreaterThan(15)
-    expect(first.find((entry) => entry.profile === 'regular' && entry.quality === 'competent')?.hoursToLevel15.median).toBeLessThan(35)
+    expect(first.find((entry) => entry.profile === 'regular' && entry.quality === 'competent')?.hoursToLevel15.median).toBeGreaterThan(2)
+    expect(first.find((entry) => entry.profile === 'regular' && entry.quality === 'competent')?.hoursToLevel15.median).toBeLessThan(4)
   })
 
   it('keeps five-tier mastery in the intended long-term range for a competent mixed player', () => {
     const projection = getFiveTierMasteryHours(2_750)
     expect(projection.tiers).toHaveLength(5)
-    expect(projection.cumulativeHours).toBeGreaterThanOrEqual(500)
-    expect(projection.cumulativeHours).toBeLessThanOrEqual(800)
+    expect(projection.cumulativeHours).toBeGreaterThanOrEqual(45)
+    expect(projection.cumulativeHours).toBeLessThanOrEqual(75)
   })
 
   it('audits active upgrades and every employee training level without modeling free cash', () => {
     const upgrades = auditCareerUpgrades()
     const employees = auditEmployeeEconomy()
-    expect(CAREER_UPGRADE_COUNTS.total).toBe(22)
-    expect(upgrades).toHaveLength(22)
+    expect(CAREER_UPGRADE_COUNTS.total).toBe(23)
+    expect(upgrades).toHaveLength(23)
     expect(upgrades.every((entry) => entry.totalCurrentCost > 0 && entry.practicalBenefit.length > 0)).toBe(true)
     expect(employees).toHaveLength(45)
     expect(employees.every((entry) => entry.directCashCreation === 0 && entry.hourlyWage > 0)).toBe(true)
@@ -93,8 +93,8 @@ describe('career economy simulation framework', () => {
   })
 
   it('keeps the tuned early curve faster while preserving a substantial level-100 gate', () => {
-    expect(getCumulativeXpForLevel(15)).toBe(67_919)
-    expect(getCumulativeXpForLevel(25)).toBe(166_176)
-    expect(getCumulativeXpForLevel(100)).toBe(3_115_980)
+    expect(getCumulativeXpForLevel(15)).toBe(7_532)
+    expect(getCumulativeXpForLevel(25)).toBe(16_992)
+    expect(getCumulativeXpForLevel(100)).toBe(202_392)
   })
 })

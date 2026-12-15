@@ -9,7 +9,7 @@ export interface CasePricingRule {
 }
 
 const keyCost = 2.49
-export const licenseCostMultiplier = 35
+export const licenseCostMultiplier = 12
 
 function price(csFloatPrice: number, unlockedByDefault = false): CasePricingRule {
   const gamePrice = Number((csFloatPrice + keyCost).toFixed(2))
@@ -168,8 +168,7 @@ function balanceDropTable(
 
 // Pricing source: user-provided CSFloat table from CSGOSKINS.GG, dated 2026-06-24.
 // The in-game open price is CSFloat case price + the $2.49 key price.
-// License cost started at 20x in the source table, then was raised to 35x for the
-// 500-600 hour progression target. Kilowatt and Revolution remain starter cases.
+// One license costs twelve openings. Two starter cases remain free to access.
 // Drop-table multipliers are deliberately rank-based: early cases get modest rare-tier help,
 // middle cases stay close to imported rarity balance, and expensive cases keep rare payouts scarce.
 export function applyCasePricingBalance(

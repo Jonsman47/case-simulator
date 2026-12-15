@@ -1,0 +1,38 @@
+.lesson,.lesson-note {
+  color:rgb(var(--cs-text));
+  border:1px solid rgb(var(--rarity-special)/.52);
+  background:linear-gradient(145deg,rgb(var(--rarity-special)/.055),transparent 52%),rgb(var(--cs-surface));
+  box-shadow:0 20px 70px #0007,0 1px 0 #ffffff14 inset;
+  border-radius:17px;
+}
+.lesson {padding:16px; max-height:calc(100dvh - 16px); overflow:auto; font-size:14px; line-height:1.48}
+.lesson-progress {height:3px; margin:-16px -16px 10px; background:rgb(var(--cs-border))}
+.lesson-progress i {display:block;height:100%;background:rgb(var(--rarity-special));transition:width .38s;box-shadow:0 0 15px rgb(var(--rarity-special)/.6)}
+.lesson header,.lesson footer,.lesson-quote {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.lesson header>span {font:600 10px monospace;letter-spacing:.14em;text-transform:uppercase;color:rgb(var(--rarity-special))}
+.lesson button {display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:8px;min-height:36px;font-size:12px;padding:5px 8px;color:rgb(var(--cs-muted))}
+.lesson button:hover,.lesson button[aria-pressed=true] {background:rgb(var(--rarity-special)/.12);color:rgb(var(--rarity-special))}
+.lesson button.lesson-main {background:#ffcf77;color:#241a0d;font-weight:700;padding-inline:12px}
+.lesson h2 {font-size:clamp(18px,2vw,22px);font-weight:730;line-height:1.17;letter-spacing:-.02em;margin:4px 0 8px}
+.lesson footer {margin-top:14px;justify-content:flex-start;border-top:1px solid rgb(var(--cs-border));padding-top:10px}
+.lesson footer .lesson-main {margin-left:auto}
+.lesson-hero,.lesson-quote,.lesson-check {border-radius:11px;background:rgb(var(--cs-panel));border:1px solid rgb(var(--cs-border));padding:10px;margin-top:12px}
+.lesson-hero {background:radial-gradient(ellipse at 18% 55%,#ffaa3933,transparent 65%),rgb(var(--cs-panel));display:flex;align-items:center;gap:16px;margin:4px 0 18px}
+.lesson-hero img {width:36%;max-height:110px;object-fit:contain;filter:drop-shadow(0 10px 12px #0004)}
+.lesson-hero span,.lesson-choices span,.lesson-quote span {font-size:12px;display:block;color:rgb(var(--cs-muted));font-weight:400}
+.lesson-quote b {display:block;color:rgb(var(--cs-text));font-variant-numeric:tabular-nums}
+.lesson-quote span:last-child b,.lesson-earned {color:rgb(var(--cs-green))}
+.lesson-earned,.lesson-check {font-size:12px;margin-top:8px}
+.lesson-check button {margin-right:5px;border:1px solid rgb(var(--cs-border));margin-block:5px}
+.lesson-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:14px}
+.lesson-choices button {display:block;text-align:left;background:rgb(var(--cs-panel));padding:11px;color:inherit;font-weight:650;font-size:13px;border:1px solid rgb(var(--cs-border))}
+.lesson .kit-find {overflow-wrap:anywhere}
+@media (max-width:520px){.lesson{padding:12px}.lesson-progress{margin:-12px -12px 6px}.lesson footer{margin-top:8px;padding-top:6px}.lesson button{padding:4px 6px}.lesson .kit-find img{height:44px}}
+@media (prefers-reduced-motion:no-preference) {
+ .lesson-page,.lesson-note {animation:lesson-in .27s cubic-bezier(.16,.76,.35,1)}
+ .lesson-hero img,.lesson .kit-find img {animation:unpack .55s cubic-bezier(.24,.9,.42,1.3)}
+ .lesson-earned {animation:lesson-in .4s .16s both}
+ [data-testid=onboarding-spotlight] {transition:top .15s,left .15s,width .15s,height .15s}
+}
+@keyframes lesson-in {from{opacity:0;transform:translateY(8px)}}
+@keyframes unpack {from{opacity:0;transform:translateY(9px) scale(.8) rotate(-8deg)}}

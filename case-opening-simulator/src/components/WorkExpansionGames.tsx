@@ -1,3 +1,4 @@
+import { getWorkPayMultiplier } from '../career/careerProgress'
 import {
   CheckCircle2,
   CircuitBoard,
@@ -37,7 +38,7 @@ const miningImages: Record<MiningResource, string> = {
 function useRewardPreview(gameId: WorkMiniGameId, performance: number) {
   const { state } = useGame()
   return getWorkBaseReward(gameId, performance) *
-    getClickIncomeMultiplier(state.upgrades) *
+    getWorkPayMultiplier(state.career) * getClickIncomeMultiplier(state.upgrades) *
     getSkillMinigameRewardMultiplier(state.learnedSkillNodeIds)
 }
 

@@ -1,3 +1,4 @@
+import { careerLicensePrice } from '../career/careerUpgrades'
 import type { ChartData, ChartOptions } from 'chart.js'
 import { BadgeCheck, History, Lock, Star } from 'lucide-react'
 import { memo, type TouchEvent, useCallback, useMemo, useRef, useState } from 'react'
@@ -421,7 +422,7 @@ function CaseDetailPanel({
     [caseDef, state.marketValues],
   )
   const needsLicense = !canOpen && requiresCaseLicense(caseDef)
-  const licenseCost = getCaseLicenseCost(caseDef)
+  const licenseCost = careerLicensePrice(getCaseLicenseCost(caseDef), state.careerUpgrades)
   const canAffordLicense = state.money >= licenseCost
   const showLicenseSuccess = Boolean(awaitingLicense && canOpen)
 
@@ -787,7 +788,7 @@ export function CaseSelectionView() {
               caseId={caseDef.id}
               caseImage={caseDef.image}
               caseName={caseDef.name}
-              licenseCost={requiresCaseLicense(caseDef) ? caseDef.caseLicenseCost ?? getCaseLicenseCost(caseDef) : undefined}
+              licenseCost={requiresCaseLicense(caseDef) ? careerLicensePrice(getCaseLicenseCost(caseDef), state.careerUpgrades) : undefined}
               isFavorite={favoriteCaseIds.has(caseDef.id)}
               isSelected={caseDef.id === selectedCase?.id}
               isStarter={caseDef.id === starterCaseId}

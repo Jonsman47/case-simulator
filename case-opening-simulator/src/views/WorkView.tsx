@@ -1,3 +1,4 @@
+import { getWorkPayMultiplier } from '../career/careerProgress'
 import { Box, BrainCircuit, Check, CircuitBoard, Clock3, Crosshair, Gem, Play, RotateCcw, Sparkles, Target, Trash2, Trophy, Plane, TrafficCone, X } from 'lucide-react'
 import { Component, useCallback, useEffect, useRef, useState, type DragEvent, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -90,6 +91,7 @@ function playWorkTone(enabled: boolean, volume: number, kind: 'good' | 'perfect'
 }
 
 export function WorkView() {
+  const { state } = useGame()
   const [activeJob, setActiveJob] = useState<WorkMiniGameId>()
   const closeActiveJob = useCallback(() => setActiveJob(undefined), [])
 
@@ -98,7 +100,7 @@ export function WorkView() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-l-4 border-cs-green pl-4">
         <div>
           <h1 className="mt-1 text-2xl font-semibold text-cs-text sm:text-3xl">Work</h1>
-          <p className="mt-1 text-sm text-cs-muted">Earn cash and  <GlossaryTerm term="careerXp" label="Career XP" />. Each job has its own cooldown.</p>
+          <p className="mt-1 text-sm text-cs-muted">Play for cash and <GlossaryTerm term="careerXp" label="Career XP" />. Your level pays {getWorkPayMultiplier(state.career).toFixed(2)}× base pay. Try another job while one cools down.</p>
         </div>
         <div className="inline-flex items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 font-mono text-xs uppercase text-cs-muted"><Trophy size={15} /> 8 jobs · Free entry</div>
       </div>
@@ -147,7 +149,7 @@ function JobOverviewCard({ description, gameId, icon, onPlay, thumbnail }: { des
   const definition = workMiniGamesById.get(gameId)
   const cooldownRemaining = useWorkCooldown(gameId)
   if (!definition) return null
-  const economyMultiplier = getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
+  const economyMultiplier = getWorkPayMultiplier(state.career) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
   const rewardMin = getWorkBaseReward(gameId, 0) * economyMultiplier
   const rewardMax = getWorkBaseReward(gameId, 1) * economyMultiplier
   const isAvailable = cooldownRemaining <= 0
@@ -241,7 +243,7 @@ function JobFrame({ children, description, gameId, icon, instructions, onReset, 
   const isOnCooldown = cooldownRemaining > 0
   const [openedWhileAvailable] = useState(() => !isOnCooldown)
   const wasOnCooldownRef = useRef(isOnCooldown)
-  const economyMultiplier = getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
+  const economyMultiplier = getWorkPayMultiplier(state.career) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
   const rewardMin = getWorkBaseReward(gameId, 0) * economyMultiplier
   const rewardMax = getWorkBaseReward(gameId, 1) * economyMultiplier
 
@@ -272,7 +274,7 @@ function PoopCleaningJob() {
     const nextIds = new Set(cleanedIds); nextIds.add(poopId); setCleanedIds(nextIds); setHeldId(undefined); setErrorMessage(undefined)
     if (nextIds.size !== poopIds.length) return
     const completedAt = getCurrentTimestamp(); completedRef.current = true
-    try { writePoopCleanupLastCompleted(completedAt); dispatch({ type: 'COMPLETE_WORK_MINIGAME', gameId: 'poopCleaning', now: completedAt }); setSuccessMessage(`Yard cleared. +${formatWorkReward(getWorkBaseReward('poopCleaning') * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds))}`) }
+    try { writePoopCleanupLastCompleted(completedAt); dispatch({ type: 'COMPLETE_WORK_MINIGAME', gameId: 'poopCleaning', now: completedAt }); setSuccessMessage(`Yard cleared. +${formatWorkReward(getWorkBaseReward('poopCleaning') * getWorkPayMultiplier(state.career) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds))}`) }
     catch { completedRef.current = false; setErrorMessage('Poop Cleaning hit a problem. No reward or cooldown was applied.') }
   }
   function pickUpPoop(poopId: string) {
@@ -300,7 +302,7 @@ function SortBoxesJob() {
     const nextIds = new Set(sortedIds); nextIds.add(boxId); setSortedIds(nextIds); setSelectedBox(undefined); setErrorMessage(undefined)
     if (nextIds.size !== boxIds.length) return
     const completedAt = getCurrentTimestamp(); completedRef.current = true
-    try { dispatch({ type: 'COMPLETE_WORK_MINIGAME', gameId: 'sortBoxes', now: completedAt }); setSuccessMessage(`All four boxes sorted. +${formatWorkReward(getWorkBaseReward('sortBoxes') * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds))}`) }
+    try { dispatch({ type: 'COMPLETE_WORK_MINIGAME', gameId: 'sortBoxes', now: completedAt }); setSuccessMessage(`All four boxes sorted. +${formatWorkReward(getWorkBaseReward('sortBoxes') * getWorkPayMultiplier(state.career) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds))}`) }
     catch { completedRef.current = false; setErrorMessage('Sort Boxes hit a problem. No reward or cooldown was applied.') }
   }
   function onDrop(event: DragEvent<HTMLButtonElement>, containerId: SortBoxId) { event.preventDefault(); const id = getSortBoxId(event.dataTransfer.getData('text/plain')) ?? selectedBox; if (id) dropBox(id, containerId) }
@@ -356,7 +358,7 @@ function PrecisionStrikeJob() {
   useEffect(() => { if (status !== 'running') return; const onKeyDown = (event: KeyboardEvent) => { if (event.code === 'Space' && !event.repeat) { event.preventDefault(); finishAttempt() } }; window.addEventListener('keydown', onKeyDown); return () => window.removeEventListener('keydown', onKeyDown) }, [finishAttempt, status])
   function start() { completedRef.current = false; positionRef.current = 0; directionRef.current = 1; setIndicator(0); setTarget(18 + Math.random() * 64); setAttempt(0); setScores([]); setAccuracies([]); setFeedback(''); setStatus('running') }
   const performanceScore = scores.length ? scores.reduce((sum, value) => sum + value, 0) / precisionAttempts : 0
-  const reward = getWorkBaseReward('precisionStrike', performanceScore) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
+  const reward = getWorkBaseReward('precisionStrike', performanceScore) * getWorkPayMultiplier(state.career) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
   return <JobFrame description="Reflex timing · 8 minute cooldown" gameId="precisionStrike" icon={<Crosshair size={20} />} instructions="Stop near the center. Bullseye (≤0.75%) earns 100%, Perfect (≤3%) earns 88%, and Good (≤10%) earns 62%. Five attempts set the payout." onReset={reset} title="Precision Strike">{() => status === 'idle' ? <StartPanel action="Start Precision Strike" icon={<Target size={16} />} onStart={start} text="Press Space, click, or tap. Target positions change each attempt; only measured timing accuracy affects the score." /> : <div className="mt-3 flex min-h-56 flex-col justify-center border border-cs-border bg-cs-bg p-3 sm:p-4"><div className="flex min-h-8 flex-wrap items-center justify-between gap-2 font-mono text-xs uppercase text-cs-muted"><span>Attempt {Math.min(attempt + 1, precisionAttempts)} / {precisionAttempts}</span><span aria-live="assertive" className={feedback.startsWith('Bullseye') ? 'font-semibold text-rarity-special' : feedback ? 'font-semibold text-cs-green' : ''} role="status">{feedback || 'Track the marker'}</span></div><div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] uppercase text-cs-muted"><span className="inline-flex items-center gap-1"><i className="h-2 w-3 bg-white" /> Bullseye ≤0.75%</span><span className="inline-flex items-center gap-1"><i className="h-2 w-3 bg-rarity-special/70" /> Perfect ≤3%</span><span className="inline-flex items-center gap-1"><i className="h-2 w-3 bg-cs-green/40" /> Good ≤10%</span></div><button aria-label="Stop precision marker" className="relative mt-3 block h-24 w-full touch-manipulation overflow-hidden border border-cs-border bg-[linear-gradient(90deg,rgb(var(--cs-panel)),rgb(var(--cs-surface)),rgb(var(--cs-panel)))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special" disabled={status === 'finished'} onClick={finishAttempt} type="button"><span className="absolute inset-y-0 w-[20%] -translate-x-1/2 bg-cs-green/20" style={{ left: `${target}%` }} /><span className="absolute inset-y-0 w-[6%] -translate-x-1/2 bg-rarity-special/40 shadow-glow" style={{ left: `${target}%` }} /><img alt="" className="pointer-events-none absolute top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 object-contain opacity-80" src={workAsset('precision-target.png')} style={{ left: `${target}%` }} /><span className="absolute inset-y-0 w-1 -translate-x-1/2 bg-white shadow-[0_0_12px_white]" style={{ left: `${indicator}%` }} /></button><div className="mt-4 flex flex-wrap items-center justify-between gap-3"><div className="flex gap-1" aria-label="Precision attempt scores">{Array.from({ length: precisionAttempts }, (_, index) => <span aria-label={accuracies[index] === undefined ? `Attempt ${index + 1} pending` : `Attempt ${index + 1}: ${accuracies[index].toFixed(2)} percent from center`} className={`h-2 w-10 max-w-[16vw] ${scores[index] === undefined ? 'bg-cs-border' : scores[index] >= 1 ? 'bg-white shadow-glow' : scores[index] >= 0.88 ? 'bg-rarity-special' : scores[index] >= 0.62 ? 'bg-cs-green' : 'bg-rarity-covert'}`} key={index} />)}</div>{status === 'finished' ? <p className="font-mono text-sm font-semibold text-cs-green">Score {Math.round(performanceScore * 100)}% · +{formatWorkReward(reward)}</p> : <span className="text-xs text-cs-muted">Space / click / tap</span>}</div></div>}</JobFrame>
 }
 
@@ -421,7 +423,7 @@ function MemoryCircuitJob() {
   }, [beginRound, earnedSteps, finishGame, inputIndex, phase, playPad, round, sequence])
   useEffect(() => { if (phase !== 'input') return; const onKeyDown = (event: KeyboardEvent) => { const pad = Number(event.key) - 1; if (pad >= 0 && pad < 4) choosePad(pad) }; window.addEventListener('keydown', onKeyDown); return () => window.removeEventListener('keydown', onKeyDown) }, [choosePad, phase])
   const performanceScore = earnedSteps / totalSteps
-  const reward = getWorkBaseReward('memoryCircuit', performanceScore) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
+  const reward = getWorkBaseReward('memoryCircuit', performanceScore) * getWorkPayMultiplier(state.career) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds)
   return <JobFrame description="Memory sequence · 15 minute cooldown" gameId="memoryCircuit" icon={<BrainCircuit size={20} />} instructions="Watch the lights, remember the order and repeat the sequence." onReset={reset} title="Memory Circuit">{() => phase === 'idle' ? <StartPanel action="Start Memory Circuit" icon={<Sparkles size={16} />} onStart={() => { completedRef.current = false; setEarnedSteps(0); fullSequenceRef.current = createMemorySequence(); if (state.settings.soundEnabled && typeof AudioContext !== 'undefined') { try { audioRef.current ??= new AudioContext(); if (audioRef.current.state === 'suspended') void audioRef.current.resume() } catch { /* Browser audio permission is optional. */ } } beginRound(0) }} text="Watch the lights, remember the order and repeat the sequence." /> : (
     <div className="relative mt-3 flex min-h-[18rem] flex-col border border-cs-border bg-cs-bg p-3 sm:p-4">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 font-mono text-xs uppercase text-cs-muted"><span>Round {round + 1} of {memoryRoundLengths.length} · Signal {phase === 'showing' ? Math.min(displayIndex + 1, sequence.length) : Math.min(inputIndex + 1, sequence.length)} / {sequence.length}</span><span aria-live="assertive" className={`font-semibold ${phase === 'input' ? 'text-cs-green' : phase === 'showing' || phase === 'countdown' ? 'text-rarity-special' : 'text-cs-muted'}`} role="status">{phase === 'countdown' ? `Starting in ${countdown}` : feedback}</span></div>

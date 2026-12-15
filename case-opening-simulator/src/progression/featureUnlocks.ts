@@ -16,7 +16,7 @@ export interface FeatureProgress {
 export const featureOrder: FeatureId[] = ['collection-book', 'quests', 'market', 'cswear', 'trade-ups', 'business', 'prestige']
 const progressCache = new WeakMap<GameState, FeatureProgress[]>()
 
-export function getTradeUpEligibleProgress(state: GameState) {
+function getContractProgress(state: GameState) {
   const groups = new Map<string, typeof state.inventory>()
   for (const item of state.inventory.filter(isTradeUpEligibleItem)) {
     const key = `${item.rarity}:${item.statTrak ? 'st' : 'standard'}`
@@ -24,18 +24,21 @@ export function getTradeUpEligibleProgress(state: GameState) {
     if (group) group.push(item)
     else groups.set(key, [item])
   }
-  let best = 0
+  let best = { current: 0, target: 10 }
   for (const group of groups.values()) {
-    const count = getTradeUpInputCount(group[0]?.rarity)
-    for (let length = Math.min(count, group.length); length > best; length--) {
-      const sample = group.slice(0, length)
-      if (length < count || analyzeTradeUp({ inputItems: sample, marketValues: state.marketValues }).canTradeUp) {
-        best = length
-        break
-      }
+    const target = getTradeUpInputCount(group[0].rarity)
+    let current = Math.min(group.length, target)
+    if (current === target) {
+      if (analyzeTradeUp({ inputItems: group.slice(0, target), marketValues: state.marketValues }).canTradeUp) return { current, target }
+      current--
     }
+    if (current / target > best.current / best.target) best = { current, target }
   }
   return best
+}
+
+export function getTradeUpEligibleProgress(state: GameState) {
+  return getContractProgress(state).current
 }
 
 export function getFeatureProgress(state: GameState): FeatureProgress[] {
@@ -44,22 +47,22 @@ export function getFeatureProgress(state: GameState): FeatureProgress[] {
   const level = getCareerSnapshot(state.career).level
   const permanent = new Set(state.ui.featureUnlocks?.unlockedIds ?? [])
   const opened = state.statistics.casesOpened > 0
-  const acquired = state.collectionBook.length > 0 || state.inventory.length > 0 || opened
+  const acquired = state.collectionBook.length > 0 || state.inventory.some(item => !item.stickerGrade)
   const sales = state.statistics.itemsSold + state.statistics.marketSales
-  const tradeUpCount = getTradeUpEligibleProgress(state)
+  const contract = getContractProgress(state)
   const usedMarket = state.statistics.marketPurchases + state.statistics.marketSales > 0 || state.marketplace.transactions.length > 0
   const usedBusiness = Object.values(state.business.employees).some((employee) => employee.isHired)
   const prestige = getPrestigeEligibilityV2(state)
   const rows: Omit<FeatureProgress, 'unlocked'>[] = [
-    { id: 'collection-book', name: 'Collection Book', description: 'Your first real skin discovery opens the collection record.', current: acquired ? 1 : 0, target: 1, path: '/collection-book' },
-    { id: 'quests', name: 'Quests', description: 'Complete your first case opening to see goals and rewards.', current: opened ? 1 : 0, target: 1, path: '/quests' },
-    { id: 'market', name: 'Market Price Checker', description: 'Sell one item to learn how prices work.', current: Math.min(1, sales), target: 1, path: '/market' },
-    { id: 'cswear', name: 'CSWEAR', description: 'Reach Career level 3 to explore simulated trading.', current: Math.min(3, level), target: 3, path: '/cswear' },
-    { id: 'trade-ups', name: 'Trade-Ups', description: 'Own ten compatible, eligible ordinary skins for a real contract.', current: Math.min(10, tradeUpCount), target: 10, path: '/trade-ups' },
-    { id: 'business', name: 'Business', description: 'Reach Career level 15 to hire your first employees.', current: Math.min(15, level), target: 15, path: '/business' },
-    { id: 'prestige', name: 'Prestige', description: 'Complete the Career path and objectives shown on the Prestige page.', current: prestige.canPrestige ? 1 : 0, target: 1, path: '/prestige' },
+    { id: 'collection-book', name: 'Collection Book', description: 'Find a skin to start a permanent record. Selling it keeps the discovery.', current: acquired ? 1 : 0, target: 1, path: '/collection-book' },
+    { id: 'quests', name: 'Quests', description: 'Open one case or capsule for optional goals that reward your usual play.', current: opened ? 1 : 0, target: 1, path: '/quests' },
+    { id: 'market', name: 'Market Price Checker', description: 'Sell once or collect three items to compare prices before trading.', current: sales > 0 || state.inventory.length >= 3 || level >= 3 ? 1 : 0, target: 1, path: '/market' },
+    { id: 'cswear', name: 'CSWEAR', description: 'Reach level 3 to make offers and list items for a lower selling fee.', current: Math.min(3, level), target: 3, path: '/cswear' },
+    { id: 'trade-ups', name: 'Trade-Ups', description: 'Collect ten skins of matching rarity and edition, or five eligible Covert skins, to preview an exchange.', ...contract, path: '/trade-ups' },
+    { id: 'business', name: 'Business', description: 'At level 15 you can hire help to open cases or sell duplicates while you play.', current: Math.min(15, level), target: 15, path: '/business' },
+    { id: 'prestige', name: 'Prestige', description: 'At level 20, preview which playstyles can earn permanent bonuses in a fresh run.', current: Math.min(20, level), target: 20, path: '/prestige' },
   ]
-  const progress = rows.map((row) => ({ ...row, unlocked: permanent.has(row.id) || row.current >= row.target || (row.id === 'cswear' && usedMarket) || (row.id === 'trade-ups' && state.statistics.tradeUpsCompleted > 0) || (row.id === 'business' && usedBusiness) || (row.id === 'prestige' && state.prestigeLevel > 0) }))
+  const progress = rows.map((row) => ({ ...row, unlocked: permanent.has(row.id) || row.current >= row.target || (row.id === 'cswear' && usedMarket) || (row.id === 'trade-ups' && state.statistics.tradeUpsCompleted > 0) || (row.id === 'business' && usedBusiness) || (row.id === 'prestige' && (prestige.canPrestige || state.prestigeLevel > 0)) }))
   progressCache.set(state, progress)
   return progress
 }

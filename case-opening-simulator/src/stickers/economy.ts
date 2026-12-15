@@ -20,34 +20,6 @@ export function openingCost(capsule: StickerCapsule) {
 }
 export const licenseCost = (capsule: StickerCapsule) => roundCurrency(licenseCostMultiplier * openingCost(capsule))
 
-function noise(key: string) {
-  let n = 2166136261
-  for (let i = 0; i < key.length; i++) n = Math.imul(n ^ key.charCodeAt(i), 16777619)
-  n = Math.imul(n ^ n >>> 16, 0x7feb352d)
-  n = Math.imul(n ^ n >>> 15, 0x846ca68b)
-  return ((n ^ n >>> 16) >>> 0) / 4294967296
-}
-
-// Correlated set demand plus per-design volatility. Interpolate quotes on the
-// existing market clock so reloads never reroll prices or speed up a paused market.
-export function stickerQuote(sticker: Sticker, tick = 0) {
-  if (!tick) return sticker.price
-  const minutes = Math.floor(tick / 60000)
-  function wave(key: string, duration: number) {
-    const t = minutes / duration
-    const base = Math.floor(t)
-    const frac = t - base
-    return noise(key + base) * (1 - frac) + noise(key + (base + 1)) * frac - 0.5
-  }
-  const factor = 1 + .26 * wave(sticker.capsuleId, 72) + .32 * wave(sticker.id, 23) + .034 * wave(sticker.id, 3)
-  return Math.max(.01, roundCurrency(sticker.price * factor))
-}
-
-export function stickerAsk(sticker: Sticker, tick: number) {
-  const bid = stickerQuote(sticker, tick)
-  return Math.max(roundCurrency(bid + .01), roundCurrency(bid * 1.055))
-}
-
 export function capsuleTiers(capsule: StickerCapsule) {
   const tiers = [...new Set(capsule.stickers.map(grade))].sort((a,b) => a-b)
   const weights = tiers.map(rank => 5 ** -rank)
@@ -78,7 +50,7 @@ type Craft = Pick<SkinBase, 'weapon'> & { appliedStickers?: AppliedSticker[] }
 
 // Collectors price crafts against the catalog benchmark. Minute-by-minute
 // liquidity in the loose-sticker market does not reprice a permanent application.
-export function craftPremium(item: Craft, tick = 0) {
+export function craftPremium(item: Craft) {
   const craft = item.appliedStickers
   if (!craft?.length || !canCraft(item)) return 0
   let value = 0
@@ -90,7 +62,7 @@ export function craftPremium(item: Craft, tick = 0) {
     const crowded = craft.some(q => q !== p && q.side === p.side && Math.hypot(q.x-p.x, (q.y-p.y)*.45) < .078)
     const prominence = p.side === 'back' ? .64 : Math.abs(p.x - .52) < .24 ? 1 : .79
     const share = .047 + grade(sticker) * .014 + matching * .034 + (coordinated ? .018 : 0)
-    value += stickerQuote(sticker, tick) * Math.min(.25, share) * prominence * (crowded ? .3 : 1)
+    value += sticker.price * Math.min(.25, share) * prominence * (crowded ? .3 : 1)
   }
   return roundCurrency(value)
 }

@@ -268,7 +268,7 @@ function DropSummaryCard({
             {item.weapon} | {item.finish}
           </p>
           <p className="mt-1 truncate font-mono text-[10px] uppercase text-cs-muted">
-            {getWearLabel(item.wear)}
+            {item.stickerGrade ? 'Unapplied' : getWearLabel(item.wear)}
           </p>
         </div>
       </div>

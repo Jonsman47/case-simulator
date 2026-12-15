@@ -19,9 +19,9 @@ describe('preliminary Career progression projections', () => {
 
   it('shows the tuned single-run level-100 range without making it a first-Prestige requirement', () => {
     const byId = new Map(projectCareerArchetypes().map((projection) => [projection.id, projection]))
-    expect(byId.get('dedicated')?.hoursToRanks['cs2-trading-legend']).toBe(741.9)
-    expect(byId.get('trading-focused')?.hoursToRanks['cs2-trading-legend']).toBe(677.4)
-    expect(byId.get('casual')?.hoursToRanks['cs2-trading-legend']).toBeGreaterThan(3_000)
-    expect(byId.get('opening-focused')?.hoursToRanks['cs2-trading-legend']).toBeGreaterThan(1_000)
+    expect(byId.get('dedicated')?.hoursToRanks['cs2-trading-legend']).toBe(48.2)
+    expect(byId.get('trading-focused')?.hoursToRanks['cs2-trading-legend']).toBe(44)
+    expect(byId.get('casual')?.hoursToRanks['cs2-trading-legend']).toBe(224.9)
+    expect(byId.get('opening-focused')?.hoursToRanks['cs2-trading-legend']).toBe(84.3)
   })
 })

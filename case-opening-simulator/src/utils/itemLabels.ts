@@ -22,7 +22,7 @@ export function getRarityLabel(rarity: Rarity) {
 }
 
 export function getSkinRarityLabel(skin: SkinBase) {
-  return getSkinRarityDisplayName(skin) ?? getRarityLabel(skin.rarity)
+  return skin.stickerGrade ?? getSkinRarityDisplayName(skin) ?? getRarityLabel(skin.rarity)
 }
 
 export function getWearLabel(wear: WearCondition) {

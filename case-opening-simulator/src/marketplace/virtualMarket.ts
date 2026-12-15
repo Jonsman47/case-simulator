@@ -1,3 +1,4 @@
+import { looseSticker } from '../stickers/items'
 import { canCraft, makeNpcCraft, craftPremium } from '../stickers/economy'
 import { getMarketAdjustedSkinConditionPrice } from '../data/skinPrices'
 import { Rarity, WearCondition, type NpcMarketListing, type SkinBase, type SkinInstance, type SkinPattern } from '../data/models'
@@ -246,7 +247,7 @@ export function createVirtualListing({
     wear,
   }) ?? fallback)
   const appliedStickers = makeNpcCraft(skin, hashVirtualMarketValue(id + ':craft:' + seed))
-  const cleanValue = roundCurrency(applyPatternPremium(baseMarketValue, pattern))
+  const cleanValue = skin.stickerGrade ? marketValues[skin.id] ?? skin.baseValue : roundCurrency(applyPatternPremium(baseMarketValue, pattern))
   const fairMarketValue = appliedStickers
     ? roundCurrency(cleanValue + craftPremium({ weapon: skin.weapon, appliedStickers }))
     : cleanValue
@@ -264,7 +265,7 @@ export function createVirtualListing({
   ))
   const epochStart = epoch * VIRTUAL_MARKET_EPOCH_MS
   const createdAt = Math.max(0, epochStart)
-  const item: SkinInstance = {
+  const item: SkinInstance = skin.stickerGrade ? looseSticker(skin, id + '-item', createdAt, cleanValue) : {
     ...skin,
     instanceId: `${id}-item`,
     wear,
@@ -480,7 +481,7 @@ export function generateVirtualListingPage({
 }): VirtualListingPage {
   const totalSupply = getVirtualSkinSupply(skin, marketValues[skin.id], epoch, seed)
   const normalizedPage = Math.max(0, Math.floor(page))
-  const normalizedPageSize = clamp(Math.floor(pageSize), 1, 100)
+  const normalizedPageSize = clamp(Math.floor(pageSize), 1, 250)
   const epochStart = epoch * VIRTUAL_MARKET_EPOCH_MS
   const virtualPopulationActive = now >= epochStart && now < epochStart + VIRTUAL_MARKET_EPOCH_MS
   const exactPatternSupply = typeof filters.patternId === 'number'

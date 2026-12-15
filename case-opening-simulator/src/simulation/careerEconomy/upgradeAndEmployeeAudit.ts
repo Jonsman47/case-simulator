@@ -36,7 +36,7 @@ export function auditCareerUpgrades(): UpgradeBalanceRow[] {
     gate: definition.requiredLevel,
     levels: definition.maxLevel,
     totalCurrentCost: sumUpgradeCost(definition),
-    proposedCostCurve: `base x 1.72^L x ${definition.rankMultiplier}`,
+    proposedCostCurve: `base x 1.55^L x ${definition.rankMultiplier}`,
     practicalBenefit: `${definition.consumer}: ${definition.effectPerLevel}${definition.effectUnit} per level`,
     conclusion: definition.effectKind === 'discount' || definition.effectKind === 'speed' ? 'monitor' : 'balanced',
   }))

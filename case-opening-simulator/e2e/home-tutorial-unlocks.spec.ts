@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
 
 const saveKey = 'case-opening-simulator:game-state'
 
 test('fresh player follows the real first-opening tutorial and returns to Home', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
-  mkdirSync('docs/screenshots/foundation-1', { recursive: true })
   await page.goto('/')
   const guide = page.getByTestId('onboarding-tutorial')
   await expect(guide).toContainText('Welcome to the Case Simulator')
@@ -56,10 +54,12 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
     await expect(guide).toContainText(lesson)
     await expect(page.locator(`[data-onboarding-target="${target}"]`)).toBeVisible()
     if (target === 'inspection-float') {
+      await guide.getByRole('button',{name:'0.04'}).click()
+      await expect(guide).toContainText('Right!')
       await expect(guide).toContainText(/Float 0\.\d{4}/)
       for (const size of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
         await page.setViewportSize(size)
-        await page.screenshot({ path: `docs/screenshots/foundation-1/float-tutorial-${size.width}.png` })
+        await page.screenshot({ path: `test-results/tutorial/float-tutorial-${size.width}.png` })
       }
       await page.setViewportSize({ width: 1366, height: 768 })
     }
@@ -75,7 +75,7 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
   for (const size of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
     await page.setViewportSize(size)
     await expect(confirm).toBeInViewport()
-    await page.screenshot({ path: `docs/screenshots/foundation-1/sale-tutorial-${size.width}.png` })
+    await page.screenshot({ path: `test-results/tutorial/sale-tutorial-${size.width}.png` })
   }
   await page.setViewportSize({ width: 1366, height: 768 })
   const guideBox = await guide.boundingBox()
@@ -86,24 +86,9 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
   const beforeSale = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state.inventory.length, saveKey)
   await confirm.click()
   await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state.inventory.length, saveKey)).toBe(beforeSale - 1)
-  await expect(guide).toContainText('Find Something to Work Toward')
-  await expect(page.getByTestId('toast-stack')).toBeHidden()
-  await guide.getByRole('button', { name: 'Go to quests' }).click()
-  await expect(guide).toContainText('A goal you can follow')
-  await expect(page.locator('[data-onboarding-target="quest-beginner"]')).toBeVisible()
-  await guide.getByRole('button', { name: 'Continue' }).click()
-  await expect(guide).toContainText('Watch your progress')
-  await guide.getByRole('button', { name: 'Continue' }).click()
-  await expect(guide).toContainText('Quest rewards')
-  await guide.getByRole('button', { name: 'Continue' }).click()
-  await expect(guide).toContainText('Track a quest')
-  await guide.getByRole('button', { name: 'Skip quest lesson' }).click()
-  await expect(guide).toContainText('Need More Money?')
-  await page.locator('[data-onboarding-target="desktop-nav-work"]:visible').first().click()
-  await expect(guide).toContainText("You're Ready")
-  await guide.getByRole('button', { name: 'Go to Home' }).click()
-  await expect(guide.getByRole('link', { name: 'Open Help' })).toHaveAttribute('href', '/help')
-  await guide.getByRole('button', { name: 'Finish' }).click()
+  await expect(guide).toContainText('What would you like to try?')
+  await expect(guide.getByRole('button',{name:/Try sticker capsules/})).toBeVisible()
+  await guide.getByRole('button', { name: 'Go Home' }).click()
   await expect(guide).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Continue Opening' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Current goals' })).toBeVisible()

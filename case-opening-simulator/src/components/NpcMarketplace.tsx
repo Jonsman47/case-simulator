@@ -1,3 +1,5 @@
+import { useMinuteNow } from '../hooks/useMinuteNow'
+import { resolveBuyableListing } from '../marketplace/buyOrders'
 import { AppliedStickerStrip } from './SkinArtwork'
 import { InspectButton } from '../stickers/InspectButton'
 import { canCraft, craftPremium } from '../stickers/economy'
@@ -25,7 +27,7 @@ import { Rarity, WearCondition, type NpcMarketListing, type PlayerMarketListing 
 import { getSkinRarityColor } from '../data/rarities'
 import { BuyOrdersPanel } from './BuyOrdersPanel'
 import { BuyAvailablePanel } from './BuyAvailablePanel'
-import { SKIN_DEFINITIONS } from '../data/skins'
+import { marketCatalog } from '../stickers/items'
 import { useGame } from '../hooks/useGame'
 import { useSessionStorageState } from '../hooks/useSessionStorageState'
 import { getPlayerListingAttractiveness } from '../marketplace/marketplace'
@@ -85,7 +87,7 @@ export function NpcMarketplace() {
   }
   const selectSkin = (skinId: string) => {
     sessionStorage.setItem('cswear:catalog-scroll', String(window.scrollY))
-    navigate(`/cswear?skin=${encodeURIComponent(skinId)}`, { state: { fromCSWearCatalog: true } })
+    navigate(`/cswear?skin=${encodeURIComponent(skinId)}${searchParams.get('guide')==='1' ? '&guide=1&step=2' : ''}`, { state: { fromCSWearCatalog: true } })
   }
   const returnToCatalog = () => {
     if ((location.state as { fromCSWearCatalog?: boolean } | null)?.fromCSWearCatalog || window.history.length > 1) navigate(-1)
@@ -116,8 +118,8 @@ function SkinMarketCatalog({ onSelectSkin }: { onSelectSkin: (skinId: string) =>
   const [sort, setSort] = useSessionStorageState<CatalogSort>('cswear:catalog-sort', 'most-offers')
   const [visibleCount, setVisibleCount] = useSessionStorageState('cswear:catalog-visible-count', CATALOG_PAGE_SIZE)
   const loadMoreRef = useRef<HTMLDivElement>(null)
-  const summaries = useMemo(() => SKIN_DEFINITIONS.map((skin) => createVirtualSkinMarketSummary(skin, state.marketValues[skin.id], state.marketplace.virtualMarketEpoch, state.marketplace.virtualMarketSeed)), [state.marketValues, state.marketplace.virtualMarketEpoch, state.marketplace.virtualMarketSeed])
-  const weapons = useMemo(() => [...new Set(SKIN_DEFINITIONS.map((skin) => skin.weapon))].sort(), [])
+  const summaries = useMemo(() => marketCatalog.map((skin) => createVirtualSkinMarketSummary(skin, state.marketValues[skin.id], state.marketplace.virtualMarketEpoch, state.marketplace.virtualMarketSeed)), [state.marketValues, state.marketplace.virtualMarketEpoch, state.marketplace.virtualMarketSeed])
+  const weapons = useMemo(() => [...new Set(marketCatalog.map((skin) => skin.weapon))].sort(), [])
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase()
     return summaries.filter((summary) => (!query || `${summary.skin.weapon} ${summary.skin.finish}`.toLowerCase().includes(query)) && (weapon === 'all' || summary.skin.weapon === weapon) && (rarity === 'all' || summary.skin.rarity === rarity)).sort((a, b) => {
@@ -151,7 +153,7 @@ function SkinMarketCatalog({ onSelectSkin }: { onSelectSkin: (skinId: string) =>
 
   const resetCatalog = () => setVisibleCount(CATALOG_PAGE_SIZE)
 
-  return <div className="mt-4" data-guide-target="cswear-catalog"><div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_13rem_13rem_14rem]"><label className="flex min-h-11 items-center gap-2 border border-cs-border bg-cs-surface px-3"><Search className="text-rarity-special" size={16} /><span className="sr-only">Search skin markets</span><input className="min-w-0 flex-1 bg-transparent text-cs-text outline-none" onChange={(event) => { setSearch(event.target.value); resetCatalog() }} placeholder="Search all skins" value={search} /></label><CatalogSelect label="Weapon" onChange={(value) => { setWeapon(value); resetCatalog() }} options={weapons} value={weapon} /><CatalogSelect label="Rarity" onChange={(value) => { setRarity(value); resetCatalog() }} options={Object.values(Rarity)} value={rarity} /><label className="border border-cs-border bg-cs-surface px-3 py-2"><span className="sr-only">Sort skin markets</span><select className="w-full bg-cs-surface text-sm text-cs-text outline-none" onChange={(event) => { setSort(event.target.value as CatalogSort); resetCatalog() }} value={sort}><option value="most-offers">Most active offers</option><option value="lowest-starting">Lowest starting price</option><option value="highest-maximum">Highest possible value</option><option value="alphabetical">Alphabetical</option></select></label></div>
+  return <div className="mt-4" data-guide-target="cswear-catalog"><div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_13rem_13rem_14rem]"><label className="flex min-h-11 items-center gap-2 border border-cs-border bg-cs-surface px-3"><Search className="text-rarity-special" size={16} /><span className="sr-only">Search skin markets</span><input className="min-w-0 flex-1 bg-transparent text-cs-text outline-none" onChange={(event) => { setSearch(event.target.value); resetCatalog() }} placeholder="Search skins or stickers" value={search} /></label><CatalogSelect label="Weapon" onChange={(value) => { setWeapon(value); resetCatalog() }} options={weapons} value={weapon} /><CatalogSelect label="Rarity" onChange={(value) => { setRarity(value); resetCatalog() }} options={Object.values(Rarity)} value={rarity} /><label className="border border-cs-border bg-cs-surface px-3 py-2"><span className="sr-only">Sort skin markets</span><select className="w-full bg-cs-surface text-sm text-cs-text outline-none" onChange={(event) => { setSort(event.target.value as CatalogSort); resetCatalog() }} value={sort}><option value="most-offers">Most active offers</option><option value="lowest-starting">Lowest starting price</option><option value="highest-maximum">Highest possible value</option><option value="alphabetical">Alphabetical</option></select></label></div>
     <div className="content-card-grid mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{visible.map((summary) => <SkinMarketCard key={summary.skin.id} onClick={() => onSelectSkin(summary.skin.id)} summary={summary} />)}{visible.length === 0 ? <EmptyState text="No skin markets match those filters." /> : null}</div>
     <div className="mt-4 grid place-items-center border border-cs-border bg-cs-surface px-3 py-3" ref={loadMoreRef}>
       <p className="text-xs text-cs-muted">Showing {visible.length.toLocaleString()} of {rows.length.toLocaleString()} skin markets</p>
@@ -176,7 +178,7 @@ function SkinListingMarket({ onBack, skinId }: { onBack: () => void; skinId: str
   const navigate=useNavigate()
   const game = useGame()
   const { state } = game
-  const skin = SKIN_DEFINITIONS.find((candidate) => candidate.id === skinId)
+  const skin = marketCatalog.find((candidate) => candidate.id === skinId)
   const key = `cswear:skin:${skinId}`
   const [sort, setSort] = useSessionStorageState<VirtualListingSort>(`${key}:sort`, 'lowest-price')
   const [wear, setWear] = useSessionStorageState<WearCondition | 'all'>(`${key}:wear`, 'all')
@@ -195,9 +197,8 @@ function SkinListingMarket({ onBack, skinId }: { onBack: () => void; skinId: str
   const numericPattern = parseOptionalNumber(patternId)
   const filters = useMemo<VirtualListingFilters>(() => ({ stickeredOnly: stickeredOnly || undefined, wear, edition, patternTier, patternClassification, patternId: numericPattern !== undefined ? Math.floor(numericPattern) : undefined, minPrice: parseOptionalNumber(minPrice), maxPrice: parseOptionalNumber(maxPrice), minFloat: parseOptionalNumber(minFloat), maxFloat: parseOptionalNumber(maxFloat), seller }), [stickeredOnly, edition, maxFloat, maxPrice, minFloat, minPrice, numericPattern, patternClassification, patternTier, seller, wear])
   const selectedOverrides = useMemo(() => state.marketplace.npcListings.filter((listing) => listing.item.id === skinId), [skinId, state.marketplace.npcListings])
-  const activeNegotiationListing = negotiatingListing
-    ? selectedOverrides.find((listing) => listing.id === negotiatingListing.id) ?? negotiatingListing
-    : undefined
+  const marketNow = useMinuteNow()
+  const activeNegotiationListing = negotiatingListing && skin && resolveBuyableListing(state.marketplace, skin, state.marketValues, negotiatingListing.id, marketNow)
   const result = useMemo(() => skin ? generateVirtualListingPage({ skin, marketValues: state.marketValues, epoch: state.marketplace.virtualMarketEpoch, seed: state.marketplace.virtualMarketSeed, removedListingIds: state.marketplace.removedVirtualListingIds, overrides: selectedOverrides, filters, sort, page: 0, now: listingNow }) : undefined, [filters, listingNow, selectedOverrides, skin, sort, state.marketValues, state.marketplace.removedVirtualListingIds, state.marketplace.virtualMarketEpoch, state.marketplace.virtualMarketSeed])
   const summary = useMemo(() => skin ? createVirtualSkinMarketSummary(skin, state.marketValues[skin.id], state.marketplace.virtualMarketEpoch, state.marketplace.virtualMarketSeed) : undefined, [skin, state.marketValues, state.marketplace.virtualMarketEpoch, state.marketplace.virtualMarketSeed])
   const wearDistribution = useMemo(() => skin && summary ? getVirtualWearDistribution(skin, summary.supply) : [], [skin, summary])
@@ -215,17 +216,18 @@ function SkinListingMarket({ onBack, skinId }: { onBack: () => void; skinId: str
        <AssetImage alt="" className="h-20 w-24 object-contain" src={skin.image}/>
        <div><h4 className="font-bold">{skin.weapon} | {skin.finish}</h4>
        <p className="text-sm text-cs-muted">{summary.supply.toLocaleString()} listings · From {formatCurrency(summary.startingPrice)}</p></div>
-       <details className="text-sm text-cs-muted"><summary>Wear distribution</summary>{wearDistribution.map(e=><span key={e.wear}>{getWearLabel(e.wear)} · {e.count.toLocaleString()} </span>)}</details>
+       {!skin.stickerGrade && <details className="text-sm text-cs-muted"><summary>Wear distribution</summary>{wearDistribution.map(e=><span key={e.wear}>{getWearLabel(e.wear)} · {e.count.toLocaleString()} </span>)}</details>}
        <button className="chip-btn ml-auto" onClick={()=>navigate('/cswear?'+orderParams)}>Create a Buy Order</button>
     </div>
     {canCraft(skin) && <label className="flex items-center gap-2 py-2 text-sm text-cs-muted"><input type="checkbox" checked={stickeredOnly} onChange={event => setStickeredOnly(event.target.checked)} />Stickered skins only</label>}
     <details className="trade-filter"><summary><ListFilter className="inline mr-2" size={16}/>Listing filters · {sort.replaceAll('-',' ')} {Object.values(filters).some(v=>v!==undefined && v!=='' && v!=='all')?'· Filtered':''}</summary>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5"><FilterSelect label="Wear" onChange={(value) => { setWear(value as WearCondition | 'all'); resetPage() }} options={Object.values(WearCondition)} value={wear} /><FilterSelect label="Edition" onChange={(value) => { setEdition(value as VirtualListingEdition); resetPage() }} options={['normal', 'stattrak', 'souvenir']} value={edition} /><FilterSelect label="Pattern tier" onChange={(value) => { setPatternTier(value as VirtualPatternTier); resetPage() }} options={['special', 'notable', 'rare', 'exceptional', 'iconic']} value={patternTier} /><FilterInput label="Pattern ID" max="1000" min="0" onChange={(value) => { setPatternId(value); resetPage() }} placeholder="0–1000" type="number" value={patternId} /><FilterInput label="Pattern classification" onChange={(value) => { setPatternClassification(value); resetPage() }} placeholder="Blue Gem, Fade…" value={patternClassification} /><FilterInput label="Seller" onChange={(value) => { setSeller(value); resetPage() }} placeholder="Username" value={seller} /><FilterInput label="Minimum price" min="0" onChange={(value) => { setMinPrice(value); resetPage() }} placeholder="No minimum" type="number" value={minPrice} /><FilterInput label="Maximum price" min="0" onChange={(value) => { setMaxPrice(value); resetPage() }} placeholder="No maximum" type="number" value={maxPrice} /><FilterInput label="Minimum float" max="1" min="0" onChange={(value) => { setMinFloat(value); resetPage() }} placeholder="0.00" step="0.000001" type="number" value={minFloat} /><FilterInput label="Maximum float" max="1" min="0" onChange={(value) => { setMaxFloat(value); resetPage() }} placeholder="1.00" step="0.000001" type="number" value={maxFloat} /><label className="border border-cs-border bg-cs-panel px-3 py-2"><span className="font-mono text-[10px] uppercase text-cs-muted">Sort listings</span><select aria-label="Sort listings" className="mt-1 w-full bg-cs-panel text-sm text-cs-text outline-none" onChange={(event) => { setSort(event.target.value as VirtualListingSort); resetPage() }} value={sort}><option value="lowest-price">Lowest price</option><option value="highest-price">Highest price</option><option value="lowest-float">Lowest float</option><option value="highest-float">Highest float</option><option value="best-deals">Best deals</option><option value="newest">Newest listings</option><option value="expiring-soon">Expiring soon</option><option value="valuable-pattern">Most valuable patterns</option></select></label></div></details>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">{!skin.stickerGrade && <><FilterSelect label="Wear" onChange={(value) => { setWear(value as WearCondition | 'all'); resetPage() }} options={Object.values(WearCondition)} value={wear} /><FilterSelect label="Edition" onChange={(value) => { setEdition(value as VirtualListingEdition); resetPage() }} options={['normal', 'stattrak', 'souvenir']} value={edition} /><FilterSelect label="Pattern tier" onChange={(value) => { setPatternTier(value as VirtualPatternTier); resetPage() }} options={['special', 'notable', 'rare', 'exceptional', 'iconic']} value={patternTier} /><FilterInput label="Pattern ID" max="1000" min="0" onChange={(value) => { setPatternId(value); resetPage() }} placeholder="0–1000" type="number" value={patternId} /><FilterInput label="Pattern classification" onChange={(value) => { setPatternClassification(value); resetPage() }} placeholder="Blue Gem, Fade…" value={patternClassification} /></>}<FilterInput label="Seller" onChange={(value) => { setSeller(value); resetPage() }} placeholder="Username" value={seller} /><FilterInput label="Minimum price" min="0" onChange={(value) => { setMinPrice(value); resetPage() }} placeholder="No minimum" type="number" value={minPrice} /><FilterInput label="Maximum price" min="0" onChange={(value) => { setMaxPrice(value); resetPage() }} placeholder="No maximum" type="number" value={maxPrice} />{!skin.stickerGrade && <><FilterInput label="Minimum float" max="1" min="0" onChange={(value) => { setMinFloat(value); resetPage() }} placeholder="0.00" step="0.000001" type="number" value={minFloat} /><FilterInput label="Maximum float" max="1" min="0" onChange={(value) => { setMaxFloat(value); resetPage() }} placeholder="1.00" step="0.000001" type="number" value={maxFloat} /></>}<label className="border border-cs-border bg-cs-panel px-3 py-2"><span className="font-mono text-[10px] uppercase text-cs-muted">Sort listings</span><select aria-label="Sort listings" className="mt-1 w-full bg-cs-panel text-sm text-cs-text outline-none" onChange={(event) => { setSort(event.target.value as VirtualListingSort); resetPage() }} value={sort}><option value="lowest-price">Lowest price</option><option value="highest-price">Highest price</option>{!skin.stickerGrade && <><option value="lowest-float">Lowest float</option><option value="highest-float">Highest float</option></>}<option value="best-deals">Best deals</option><option value="newest">Newest listings</option><option value="expiring-soon">Expiring soon</option>{!skin.stickerGrade && <option value="valuable-pattern">Most valuable patterns</option>}</select></label></div></details>
     <details className="trade-filter"><summary>Buy multiple copies</summary>    <BuyAvailablePanel listings={result.listings} orderParams={orderParams} /></details>
     {playerListings.length > 0 ? <div className="mt-3 border border-rarity-special/50 bg-rarity-special/10 p-3"><p className="font-semibold text-cs-text">Your listings in this skin market</p><div className="mt-2 space-y-2">{playerListings.map((listing) => <PlayerListingCard key={listing.id} listing={listing} onAccept={() => game.acceptPlayerMarketOffer(listing.id)} onCancel={() => game.cancelPlayerMarketListing(listing.id)} onDecline={() => game.declinePlayerMarketOffer(listing.id)} />)}</div></div> : null}
-    <ContinuousListingBrowser filters={filters} key={`${sort}:${JSON.stringify(filters)}`} onNegotiate={setNegotiatingListing} overrides={selectedOverrides} skin={skin} sort={sort} />
+    <ContinuousListingBrowser filters={filters} key={`${skin.id}:${state.marketplace.virtualMarketEpoch}:${state.marketValues[skin.id]}:${sort}:${JSON.stringify(filters)}`} onNegotiate={listing => {game.dispatch({type:'CLEAR_GAME_ERROR'}); setNegotiatingListing(listing)}} overrides={selectedOverrides} skin={skin} sort={sort} />
     {result.exactPatternUnavailable ? <EmptyState text={`No active listings for Pattern #${filters.patternId}. Rare pattern scarcity is stable for this market epoch.`} /> : result.listings.length === 0 ? <EmptyState text="No active listings match these filters. Try broadening the range." /> : null}
-    {activeNegotiationListing ? <NegotiationModal listing={activeNegotiationListing} onBuy={(price) => { game.buyMarketListing(activeNegotiationListing.id, price, activeNegotiationListing); setNegotiatingListing(undefined) }} onClose={() => setNegotiatingListing(undefined)} onOffer={(offer) => game.negotiateMarketListing(activeNegotiationListing.id, offer, activeNegotiationListing)} /> : null}
+    {negotiatingListing && !activeNegotiationListing && <div role="alert" className="fixed bottom-4 right-4 z-[90] bg-cs-panel p-4 border border-cs-border">Listing expired. Choose another seller. <button className="chip-btn" onClick={()=>setNegotiatingListing(undefined)}>Dismiss</button></div>}
+    {activeNegotiationListing ? <NegotiationModal originalPrice={negotiatingListing!.askingPrice} listing={activeNegotiationListing} onBuy={(price) => { game.buyMarketListing(activeNegotiationListing.id, price, activeNegotiationListing); setNegotiatingListing(undefined) }} onClose={() => setNegotiatingListing(undefined)} onOffer={(offer) => game.negotiateMarketListing(activeNegotiationListing.id, offer, activeNegotiationListing)} /> : null}
   </div>
 }
 
@@ -287,7 +289,7 @@ function ContinuousListingBrowser({
   filters: VirtualListingFilters
   onNegotiate: (listing: NpcMarketListing) => void
   overrides: NpcMarketListing[]
-  skin: (typeof SKIN_DEFINITIONS)[number]
+  skin: (typeof marketCatalog)[number]
   sort: VirtualListingSort
 }) {
   const game = useGame()
@@ -451,9 +453,9 @@ function PlayerSellingPanel({ askingPrice, selectedItemId, setAskingPrice, setSe
     setIsReviewing(false)
   }
 
-  return <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]"><section className="border border-cs-border bg-cs-surface p-4"><h4 className="flex items-center gap-2 text-lg font-semibold text-cs-text"><Tags size={18} className="text-rarity-special" /> List a Skin for Sale</h4><label className="mt-4 block text-sm text-cs-muted">Skin<select className="mt-2 w-full border border-cs-border bg-cs-panel px-3 py-2 text-cs-text" onChange={(event) => selectItem(event.target.value)} value={selectedItemId}><option value="">Choose an unlocked item</option>{state.inventory.filter((item) => !item.isLocked).sort((a, b) => getCurrentItemMarketValue(b, state.marketValues) - getCurrentItemMarketValue(a, state.marketValues)).map((item) => <option key={item.instanceId} value={item.instanceId}>{item.weapon} | {item.finish} · {getWearLabel(item.wear)} · {formatCurrency(getCurrentItemMarketValue(item, state.marketValues))}</option>)}</select></label>
+  return <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]"><section className="border border-cs-border bg-cs-surface p-4"><h4 className="flex items-center gap-2 text-lg font-semibold text-cs-text"><Tags size={18} className="text-rarity-special" /> List an Item for Sale</h4><label className="mt-4 block text-sm text-cs-muted">Skin<select className="mt-2 w-full border border-cs-border bg-cs-panel px-3 py-2 text-cs-text" onChange={(event) => selectItem(event.target.value)} value={selectedItemId}><option value="">Choose an unlocked item</option>{state.inventory.filter((item) => !item.isLocked).sort((a, b) => getCurrentItemMarketValue(b, state.marketValues) - getCurrentItemMarketValue(a, state.marketValues)).map((item) => <option key={item.instanceId} value={item.instanceId}>{item.weapon} | {item.finish} · {getWearLabel(item.wear)} · {formatCurrency(getCurrentItemMarketValue(item, state.marketValues))}</option>)}</select></label>
     {selectedItem && <div className="ask-presets flex items-center gap-2 flex-wrap my-2">
-      <InspectButton thumbnail item={selectedItem}/><AppliedStickerStrip item={selectedItem}/><Quality item={selectedItem}/>
+      <InspectButton thumbnail item={selectedItem}/><AppliedStickerStrip item={selectedItem}/>{!selectedItem.stickerGrade && <Quality item={selectedItem}/>}
       {[.96,1,1.05].map((rate,i)=><button className="chip-btn text-xs" key={rate} onClick={()=>{setAskingPrice(Math.max(.01,selectedFairValue*rate).toFixed(2));setIsReviewing(false)}}>{['−4%','Estimate','+5%'][i]}</button>)}
     </div>}
     <label className="mt-3 block text-sm text-cs-muted">Your Asking Price<input className="mt-2 w-full border border-cs-border bg-cs-panel px-3 py-2 text-cs-text" min="0.01" onChange={(event) => { setAskingPrice(event.target.value); setIsReviewing(false) }} step="0.01" type="number" value={askingPrice} /></label>{selectedItem ? <div className="mt-3 grid gap-2 grid-cols-2"><Metric label="Estimated Value" value={formatCurrency(selectedFairValue)} /><Metric label="Difference" value={`${numericAsk >= selectedFairValue ? '+' : ''}${formatCurrency((numericAsk || 0) - selectedFairValue)} (${selectedFairValue > 0 ? (((numericAsk || 0) / selectedFairValue - 1) * 100).toFixed(1) : '0'}%)`} /><Metric label={`Estimated Seller Fee (${(feeRate * 100).toFixed(1)}%)`} value={formatCurrency(expectedFee)} /><Metric label="Estimated Cash After Fees" value={formatCurrency(expectedProceeds)} /><Metric label="Listing Duration" value="7 days" /><div className="sm:col-span-2"><Metric label="Expected interest" value={draftAttractiveness?.label ?? 'Enter a price'} /></div></div> : null}<p className="mt-3 text-xs leading-relaxed text-cs-muted">You'll receive cash only when the listing sells. While listed, this skin can't be used in a Trade-Up or sold elsewhere.</p>{isReviewing && selectedItem ? <div className="mt-4 border border-rarity-special bg-rarity-special/10 p-3"><p className="font-semibold text-cs-text">Create This Listing?</p><p className="mt-1 text-sm text-cs-muted">You're listing {selectedItem.weapon} | {selectedItem.finish} for {formatCurrency(numericAsk)}. You'll receive approximately <span className="font-semibold text-cs-green">{formatCurrency(expectedProceeds)}</span> after fees if it sells.</p><div className="mt-3 grid grid-cols-2 gap-2"><button className="min-h-10 border border-cs-border text-sm text-cs-muted" onClick={() => setIsReviewing(false)} type="button">Cancel</button><button className="min-h-10 border border-rarity-special bg-rarity-special/10 text-sm font-semibold text-rarity-special" onClick={createListing} type="button">Create Listing</button></div></div> : <button className="mt-4 inline-flex w-full items-center justify-center gap-2 border border-rarity-special bg-rarity-special/10 px-4 py-3 font-semibold text-rarity-special disabled:cursor-not-allowed disabled:opacity-40" disabled={!canList} onClick={() => setIsReviewing(true)} type="button"><ListPlus size={17} /> Review Listing</button>}</section><section className="space-y-3">{state.marketplace.playerListings.map((listing) => <PlayerListingCard key={listing.id} listing={listing} onAccept={() => game.acceptPlayerMarketOffer(listing.id)} onCancel={() => game.cancelPlayerMarketListing(listing.id)} onDecline={() => game.declinePlayerMarketOffer(listing.id)} />)}{state.marketplace.playerListings.length === 0 ? <EmptyState text="You have no active marketplace listings." /> : null}</section></div>
@@ -472,12 +474,12 @@ function ListingCard({ canAfford, listing, now, onBuy, onNegotiate }: { canAffor
   const expired = listing.expiresAt <= now
   return <article className="market-row" data-layout-card="true" data-testid="cswear-listing-card" style={{borderLeftColor:getSkinRarityColor(listing.item)}}>
     <div className="flex gap-2 items-center min-w-0">
-      <div><InspectButton thumbnail item={listing.item}/><Quality item={listing.item}/></div>
+      <div><InspectButton thumbnail item={listing.item}/>{!listing.item.stickerGrade && <Quality item={listing.item}/>}</div>
       <div className="min-w-0"><h4 className="font-semibold truncate">{listing.item.weapon} | {listing.item.finish}</h4>
-      <p>{getWearLabel(listing.item.wear)} · {listing.item.floatValue.toFixed(6)}</p>
-      <p>Pattern #{listing.item.paintSeed ?? 0}{listing.item.statTrak?' · StatTrak™':listing.item.souvenir?' · Souvenir':''}</p>
+      {listing.item.stickerGrade ? <p>{listing.item.stickerGrade} · Unapplied</p> : <><p>{getWearLabel(listing.item.wear)} · {listing.item.floatValue.toFixed(6)}</p>
+      <p>Pattern #{listing.item.paintSeed ?? 0}{listing.item.statTrak?' · StatTrak™':listing.item.souvenir?' · Souvenir':''}</p></>}
       {listing.item.appliedStickers?.length ? <div className="flex items-center gap-1"><AppliedStickerStrip item={listing.item}/><small className="text-cs-green">+{formatCurrency(craftPremium(listing.item))}</small></div> : null}
-      <PatternBadge compact item={listing.item}/></div>
+      {!listing.item.stickerGrade && <PatternBadge compact item={listing.item}/>}</div>
     </div>
     <div><div className="flex items-center gap-2"><NpcAvatar listing={listing}/><span className="truncate">{listing.seller.username}</span></div>
       <p title={'Listed '+ageLabel}>{reputation.toFixed(1)}% rep · {styleOf(listing.seller)}</p>
@@ -486,7 +488,7 @@ function ListingCard({ canAfford, listing, now, onBuy, onNegotiate }: { canAffor
       <p>Est. {formatCurrency(listing.fairMarketValue)}</p>
       <span className={difference<=0?'text-cs-green':'text-cs-muted'}>{difference>=0?'+':''}{difference.toFixed(1)}% vs market</span></div>
     <div className="flex gap-2 flex-wrap">
-      <button className="chip-btn" disabled={expired} onClick={onNegotiate}><MessageCircle className="inline" size={14}/> {listing.negotiation?'Resume':'Negotiate'}</button>
+      <button data-guide-target="negotiate" className="chip-btn" disabled={expired} onClick={onNegotiate}><MessageCircle className="inline" size={14}/> {listing.negotiation?'Resume':'Negotiate'}</button>
       <button className="prime-btn" disabled={!canAfford||expired} onClick={onBuy}>Buy</button>
     </div>
   </article>
@@ -509,11 +511,11 @@ function styleOf(npc:NpcMarketListing['seller']){
   if(npc.patience>=7) return 'Patient'
   return 'Flexible'
 }
-function NegotiationModal({ listing, onBuy, onClose, onOffer }: { listing: NpcMarketListing; onBuy: (price: number) => void; onClose: () => void; onOffer: (offer: number) => void }) {
-  const [offer, setOffer] = useState(() => (listing.negotiation?.currentCounterOffer ?? listing.askingPrice * .92).toFixed(2))
+function NegotiationModal({ originalPrice, listing, onBuy, onClose, onOffer }: { originalPrice: number; listing: NpcMarketListing; onBuy: (price: number) => void; onClose: () => void; onOffer: (offer: number) => void }) {
+  const {state}=useGame()
+  const [offer, setOffer] = useState(() => Math.min(state.money, Math.max(.01, listing.negotiation?.currentCounterOffer ?? listing.askingPrice * .92)).toFixed(2))
   const negotiation = listing.negotiation
   const acceptedPrice = negotiation?.status === 'accepted' ? negotiation.currentCounterOffer : undefined
-  const {state}=useGame()
   const reply=negotiation?.messages.at(-1)
   const [time,setTime]=useState(()=>Date.now())
   const waiting=!!reply && reply.author==='npc' && reply.createdAt>time
@@ -526,6 +528,7 @@ function NegotiationModal({ listing, onBuy, onClose, onOffer }: { listing: NpcMa
   },[reply,waiting])
   const counter=negotiation?.currentCounterOffer
   const amount=Number(offer)
+  const limit = Math.min(state.money, listing.askingPrice)
   const valid=amount>=.01 && amount<=listing.askingPrice && amount<=state.money && Math.round(amount*100)/100===amount
   return <div className="fixed inset-0 z-[90] grid place-items-center bg-black/75 p-3" role="dialog" aria-modal="true">
     <section className="deal-chat">
@@ -535,28 +538,30 @@ function NegotiationModal({ listing, onBuy, onClose, onOffer }: { listing: NpcMa
         <button className="ml-auto" onClick={onClose} aria-label="Close negotiation"><X size={20}/></button>
       </header>
       <div className="flex gap-2 items-center"><InspectButton thumbnail item={listing.item}/>
-        <div><p>{listing.item.weapon} | {listing.item.finish} · asking {formatCurrency(listing.askingPrice)}</p><AppliedStickerStrip item={listing.item}/><p className="text-cs-muted">Estimate {formatCurrency(listing.fairMarketValue)} · Float {listing.item.floatValue.toFixed(6)}</p></div>
+        <div><p>{listing.item.weapon} | {listing.item.finish} · asking {formatCurrency(listing.askingPrice)}</p><AppliedStickerStrip item={listing.item}/><p className="text-cs-muted">Estimate {formatCurrency(listing.fairMarketValue)} · {listing.item.stickerGrade ?? "Float " + listing.item.floatValue.toFixed(6)}</p></div>
       </div>
       <div className="deal-feed" ref={chat} aria-live="polite">
         <p>{listing.seller.patience<=3?'Looking to close this quickly. What can you do?':listing.seller.negotiationTolerance<.09?'I’m staying close to asking on this one.':'Open to offers. What price did you have in mind?'}</p>
         {negotiation?.messages.map(m=>waiting&&m===reply?<p key={m.id}>Typing…</p>:<p key={m.id} className={m.author}>{m.text}{m.author==='npc' && m.amount && !m.text.includes('$')?<strong className="block text-cs-green">{formatCurrency(m.amount)}</strong>:null}</p>)}
       </div>
+      {state.lastError && <p role="alert" className="text-cs-amber">{state.lastError}</p>}
+      {originalPrice !== listing.askingPrice && !negotiation && <p role="status">Ask updated from {formatCurrency(originalPrice)} to {formatCurrency(listing.askingPrice)}. Check your offer.</p>}
       {waiting?null:negotiation?.status==='walked-away'?<p>The seller ended this negotiation.</p>:acceptedPrice!==undefined?
         <button className="prime-btn" disabled={acceptedPrice>state.money} onClick={()=>onBuy(acceptedPrice)}><HandCoins className="inline" size={17}/> Buy for {formatCurrency(acceptedPrice)}</button>:
         <>
           {counter!==undefined && <div className="flex justify-between items-center"><span>Counteroffer · {formatCurrency(counter)}</span>
             <button className="chip-btn" disabled={counter>state.money} onClick={()=>onOffer(counter)}>Agree on price</button></div>}
           <div className="grid grid-cols-4 gap-2" aria-label="Offer percentage shortcuts">{[5,10,15,20].map(n=><button className="chip-btn" key={n} onClick={()=>setOffer(Math.max(.01,listing.askingPrice*(1-n/100)).toFixed(2))}>-{n}%</button>)}</div>
-          <div className="flex gap-2"><input className="flex-1 min-w-0 bg-cs-panel p-2" aria-label="Offer amount" type="number" step=".01" min=".01" value={offer} onChange={e=>setOffer(e.target.value)}/>
-          <button className="prime-btn" disabled={!valid} onClick={()=>onOffer(amount)}>Send offer</button></div>
-          <p className="text-xs text-cs-muted">{!valid?'Offer up to '+formatCurrency(Math.min(state.money,listing.askingPrice)):negotiation && amount<=negotiation.bestPlayerOffer?'Repeating or lowering your offer can end the deal.':'You confirm the purchase after agreeing on a price.'}</p>
+          <form className="flex gap-2" onSubmit={event=>{event.preventDefault(); if(valid) onOffer(amount)}}><input className="flex-1 min-w-0 bg-cs-panel p-2" aria-label="Offer amount" type="number" step=".01" min=".01" value={offer} onChange={e=>setOffer(e.target.value)}/>
+          <button type="submit" className="prime-btn" disabled={!valid}>Send offer</button></form>
+          <p className="text-xs text-cs-muted">{!valid?'Enter $0.01 to '+formatCurrency(limit)+' with up to two decimals. Wallet '+formatCurrency(state.money):negotiation && amount<=negotiation.bestPlayerOffer?'Repeating or lowering your offer can end the deal.':'You confirm the purchase after agreeing on a price.'}</p>
         </>}
     </section>
   </div>
 }
 
 function formatRemainingDuration(milliseconds: number) { const totalHours = Math.max(0, Math.floor(milliseconds / 3_600_000)); const days = Math.floor(totalHours / 24); const hours = totalHours % 24; return days > 0 ? `${days}d ${hours}h` : `${hours}h` }
-function useMinuteNow() { const [now, setNow] = useState(() => Date.now()); useEffect(() => { const intervalId = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(intervalId) }, []); return now }
+
 function NpcAvatar({ listing }: { listing: NpcMarketListing }) { return <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/20 text-xs font-bold text-white" style={{ backgroundColor: `hsl(${listing.seller.avatarHue} 55% 38%)` }}>{listing.seller.username.slice(0, 2).toUpperCase()}</span> }
 function Metric({ label, value }: { label: string; value: string }) { return <div className="min-w-0 border border-cs-border bg-cs-panel px-2 py-1.5"><p className="font-mono text-[10px] uppercase text-cs-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold text-cs-text">{value}</p></div> }
 function EmptyState({ text }: { text: string }) { return <div className="col-span-full grid min-h-32 place-items-center border border-dashed border-cs-border bg-cs-surface p-6 text-center text-sm text-cs-muted">{text}</div> }

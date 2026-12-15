@@ -174,6 +174,7 @@ export enum AutoSellRuleType {
 }
 
 export interface SkinBase {
+  stickerGrade?: string
   id: string
   weapon: string
   finish: string

@@ -77,3 +77,17 @@ describe('OnboardingTutorial', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 })
+
+it('moves from a real price search to reading a result without buying anything', async () => {
+  const ui = { ...defaultGameState.ui, onboarding: { ...defaultGameState.ui.onboarding, isDismissed: true },
+    featureUnlocks: { unlockedIds: ['market' as const], acknowledgedIds: [], introducedIds: [] } }
+  const { dispatch } = renderTutorial({ ui }, '/market?guide=1')
+  const search = document.createElement('input')
+  search.placeholder = 'Search skins, stickers or rarity'
+  document.body.append(search)
+  try {
+    fireEvent.input(search, { target: { value: 'Sticker' } })
+    expect(await screen.findByText('Look inside one price', {}, {timeout: 2000})).toBeInTheDocument()
+    expect(dispatch).not.toHaveBeenCalled()
+  } finally { search.remove() }
+})

@@ -213,7 +213,17 @@ const standaloneQuestCopy: Record<string, { name?: string; description?: string 
 export const QUEST_DEFINITIONS: QuestDefinition[] = legacyQuestDefinitions.map((quest) => ({
   ...quest,
   ...standaloneQuestCopy[quest.id],
-  stages: quest.stages.map((entry) => {
+  // Let contract, trade and collection goals follow their own activity.
+  prerequisiteQuestIds: [],
+  minimumLevel: ['story-broker-code', 'weekly-broker-notes'].includes(quest.id) ? 3 : quest.minimumLevel,
+  stages: quest.stages.map((stage) => {
+    // Later discoveries happen less often. A rare hunt should fund another opening.
+    const multiplier = quest.repeatable ? 1 : (quest.minimumLevel ?? 1) >= 15 ? 2 : (quest.minimumLevel ?? 1) >= 8 ? 1.5 : 1
+    const entry = multiplier === 1 ? stage : { ...stage, reward: {
+      ...stage.reward,
+      careerXp: Math.round((stage.reward.careerXp ?? 0) * multiplier),
+      openingCredits: Math.min(10, (stage.reward.openingCredits ?? 0) * multiplier),
+    } }
     if (quest.id === 'story-curators-path' && entry.id === 'rifles') return { ...entry, description: 'Discover one AK-47 skin and one M4 skin.' }
     if (quest.id === 'story-case-chronicle' && entry.id === 'variety') return { ...entry, requirements: [{ type: 'distinct_cases', target: 5 }] }
     if (quest.id === 'story-rooks-race' && entry.id === 'meet-rook') return { ...entry, title: 'Open in three sessions' }
@@ -331,7 +341,7 @@ function rarityAtLeast(actual: Rarity, requested: Rarity) {
 }
 
 export function isQuestItemEligible(item: SkinInstance, requirement: Extract<QuestRequirement, { type: 'deliver_item' | 'own_items' }>) {
-  return (!requirement.weapon || weaponMatches(item.weapon, requirement.weapon)) && (!requirement.rarity || rarityAtLeast(item.rarity, requirement.rarity)) && (!requirement.wear || item.wear === requirement.wear) && item.marketValue >= (requirement.minimumValue ?? 0)
+  return !item.stickerGrade && (!requirement.weapon || weaponMatches(item.weapon, requirement.weapon)) && (!requirement.rarity || rarityAtLeast(item.rarity, requirement.rarity)) && (!requirement.wear || item.wear === requirement.wear) && item.marketValue >= (requirement.minimumValue ?? 0)
 }
 
 function requirementProgress(state: GameState, definition: QuestDefinition, requirement: QuestRequirement, stageId: string): QuestRequirementProgress {

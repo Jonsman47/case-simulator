@@ -56,12 +56,12 @@ export function AcquisitionReveal({ acquisition, onClaim, reducedMotion = false,
           <AppliedStickerStrip item={item} />
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
-          <Detail label="Wear" value={getWearLabel(item.wear)} />
+          {!item.stickerGrade && <><Detail label="Wear" value={getWearLabel(item.wear)} />
           <Detail label="Float" value={item.floatValue.toFixed(6)} />
-          <Detail label="Pattern" value={item.paintSeed === undefined ? 'N/A' : `#${item.paintSeed}`} />
+          <Detail label="Pattern" value={item.paintSeed === undefined ? 'N/A' : `#${item.paintSeed}`} /></>}
           <Detail label="Estimated Value" value={formatCurrency(estimatedValue)} />
           <Detail label="Purchase Price" value={acquisition.price === undefined ? 'Trade-up output' : formatCurrency(acquisition.price)} />
-          <Detail label="Edition" value={item.statTrak ? 'StatTrak' : item.souvenir ? 'Souvenir' : 'Regular'} />
+          <Detail label={item.stickerGrade ? "Grade" : "Edition"} value={item.stickerGrade ?? (item.statTrak ? 'StatTrak' : item.souvenir ? 'Souvenir' : 'Regular')} />
         </div>
         {item.pattern ? <div className="mt-3"><PatternDetails item={item} /></div> : null}
         {isTradeUp && tradeUpResult ? <div className="mt-3 grid grid-cols-3 gap-2"><Detail label="Inputs consumed" value={formatCurrency(tradeUpResult.inputValue)} /><Detail label="Actual output" value={formatCurrency(tradeUpResult.outputValue)} /><Detail label="Realized result" value={`${tradeUpResult.profit >= 0 ? '+' : ''}${formatCurrency(tradeUpResult.profit)}`} /></div> : null}

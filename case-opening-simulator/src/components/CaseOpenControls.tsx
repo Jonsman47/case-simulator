@@ -13,6 +13,7 @@ export interface CaseOpenOptions {
 }
 
 export interface CaseOpenControlsProps {
+  unit?: 'cases' | 'capsules'
   canOpen: boolean
   caseDef: CaseDefinition
   maxQuantity?: number
@@ -24,6 +25,7 @@ export interface CaseOpenControlsProps {
 }
 
 export const CaseOpenControls = memo(function CaseOpenControls({
+  unit = 'cases',
   canOpen,
   caseDef,
   maxQuantity = 10,
@@ -70,7 +72,7 @@ export const CaseOpenControls = memo(function CaseOpenControls({
 
   return (
     <div>
-      <p className="mb-2 text-xs text-cs-muted">Manual limit · {normalizedMaxQuantity} cases per opening. Set automatic batches separately in Business → Case Operator.</p>
+      <p className="mb-2 text-xs text-cs-muted">Manual limit · {normalizedMaxQuantity} {unit} per opening. Set automatic batches separately in Business → Case Operator.</p>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2">
         {openQuantities.map((quantity) => {
           const quote = getOpeningCreditQuote(caseDef.cost, openingCredits, quantity)
@@ -135,7 +137,7 @@ export const CaseOpenControls = memo(function CaseOpenControls({
         <p>Open {effectiveLastQuantity} cost: <strong className="text-cs-text">{formatCurrency(selectedQuote.fullCost)}</strong></p>
         {selectedQuote.creditUsed > 0 ? <p className="mt-1 flex items-center gap-1"><Ticket size={13} /> Case Opening Funds used: −{formatCurrency(selectedQuote.creditUsed)}</p> : null}
         <p className="mt-1">Cash you pay: <strong className="text-cs-text">{formatCurrency(selectedQuote.cashCost)}</strong> · Wallet: {formatCurrency(money)}</p>
-        {openingCredits > 0 ? <p className="mt-1">Case Opening Funds: {formatCurrency(openingCredits)}. These pay for case openings first; any remaining cost comes from your wallet.</p> : null}
+        {openingCredits > 0 ? <p className="mt-1">Case Opening Funds: {formatCurrency(openingCredits)}. These cover cases and capsules first. Your wallet pays the difference.</p> : null}
       </div>
     </div>
   )

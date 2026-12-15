@@ -1,3 +1,4 @@
+import { getWorkPayMultiplier } from '../career/careerProgress'
 import { arcadeArt } from './arcadeArt'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Wallet, Pause, Play, Flag } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -20,7 +21,7 @@ function Arcade({flight}: {flight: boolean}) {
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(0)
   const [replay,setReplay] = useState(false)
-  const cash = getWorkBaseReward(id, 1, score) * getClickIncomeMultiplier(state.upgrades) * getSkillMinigameRewardMultiplier(state.learnedSkillNodeIds)
+  const cash = getWorkBaseReward(id, 1, score) * getWorkPayMultiplier(state.career) * getClickIncomeMultiplier(state.upgrades) * getSkillMinigameRewardMultiplier(state.learnedSkillNodeIds)
 
   const {soundEnabled,soundVolume,simplifiedAnimations}=state.settings
   const touch=useRef<[number,number]>([0,0])

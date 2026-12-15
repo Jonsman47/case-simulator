@@ -571,8 +571,8 @@ export function CaseOpeningAnimation({
                   <h3 className="mt-1 truncate text-xl font-semibold text-cs-text">
                     {primaryItem.weapon} | {primaryItem.finish}
                   </h3>
-                  <div className="mt-2"><PatternBadge compact item={primaryItem} /></div>
-                  <p className="mt-2 font-mono text-xs text-cs-muted">Float {primaryItem.floatValue.toFixed(8)} · Pattern #{primaryItem.paintSeed ?? '—'}</p>
+                  {!primaryItem.stickerGrade && <><div className="mt-2"><PatternBadge compact item={primaryItem} /></div>
+                  <p className="mt-2 font-mono text-xs text-cs-muted">Float {primaryItem.floatValue.toFixed(8)} · Pattern #{primaryItem.paintSeed ?? '—'}</p></>}
                   <div className="mt-2 flex flex-wrap gap-2">
                     {newDiscoveryItemIds.includes(primaryItem.instanceId) ? <span className="inline-flex items-center gap-1 border border-cs-green bg-cs-green/10 px-2 py-1 font-mono text-[10px] uppercase text-cs-green"><BookOpenCheck size={12} /> New discovery</span> : null}
                     {careerXpEarned > 0 ? <span className="inline-flex items-center gap-1 border border-rarity-special bg-rarity-special/10 px-2 py-1 font-mono text-[10px] uppercase text-rarity-special"><Sparkles size={12} /> +{careerXpEarned} XP</span> : null}
@@ -860,7 +860,7 @@ function RevealGrid({
                   <p className="mt-1 font-mono text-[10px] uppercase text-cs-green">
                     {formatCurrency(item.marketValue)}
                   </p>
-                  <div className="opening-award-extra mt-1"><PatternBadge compact item={item} /></div>
+                  <div className="opening-award-extra mt-1">{!item.stickerGrade && <PatternBadge compact item={item} />}</div>
                   {newDiscoveryItemIds.includes(item.instanceId) ? <span className="opening-award-extra mt-1 inline-flex items-center gap-1 font-mono text-[9px] uppercase text-cs-green"><BookOpenCheck size={10} /> New discovery</span> : null}
               </div>
             </article>

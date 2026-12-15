@@ -1,10 +1,13 @@
 import { transactSticker } from '../stickers/state'
+import { capsuleCases, looseSticker, marketCatalog } from '../stickers/items'
 import { nanoid } from 'nanoid'
 import { formatCurrency } from '../utils/format'
 import { getToastPriority } from '../notifications/toastPolicy'
-import { awardQuestCareerXp, getCareerLevelFromXp, recordCareerAction, startNextCareerRun } from '../career/careerProgress'
+import { getLevelOpeningFunds, getWorkPayMultiplier, awardQuestCareerXp, getCareerLevelFromXp, recordCareerAction, startNextCareerRun } from '../career/careerProgress'
 import {
   careerUpgradesById,
+  careerLicensePrice,
+  getCareerMultiOpenBatch,
   getCareerBusinessIntervalMultiplier,
   getCareerCaseOperatorBatchBonus,
   getCareerListingCapacityBonus,
@@ -210,7 +213,7 @@ import { generateVirtualListingPage, getCredibleDealScore } from '../marketplace
 const RECENT_DROPS_LIMIT = 20
 const UI_EVENTS_LIMIT = 50
 export const AUCTION_INSTANT_RESALE_COOLDOWN_MS = 24 * 60 * 60 * 1_000
-const skinDefinitionsById = new Map(SKIN_DEFINITIONS.map((skin) => [skin.id, skin]))
+const skinDefinitionsById = new Map(marketCatalog.map((skin) => [skin.id, skin]))
 
 function normalizeOpenQuantity(quantity?: number) {
   if (typeof quantity !== 'number' || !Number.isFinite(quantity)) {
@@ -358,7 +361,7 @@ function completeWorkMiniGame(
 
   const reward = roundCurrency(
     getWorkBaseReward(gameId, performance, distance) *
-    getClickIncomeMultiplier(state.upgrades) *
+    getWorkPayMultiplier(state.career) * getClickIncomeMultiplier(state.upgrades) *
     getSkillMinigameRewardMultiplier(state.learnedSkillNodeIds),
   )
   const event: GameUiEvent = {
@@ -592,6 +595,7 @@ function createSkinInstance(
   prng: () => number = Math.random,
   forcedEdition?: { statTrak: boolean; souvenir: boolean },
 ): SkinInstance {
+  if (skin.stickerGrade) return looseSticker(skin, nanoid(), discoveredAt, state.marketValues[skin.id] ?? skin.baseValue)
   const floatValue = typeof forcedFloatValue === 'number'
     ? Number(Math.min(1, Math.max(0, forcedFloatValue)).toFixed(6))
     : randomFloatForSkin(skin, prng)
@@ -642,6 +646,7 @@ function getEffectiveCaseDefinition(
   caseDef: (typeof CASE_DEFINITIONS)[number],
   now: number,
 ) {
+  if (capsuleCases.has(caseDef.id)) return applyDailyCaseDiscountToCase(caseDef, state.dailyRewards, now)
   const collectionCaseDef = applyCollectionRewardsToCase(
     caseDef,
     state.collectionRewards,
@@ -671,6 +676,7 @@ function updateCollectionBook(
   collectionBook: CollectionEntry[],
   item: SkinInstance,
 ): CollectionEntry[] {
+  if (item.stickerGrade) return collectionBook
   const existingEntry = collectionBook.find((entry) => entry.skinId === item.id)
 
   if (!existingEntry) {
@@ -756,8 +762,8 @@ function failOpenCase(
   }
 }
 
-function purchaseCaseLicense(state: GameState, caseId: string, providedLicenseCost?: number): GameState {
-  const caseDef = CASE_DEFINITIONS.find((definition) => definition.id === caseId)
+function purchaseCaseLicense(state: GameState, caseId: string): GameState {
+  const caseDef = capsuleCases.get(caseId) ?? CASE_DEFINITIONS.find((definition) => definition.id === caseId)
 
   if (!caseDef) {
     return {
@@ -780,13 +786,8 @@ function purchaseCaseLicense(state: GameState, caseId: string, providedLicenseCo
     }
   }
 
-  const normalizedProvidedLicenseCost = Number.isFinite(providedLicenseCost)
-    ? roundCurrency(clampNumber(providedLicenseCost ?? 0))
-    : 0
-  const baseLicenseCost = normalizedProvidedLicenseCost > 0
-    ? normalizedProvidedLicenseCost
-    : getCaseLicenseCost(caseDef)
-  const licenseCost = roundCurrency(baseLicenseCost * (1 - getSkillLicenseDiscount(state.learnedSkillNodeIds)))
+  const baseLicenseCost = getCaseLicenseCost(caseDef)
+  const licenseCost = careerLicensePrice(baseLicenseCost * (1 - getSkillLicenseDiscount(state.learnedSkillNodeIds)), state.careerUpgrades)
   const currentMoney = clampNumber(state.money)
 
   if (currentMoney < licenseCost) {
@@ -848,7 +849,8 @@ function openCase(
   useOpeningCredits = false,
 ): GameState {
   if (openingEventId && state.uiEvents.some((event) => event.id === openingEventId && event.type === 'case_opening_started')) return state
-  const baseCaseDef = CASE_DEFINITIONS.find((definition) => definition.id === caseId)
+  const capsule = capsuleCases.get(caseId)
+  const baseCaseDef = capsule ?? CASE_DEFINITIONS.find((definition) => definition.id === caseId)
 
   if (!baseCaseDef) {
     return failOpenCase(state, caseId, 'Case not found.', openingEventId)
@@ -866,7 +868,7 @@ function openCase(
   }
 
   const dailyCaseDef = getEffectiveCaseDefinition(state, baseCaseDef, openedAt)
-  const quantity = normalizeOpenQuantity(requestedQuantity)
+  const quantity = Math.min(normalizeOpenQuantity(requestedQuantity), getCareerMultiOpenBatch(state.careerUpgrades))
 
   if (!Number.isFinite(dailyCaseDef.cost) || dailyCaseDef.cost <= 0) {
     return failOpenCase(state, caseId, 'Case price is invalid.', openingEventId)
@@ -921,7 +923,7 @@ function openCase(
     }
 
     const item = createSkinInstance(fallbackSkin, state, discoveredAt)
-    if (!knownSkinIds.has(item.id)) discoveredSkinIds.add(item.id)
+    if (!item.stickerGrade && !knownSkinIds.has(item.id)) discoveredSkinIds.add(item.id)
     openedItems.push(item)
     collectionBook = updateCollectionBook(collectionBook, item)
     inventory = [item, ...inventory]
@@ -1002,6 +1004,7 @@ function openCase(
 
   const openedState = withInventoryValuation({
     ...state,
+    stickerBook: capsule ? { ...state.stickerBook, opened: state.stickerBook.opened + actualQuantity } : state.stickerBook,
     money,
     dailyRewards: {
       ...state.dailyRewards,
@@ -2083,7 +2086,7 @@ function updateBusinessEmployeeSettings(state: GameState, roleId: EmployeeRoleId
   }
   if (roleId === 'caseOperator') {
     const caseSettings = employee.settings as typeof state.business.employees.caseOperator.settings
-    const caseId = typeof update.caseId === 'string' && CASE_DEFINITIONS.some((entry) => entry.id === update.caseId) ? update.caseId : caseSettings.caseId
+    const caseId = typeof update.caseId === 'string' && (capsuleCases.has(update.caseId) || CASE_DEFINITIONS.some((entry) => entry.id === update.caseId)) ? update.caseId : caseSettings.caseId
     Object.assign(nextSettings, {
       caseId,
       intervalMs: Math.max(getEffectiveEmployeeInterval(state, roleId, employee.trainingLevel), finite('intervalMs', caseSettings.intervalMs, 10_000, 24 * 60 * 60_000)),
@@ -2207,13 +2210,11 @@ function runCaseOperator(state: GameState, now: number, prng: Prng) {
   const roleId = 'caseOperator' as const
   const employee = state.business.employees[roleId]
   const settings = employee.settings
-  const selectedCase = CASE_DEFINITIONS.find((candidate) => candidate.id === settings.caseId)
+  const selectedCase = capsuleCases.get(settings.caseId) ?? CASE_DEFINITIONS.find((candidate) => candidate.id === settings.caseId)
   const caseDef = selectedCase && canOpenCase(selectedCase, state) ? selectedCase : CASE_DEFINITIONS.find((candidate) => canOpenCase(candidate, state))
   if (!caseDef) return pauseEmployee(state, roleId, 'Paused: no case is currently available.', now)
   const effectiveCase = getEffectiveCaseDefinition(state, caseDef, now)
-  const monitoredReserve = settings.inventoryCapacityReserve + Math.floor(
-    getCareerUpgradeEffect(state.careerUpgrades, 'business.caseCapacityReserve'),
-  )
+  const monitoredReserve = settings.inventoryCapacityReserve
   if (state.money < settings.minimumWalletReserve) return pauseEmployee(state, roleId, 'Paused: player wallet reserve reached.', now)
   if (getInventoryFreeSlots(state) <= monitoredReserve) return pauseEmployee(state, roleId, 'Paused: inventory capacity reserve reached.', now)
   const shiftRemaining = Math.max(0, settings.maximumCasesPerShift - state.business.dailyUsage.caseOperatorCases)
@@ -2312,14 +2313,14 @@ function watchlistMatchesListing(watchlist: ScoutWatchlist, listing: NpcMarketLi
 function runMarketScout(state: GameState, now: number) {
   const roleId = 'marketScout' as const
   const employee = state.business.employees[roleId]
-  const watchlist = state.business.watchlists.find((entry) => entry.enabled)
+  const watchlist = state.business.watchlists.filter(entry => entry.enabled).sort((a,b)=>a.lastScannedAt-b.lastScannedAt)[0]
   if (!watchlist) return pauseEmployee(state, roleId, 'Paused: create and enable a watchlist first.', now)
-  const skinCandidates = watchlist.skinId ? SKIN_DEFINITIONS.filter((skin) => skin.id === watchlist.skinId) : SKIN_DEFINITIONS.filter((skin) => !watchlist.weapon || skin.weapon === watchlist.weapon)
+  const skinCandidates = watchlist.skinId ? marketCatalog.filter((skin) => skin.id === watchlist.skinId) : marketCatalog.filter((skin) => !watchlist.weapon || skin.weapon === watchlist.weapon)
   if (skinCandidates.length === 0) return pauseEmployee(state, roleId, 'Paused: watchlist has no matching catalog skins.', now)
   const scanLimit = getScoutCandidateLimit(employee.trainingLevel) + getCareerScoutCandidateBonus(state.careerUpgrades)
   const skin = skinCandidates[watchlist.scanCursor % skinCandidates.length]
   const filters = { wear: watchlist.wear ?? 'all' as const, minFloat: watchlist.minimumFloat, maxFloat: watchlist.maximumFloat, patternId: watchlist.patternId, patternClassification: watchlist.patternClassification, maxPrice: watchlist.maximumPrice, seller: watchlist.seller, edition: watchlist.statTrak ? 'stattrak' as const : watchlist.souvenir ? 'souvenir' as const : 'all' as const }
-  const result = generateVirtualListingPage({ skin, marketValues: state.marketValues, epoch: state.marketplace.virtualMarketEpoch, seed: state.marketplace.virtualMarketSeed, removedListingIds: state.marketplace.removedVirtualListingIds, overrides: state.marketplace.npcListings.filter((listing) => listing.item.id === skin.id), filters, sort: 'best-deals', pageSize: Math.min(100, scanLimit), now })
+  const result = generateVirtualListingPage({ skin, marketValues: state.marketValues, epoch: state.marketplace.virtualMarketEpoch, seed: state.marketplace.virtualMarketSeed, removedListingIds: state.marketplace.removedVirtualListingIds, overrides: state.marketplace.npcListings.filter((listing) => listing.item.id === skin.id), filters, sort: 'best-deals', pageSize: Math.min(250, scanLimit), now })
   const alertedIds = new Set(state.business.alerts.map((alert) => alert.listingId))
   const listing = result.listings.find((candidate) => !alertedIds.has(candidate.id) && watchlistMatchesListing(watchlist, candidate, now))
   const nextWatchlists = state.business.watchlists.map((entry) => entry.id === watchlist.id ? { ...entry, lastScannedAt: now, scanCursor: entry.scanCursor + 1, scannedCandidates: entry.scannedCandidates + result.scanned } : entry)
@@ -2337,10 +2338,10 @@ function runTradeUpSpecialist(state: GameState, now: number, prng: Prng) {
   const contractLimit = Math.min(settings.maximumContractsPerShift, 5 + getCareerTradeUpContractBonus(state.careerUpgrades))
   if (state.business.dailyUsage.tradeUpContracts >= contractLimit || state.business.dailyUsage.tradeUpInputValue >= settings.maximumDailyConsumedValue) return pauseEmployee(state, roleId, 'Paused: daily contract risk limit reached.', now)
   const protectedIds = trophyItemIds(state)
-  const candidateLimit = Math.min(50, 10 + Math.floor(
+  const candidateLimit = Math.min(82, 10 + Math.floor(
     getCareerUpgradeEffect(state.careerUpgrades, 'business.tradeUpCandidates'),
   ))
-  const suggestions = suggestBestTradeUps({ inventory: state.inventory.filter((item) => !isBusinessProtectedItem(item, protectedIds)), marketValues: state.marketValues, limit: candidateLimit })
+  const suggestions = suggestBestTradeUps({ inventory: state.inventory.filter((item) => !isBusinessProtectedItem(item, protectedIds)), marketValues: state.marketValues, limit: candidateLimit, exploreAlternatives: candidateLimit > 10 })
   const suggestion = suggestions.find(({ analysis, inputItems }) => {
     const roi = analysis.expectedProfit / Math.max(.01, analysis.inputValue)
     return analysis.hasCompleteValuation && analysis.inputValue <= settings.maximumInputValue && state.business.dailyUsage.tradeUpInputValue + analysis.inputValue <= settings.maximumDailyConsumedValue && analysis.expectedProfit >= settings.minimumExpectedProfit && roi >= settings.minimumExpectedRoi && settings.allowedRarities.includes(inputItems[0]?.rarity) && (settings.allowedCollections.length === 0 || inputItems.every((item) => item.collections?.some((id) => settings.allowedCollections.includes(id))))
@@ -2419,7 +2420,7 @@ function tickBusiness(state: GameState, now: number, prng: Prng = Math.random, m
 
 function createScoutWatchlist(state: GameState, watchlist: ScoutWatchlist, requestId: string) {
   if (state.business.processedOperationIds.includes(requestId)) return state
-  const limit = Math.min(12, 1 + Math.max(0, state.business.employees.marketScout.trainingLevel) + getCareerScoutWatchlistBonus(state.careerUpgrades))
+  const limit = Math.min(14, 1 + Math.max(0, state.business.employees.marketScout.trainingLevel) + getCareerScoutWatchlistBonus(state.careerUpgrades))
   if (state.business.watchlists.length >= limit) return { ...state, lastError: `Market Scout training and Career upgrades currently support ${limit} watchlist${limit === 1 ? '' : 's'}.` }
   if (state.business.watchlists.some((entry) => entry.id === watchlist.id)) return appendBusinessProcessedId(state, requestId)
   return appendBusinessProcessedId({ ...state, business: { ...state.business, watchlists: [...state.business.watchlists, { ...watchlist, lastScannedAt: 0, scanCursor: 0, scannedCandidates: 0 }] }, lastError: undefined }, requestId)
@@ -2681,9 +2682,10 @@ function buyMarketListing(
     ? listing.negotiation.currentCounterOffer
     : undefined
   const requestedNegotiatedPrice = typeof negotiatedPrice === 'number' ? roundCurrency(negotiatedPrice) : undefined
-  const price = requestedNegotiatedPrice !== undefined && acceptedNegotiationPrice === requestedNegotiatedPrice
-    ? requestedNegotiatedPrice
-    : listing.askingPrice
+  if (requestedNegotiatedPrice !== undefined && acceptedNegotiationPrice !== requestedNegotiatedPrice) {
+    return { ...state, lastError: 'The agreed price is no longer available. Review the listing before buying.' }
+  }
+  const price = requestedNegotiatedPrice ?? listing.askingPrice
   if (clampNumber(state.money) < price) return { ...state, lastError: `Need $${price.toFixed(2)} to buy this listing.` }
   if (!hasInventorySpace(state)) return { ...state, lastError: 'Inventory is full. Make room before buying this listing.' }
   const transactionType = price < listing.askingPrice ? 'negotiated-purchase' as const : 'npc-purchase' as const
@@ -3325,7 +3327,8 @@ function claimQuestStage(state: GameState, questId: string, requestId: string, n
     completedAt: isFinalStage ? now : undefined,
   }
   const moneyReward = Math.min(100, Math.max(0, Number(reward.money ?? 0)))
-  const creditReward = Math.min(10, Math.max(0, Number(reward.openingCredits ?? 0)))
+  const credited = addOpeningCredits(state.dailyRewards.openingCredits, Math.min(10, Number(reward.openingCredits ?? 0)))
+  const creditReward = roundCurrency(credited - state.dailyRewards.openingCredits)
   const career = awardQuestCareerXp(state.career, {
     eventId: stageEventId,
     xp: reward.careerXp ?? 0,
@@ -3336,7 +3339,7 @@ function claimQuestStage(state: GameState, questId: string, requestId: string, n
   return {
     ...state,
     money: roundCurrency(state.money + moneyReward),
-    dailyRewards: { ...state.dailyRewards, openingCredits: roundCurrency(state.dailyRewards.openingCredits + creditReward) },
+    dailyRewards: { ...state.dailyRewards, openingCredits: credited },
     career,
     quests: {
       ...state.quests,
@@ -3392,10 +3395,6 @@ function deliverQuestItem(state: GameState, questId: string, itemId: string, req
 
 function reduceGameState(state: GameState, action: GameAction): GameState {
   switch (action.type) {
-    case 'LICENSE_CAPSULE':
-    case 'OPEN_CAPSULE':
-    case 'BUY_STICKER':
-    case 'SELL_STICKER':
     case 'APPLY_STICKER': {
       const updated = transactSticker(state, action)
       return updated.inventory === state.inventory ? updated : withInventoryValuation(updated)
@@ -3671,7 +3670,7 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
         casesUnlocked: [...state.casesUnlocked, action.caseId],
       }
     case 'PURCHASE_CASE_LICENSE':
-      return withProgressionUnlocks(purchaseCaseLicense(state, action.caseId, action.licenseCost), action.now)
+      return withProgressionUnlocks(purchaseCaseLicense(state, action.caseId), action.now)
     case 'TOGGLE_CASE_FAVORITE':
       if (state.favoriteCaseIds.includes(action.caseId)) {
         return {
@@ -4154,7 +4153,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const withUnlocks = action.type === 'RESET_GAME' || action.type === 'REPLACE_GAME_STATE'
     ? withQuestFeedback
     : latchFeatureUnlocks(withQuestFeedback)
-  const completedState = (
+  const withChallenges = (
     careerXpGained <= 0 ||
     action.type === 'REPLACE_GAME_STATE' ||
     action.type === 'RESET_GAME' ||
@@ -4162,23 +4161,38 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   ) ? withUnlocks : withDailyChallengeProgress(
     withUnlocks, { type: 'career_xp', amount: careerXpGained }, actionNow,
   )
+  let completedState = withChallenges
+  if (careerXpGained > 0 && action.type !== 'REPLACE_GAME_STATE' && action.type !== 'RESET_GAME' && action.type !== 'APPLY_OFFLINE_PROGRESS' && action.type !== 'PRESTIGE') {
+    const reached = getCareerLevelFromXp(withChallenges.career.currentRunXp)
+    let funds = 0
+    for (let level = getCareerLevelFromXp(state.career.currentRunXp) + 1; level <= reached; level++) funds += getLevelOpeningFunds(level)
+    if (funds) {
+      const daily = withChallenges.dailyRewards
+      completedState = { ...withChallenges, dailyRewards: { ...daily, openingCredits: addOpeningCredits(daily.openingCredits, funds) } }
+    }
+  }
   // Claim through this same exported reducer so ledger, Career, and persistence
   // observe exactly the same transactions as a deliberate player claim.
   if (action.type === 'REPLACE_GAME_STATE' || action.type === 'RESET_GAME' || action.type === 'APPLY_OFFLINE_PROGRESS'
     || action.type === 'PRESTIGE' || action.type === 'CLAIM_QUEST_STAGE' || action.type === 'CLAIM_ACHIEVEMENT_REWARD'
     || action.type === 'CLAIM_ALL_ACHIEVEMENT_REWARDS' || action.type === 'CLAIM_DAILY_CHALLENGE') return processOnlineBuyOrders(completedState, action)
-  if (completedState.achievements === state.achievements && completedState.quests === state.quests
+  const questActivity = completedState.quests !== state.quests || completedState.statistics.tradeUpsCompleted !== state.statistics.tradeUpsCompleted || getCareerLevelFromXp(completedState.career.currentRunXp) !== getCareerLevelFromXp(state.career.currentRunXp)
+  if (completedState.achievements === state.achievements && !questActivity
     && completedState.dailyRewards.challenges === state.dailyRewards.challenges) return processOnlineBuyOrders(completedState, action)
 
   let collected = completedState
-  if (completedState.quests !== state.quests) {
+  if (questActivity) {
     for (const quest of QUEST_DEFINITIONS) {
       if (!isQuestUnlocked(collected, quest) || (isQuestUnlocked(state, quest) && getQuestStageStatus(state, quest).complete)) continue
-      const progress = getQuestProgressState(collected, quest)
-      const stage = quest.stages[progress.stageIndex]
-      if (!stage || progress.claimedStageIds.includes(stage.id) || !getQuestStageStatus(collected, quest).complete) continue
-      const requestId = `auto-quest:${quest.id}:${stage.id}:${quest.repeatable ? collected.quests.currentPeriod : collected.economyLedger.currentRunId}`
-      collected = gameReducer(collected, { type: 'CLAIM_QUEST_STAGE', questId: quest.id, requestId, now: actionNow })
+      // A single batch can satisfy several consecutive stages. Stop at the first
+      // incomplete stage, including deliveries which require a player selection.
+      for (let pass = 0; pass < quest.stages.length; pass++) {
+        const progress = getQuestProgressState(collected, quest)
+        const stage = quest.stages[progress.stageIndex]
+        if (!stage || progress.claimedStageIds.includes(stage.id) || !getQuestStageStatus(collected, quest).complete) break
+        const requestId = `auto-quest:${quest.id}:${stage.id}:${quest.repeatable ? collected.quests.currentPeriod : collected.economyLedger.currentRunId}`
+        collected = gameReducer(collected, { type: 'CLAIM_QUEST_STAGE', questId: quest.id, requestId, now: actionNow })
+      }
     }
   }
   const previousChallenges = new Map(state.dailyRewards.challenges.map((entry) => [entry.id, entry]))

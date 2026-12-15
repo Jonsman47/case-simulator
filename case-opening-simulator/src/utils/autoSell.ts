@@ -52,7 +52,7 @@ function isProtectedFromAutoSell(item: SkinInstance, rules: AutoSellRule[]) {
   const specialProtected = duplicateRule?.protectSpecialItems !== false && Boolean(duplicateRule) && isSpecialOrKnife(item)
   const statTrakProtected = Boolean(duplicateRule) && item.statTrak && duplicateRule?.includeStatTrak !== true
   const souvenirProtected = Boolean(duplicateRule) && item.souvenir && duplicateRule?.includeSouvenir !== true
-  return item.isLocked || item.isFavorited || rarePatternProtected || specialProtected || statTrakProtected || souvenirProtected || hasFactoryNewProtection(item, rules)
+  return Boolean(item.stickerGrade) || item.isLocked || item.isFavorited || rarePatternProtected || specialProtected || statTrakProtected || souvenirProtected || hasFactoryNewProtection(item, rules)
 }
 
 function sortDuplicateCopies(inventory: SkinInstance[], skinId: string) {

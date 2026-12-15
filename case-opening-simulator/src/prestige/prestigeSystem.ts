@@ -216,7 +216,7 @@ function tierScale(tier: number) { return 1 + (tier - 1) * 0.45 }
 export function getPrestigePathProgress(state: GameState, tier = getNextPrestigeTier(state.prestigeSystem).tier): PrestigePathProgress[] {
   const scale = tierScale(tier)
   const ledger = state.economyLedger.currentRun
-  const specialDiscoveries = state.career.currentRunDiscoveryKeys.filter((key) => key.includes('rare') || key.includes('exceptional') || key.includes('iconic')).length
+  const specialDiscoveries = state.career.currentRunDiscoveryKeys.filter((key) => key.startsWith('pattern:')).length
   const businessOperations = Object.values(state.business.employees).reduce((sum, employee) => sum + employee.completedOperationCount, 0)
   const make = (id: PrestigePathId, name: string, primaryValue: number, primaryTarget: number, supportValue: number, supportTarget: number, description: string): PrestigePathProgress => ({
     id, name, primaryValue, primaryTarget, supportValue, supportTarget,
@@ -225,11 +225,11 @@ export function getPrestigePathProgress(state: GameState, tier = getNextPrestige
     description,
   })
   return [
-    make('opening', 'Case Opening & Collecting', state.statistics.casesOpened, Math.round(700 * scale), state.career.currentRunDiscoveryKeys.length, Math.round(90 * scale), 'Paid openings plus genuinely new run discoveries.'),
-    make('trading', 'Trading', ledger.realizedTradingProfit, Math.round(12_000 * scale), state.statistics.marketSales, Math.round(18 * scale), 'Ledger-backed realized profit and completed market sales.'),
+    make('opening', 'Case Opening & Collecting', state.statistics.casesOpened, Math.round(320 * scale), state.career.currentRunDiscoveryKeys.length, Math.round(55 * scale), 'Paid openings plus genuinely new run discoveries.'),
+    make('trading', 'Trading', ledger.realizedTradingProfit, Math.round(350 * scale), state.statistics.marketSales, Math.round(12 * scale), 'Ledger-backed realized profit and completed market sales.'),
     make('patterns', 'Pattern Hunting', specialDiscoveries, Math.max(2, Math.round(3 * scale)), state.statistics.patternDrops, Math.max(8, Math.round(12 * scale)), 'Special pattern discoveries; ordinary seed rerolls do not count.'),
-    make('tradeUps', 'Trade-Ups', state.statistics.tradeUpsCompleted, Math.round(25 * scale), ledger.tradeUpOutputValue, Math.round(6_000 * scale), 'Completed contracts and honest output value.'),
-    make('business', 'Business', businessOperations, Math.round(45 * scale), ledger.businessRevenue, Math.round(8_000 * scale), 'Completed employee operations and ledger-backed revenue.'),
+    make('tradeUps', 'Trade-Ups', state.statistics.tradeUpsCompleted, Math.round(16 * scale), ledger.tradeUpOutputValue, Math.round(180 * scale), 'Completed contracts and honest output value.'),
+    make('business', 'Business', businessOperations, Math.round(36 * scale), ledger.businessRevenue, Math.round(300 * scale), 'Completed employee operations and ledger-backed revenue.'),
   ]
 }
 
@@ -241,8 +241,8 @@ export function calculatePrestigeScore(state: GameState, paths = getPrestigePath
   const pathScores = paths.map((path) => clamp100(Math.max(path.primaryValue / Math.max(1, path.primaryTarget), path.supportValue / Math.max(1, path.supportTarget)) * 100)).sort((a, b) => b - a)
   const bestPath = pathScores[0] ?? 0
   const secondPath = pathScores[1] ?? 0
-  const breadth = clamp100(paths.filter((path) => path.supportMet).length / Math.max(1, tier.requiredSupportPaths + 1) * 100)
-  const solvency = clamp100((state.money + getReservedBuyOrderCash(state.marketplace) + state.inventoryValue) / (10_000 * tierScale(tier.tier)) * 100)
+  const breadth = clamp100(paths.filter((path) => path.supportMet || path.primaryMet).length / Math.max(1, tier.requiredSupportPaths + 1) * 100)
+  const solvency = clamp100((state.money + getReservedBuyOrderCash(state.marketplace) + state.inventoryValue) / (1_200 * tierScale(tier.tier)) * 100)
   const protectedItems = state.inventory.filter((item) => item.isLocked || item.isFavorited).length
   const stewardship = clamp100((protectedItems + state.collectionBook.length / 20) / (10 * tierScale(tier.tier)) * 100)
   const total = clamp100(level * .35 + bestPath * .25 + secondPath * .15 + breadth * .10 + solvency * .10 + stewardship * .05)
@@ -264,7 +264,8 @@ export function getPrestigeEligibilityV2(state: GameState) {
   const score = calculatePrestigeScore(state, paths)
   const level = getCareerLevelFromXp(state.career.currentRunXp)
   const primaryCount = paths.filter((path) => path.primaryMet).length
-  const supportCount = paths.filter((path) => path.supportMet && !path.primaryMet).length
+  // A second completed path can support the first. Completing more paths must never revoke eligibility.
+  const supportCount = Math.max(0, paths.filter(path => path.supportMet || path.primaryMet).length - Math.min(primaryCount, tier.requiredPrimaryPaths))
   const blockers = getPrestigeBlockers(state)
   const reasons = [
     ...(level < tier.minimumLevel ? [`Reach Career Level ${tier.minimumLevel}.`] : []),

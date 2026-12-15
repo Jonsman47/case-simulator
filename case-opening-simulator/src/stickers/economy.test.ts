@@ -1,3 +1,5 @@
+import { resolveBuyableListing } from '../marketplace/buyOrders'
+import { getInstantProceeds } from '../marketplace/sellingFees'
 import { describe, expect, it } from 'vitest'
 import { decodeHex } from '@csfloat/cs2-inspect-serializer'
 import { gameReducer } from '../data/gameReducer'
@@ -5,12 +7,13 @@ import { defaultGameState, type GameState } from '../data/gameState'
 import { Rarity, WearCondition, type AppliedSticker, type SkinInstance } from '../data/models'
 import { SKIN_DEFINITIONS } from '../data/skins'
 import { getInstantSaleQuote } from '../marketplace/marketplace'
-import { getInstantProceeds } from '../marketplace/sellingFees'
+import { stickerItems } from './items'
+import { isTradeUpEligibleItem } from '../utils/tradeUp'
 import { generateVirtualListingPage } from '../marketplace/virtualMarket'
 import { getCurrentItemMarketValue } from '../utils/inventory'
 import { parseGameSaveText, serializeGameState } from '../utils/save'
 import { capsules, stickers } from './catalog'
-import { capsuleTiers, craftPremium, licenseCost, openingCost, rollSticker, stickerAsk, stickerQuote } from './economy'
+import { capsuleTiers, craftPremium, licenseCost, openingCost, rollSticker } from './economy'
 import { modelUrl } from './modelView'
 
 const item: SkinInstance = {
@@ -22,43 +25,62 @@ const item: SkinInstance = {
 const design = stickers.find(s => s.price >= 30 && s.price < 60)!
 const placement: AppliedSticker = { stickerId: design.id, x:.52, y:.33, side:'front', rotation:-32 }
 function setup(): GameState {
+  return parseGameSaveText(serializeGameState(legacy()))
+}
+function legacy(): GameState {
   return {...defaultGameState, money:500, inventory:[item,{...item,instanceId:'other'}],
     economyLedger:{...defaultGameState.economyLedger,itemCostBasis:{original:100}},
     stickerBook:{...defaultGameState.stickerBook, counts:{[design.id]:6},basis:{[design.id]:180}},
   }
 }
 function apply(state:GameState, p=placement) {
-  return gameReducer(state,{type:'APPLY_STICKER',instanceId:item.instanceId,revision:state.stickerBook.revision,placement:p})
+  return gameReducer(state,{type:'APPLY_STICKER',instanceId:item.instanceId,stickerInstanceId:state.inventory.find(i=>i.id===design.id)?.instanceId ?? '',revision:state.stickerBook.revision,placement:p})
 }
 
 describe('sticker progression, valuation and ownership',()=>{
   it('hydrates old saves without granting licenses, rerolling skins or losing progress',()=>{
-    const old = JSON.parse(serializeGameState(setup()))
+    const old = JSON.parse(serializeGameState(legacy()))
     delete old.state.stickerBook
     const saved = parseGameSaveText(JSON.stringify(old))
-    expect(saved.inventory).toEqual(setup().inventory)
+    expect(saved.inventory).toEqual(legacy().inventory)
     expect(saved.money).toBe(500)
     expect(saved.stickerBook.counts).toEqual({})
     expect(saved.stickerBook.licenses).toEqual([])
     expect(saved.career).toMatchObject({currentRunXp:0})
   })
-  it('charges once per license and per committed roll and rejects stale commands',()=>{
-    const capsule = capsules[0], capsuleId=capsule.id
-    const start=defaultGameState
-    const unlock = {type:'LICENSE_CAPSULE' as const,capsuleId,revision:0}
-    const open = {type:'OPEN_CAPSULE' as const,capsuleId,roll:.73,revision:1}
-    expect(gameReducer(start,{...open,revision:0}).money).toBe(start.money)
-    expect(gameReducer({...start,money:0},unlock).stickerBook.licenses).toEqual([])
+  it('settles capsule batches with the same cap, ledger, discounts, credits and career as cases',()=>{
+    const capsule = capsules[0], caseId=capsule.id
+    const start={...defaultGameState,money:500,dailyRewards:{...defaultGameState.dailyRewards,openingCredits:.25}}
+    const unlock = {type:'PURCHASE_CASE_LICENSE' as const,caseId}
+    const open = {type:'OPEN_CASE' as const,payload:{caseId,quantity:15,openingEventId:'caps'}}
+    expect(gameReducer(start,open).inventory).toHaveLength(0)
+    expect(gameReducer({...start,money:0},unlock).casesUnlocked).not.toContain(caseId)
     const licensed = gameReducer(start,unlock)
     expect(licensed.money).toBeCloseTo(start.money-licenseCost(capsule))
-    expect(gameReducer(licensed,{...unlock,revision:1}).money).toBe(licensed.money)
-    expect(gameReducer(licensed,{...open,roll:NaN}).money).toBe(licensed.money)
+    expect(gameReducer(licensed,unlock).money).toBe(licensed.money)
     const awarded=gameReducer(licensed,open)
-    expect(awarded.money).toBeCloseTo(licensed.money-openingCost(capsule))
+    expect(awarded.inventory).toHaveLength(10)
+    expect(awarded.statistics.casesOpened).toBe(10)
+    expect(awarded.ui.featureUnlocks.unlockedIds).not.toContain('collection-book')
+    expect(awarded.ui.featureUnlocks.unlockedIds).toContain('market')
+    expect(awarded.career.specializations.caseOpening.currentRunXp).toBeGreaterThan(0)
+    expect(awarded.economyLedger.currentRun.caseOpeningSpend).toBeCloseTo(openingCost(capsule)*10-.25)
+    expect(awarded.inventory.every(i=>i.stickerGrade && !isTradeUpEligibleItem(i))).toBe(true)
+    expect(gameReducer(awarded,open).inventory).toHaveLength(10)
     const restored=parseGameSaveText(serializeGameState(awarded))
-    expect(restored.stickerBook.counts).toEqual({[rollSticker(capsule,.73).id]:1})
-    expect(restored.stickerBook.licenses).toEqual([capsuleId])
-    expect(gameReducer(restored,open).money).toBe(restored.money)
+    expect(restored.casesUnlocked).toContain(caseId)
+    expect(restored.inventory).toEqual(awarded.inventory)
+    const upgrades={...licensed.careerUpgrades,levels:{'case-opening.batch-controls':1}}
+    expect(gameReducer({...licensed,careerUpgrades:upgrades},open).inventory).toHaveLength(15)
+  })
+  it('migrates loose stacks and licenses exactly once and preserves every cent',()=>{
+    const state=legacy()
+    state.stickerBook={...state.stickerBook,licenses:[capsules[0].id],basis:{[design.id]:180.03}}
+    const restored=parseGameSaveText(serializeGameState(parseGameSaveText(serializeGameState(state))))
+    expect(restored.casesUnlocked).toContain(capsules[0].id)
+    const copies=restored.inventory.filter(i=>i.stickerGrade)
+    expect(new Set(copies.map(i=>i.instanceId)).size).toBe(6)
+    expect(copies.reduce((sum,i)=>sum+restored.economyLedger.itemCostBasis[i.instanceId],0)).toBeCloseTo(180.03)
   })
   it('normalizes grades even for skipped tiers, bounds returns and reaches every pool end',()=>{
     for (const c of capsules) {
@@ -72,20 +94,25 @@ describe('sticker progression, valuation and ownership',()=>{
     const roles = capsules.find(c=>c.name.includes('Team Roles'))!
     expect(capsuleTiers(roles)[1].chance).toBeCloseTo(1/26)
   })
-  it('uses the game market clock and rejects stale prices and empty-stack sales',()=>{
-    const tick=1734000000000
-    const initial={...defaultGameState,lastMarketTick:tick}
-    const quote=stickerAsk(design,tick)
-    const order={type:'BUY_STICKER' as const,revision:0,stickerId:design.id,quote}
-    expect(stickerQuote(design,tick)).not.toBe(stickerQuote(design,tick+3600000))
-    expect(gameReducer(initial,{...order,quote:.01}).money).toBe(initial.money)
-    const bought=gameReducer(initial,order)
-    expect(bought.money).toBeCloseTo(initial.money-quote)
-    const sale={type:'SELL_STICKER' as const,revision:1,stickerId:design.id,quote:getInstantProceeds(stickerQuote(design,tick))}
-    const sold=gameReducer(bought,sale)
-    expect(sold.stickerBook.counts).toEqual({})
-    expect(sold.money).toBeLessThan(initial.money)
-    expect(gameReducer(sold,{...sale,revision:2}).money).toBe(sold.money)
+  it('negotiates and lists a sticker through normal CSWEAR and preserves it in escrow',()=>{
+    const skin=stickerItems.get(design.id)!
+    const state={...defaultGameState,money:500}
+    const {virtualMarketEpoch:epoch,virtualMarketSeed:seed}=state.marketplace
+    const listing=generateVirtualListingPage({skin,marketValues:state.marketValues,epoch,seed}).listings[0]
+    const listingId=listing.id, offer=listing.reservationPrice
+    expect(listing.fairMarketValue).toBe(design.price)
+    const negotiated=gameReducer(state,{type:'NEGOTIATE_MARKET_LISTING',listing,listingId,offer})
+    const bought=gameReducer(negotiated,{type:'BUY_MARKET_LISTING',listingId,listing,requestId:'purchase',negotiatedPrice:offer})
+    expect(bought.money).toBeCloseTo(500-offer)
+    const itemId=bought.inventory[0].instanceId
+    expect(bought.economyLedger.itemCostBasis[itemId]).toBe(offer)
+    const listed=gameReducer(bought,{type:'LIST_ITEM_ON_MARKET',itemId,askingPrice:design.price,requestId:'sell'})
+    const restored=parseGameSaveText(serializeGameState(listed))
+    expect(restored.inventory).toHaveLength(0)
+    expect(restored.marketplace.playerListings[0].item).toEqual(bought.inventory[0])
+    const sold=gameReducer(restored,{type:'TICK_MARKETPLACE',now:Date.now()+60_000,prng:()=>0})
+    expect(sold.statistics.marketSales).toBe(1)
+    expect(sold.money).toBeGreaterThan(bought.money)
   })
   it('limits five exact placements, rejects invalid surfaces and transfers acquisition cost',()=>{
     const start=setup()
@@ -94,14 +121,14 @@ describe('sticker progression, valuation and ownership',()=>{
     expect(apply({...start,inventory:[{...item,weapon:'Karambit'}]}).stickerBook).toEqual(start.stickerBook)
     let state=start
     for(let i=0;i<6;i++) state=apply(state,{...placement,x:.3+.11*i,side:i%2?'back':'front'})
-    expect(state.stickerBook.counts[design.id]).toBe(1)
+    expect(state.inventory.filter(i=>i.id===design.id).length).toBe(1)
     expect(state.economyLedger.itemCostBasis.original).toBe(250)
     const restored=parseGameSaveText(serializeGameState(state))
     expect(restored.inventory[0].appliedStickers).toHaveLength(5)
     expect(restored.inventory[1].appliedStickers).toBeUndefined()
     expect(restored.inventory[0].appliedStickers).toEqual(state.inventory[0].appliedStickers)
-    expect(restored.inventoryValue).toBeCloseTo(200+craftPremium(state.inventory[0]))
-    expect(restored.stickerBook.basis?.[design.id]).toBe(30)
+    expect(restored.inventoryValue).toBeCloseTo(200+design.price+craftPremium(state.inventory[0]))
+    expect(restored.economyLedger.itemCostBasis[restored.inventory[2].instanceId]).toBe(30)
   })
   it('values matching and separated placements, bounding the premium below loose value',()=>{
     const single=craftPremium({...item,appliedStickers:[placement]})
@@ -116,14 +143,14 @@ describe('sticker progression, valuation and ownership',()=>{
     expect(estimate).toBeCloseTo(100+craftPremium(state.inventory[0]))
     expect(getInstantSaleQuote(state.inventory[0],state.marketValues).value).toBe(getInstantProceeds(estimate))
     const listed=gameReducer(state,{type:'LIST_ITEM_ON_MARKET',itemId:item.instanceId,askingPrice:100,requestId:'list-craft',now:1})
-    expect(apply(listed).stickerBook.counts[design.id]).toBe(5)
+    expect(apply(listed).inventory.filter(i=>i.id===design.id).length).toBe(5)
     const restored=parseGameSaveText(serializeGameState(listed))
     expect(restored.marketplace.playerListings[0].item.appliedStickers).toEqual([placement])
     const sold=gameReducer(restored,{type:'TICK_MARKETPLACE',now:1000,prng:()=>0})
     expect(sold.marketplace.transactions[0].item.appliedStickers).toEqual([placement])
     expect(sold.money).toBe(599)
     expect(sold.economyLedger.currentRun.realizedTradingProfit).toBe(-31)
-    expect(sold.stickerBook.counts[design.id]).toBe(5)
+    expect(sold.inventory.filter(i=>i.id===design.id).length).toBe(5)
   })
   it('regenerates deterministic NPC crafts and honors them in a negotiated purchase',()=>{
     const skin=SKIN_DEFINITIONS.find(s=>s.weapon==='P250')!
@@ -151,4 +178,24 @@ describe('sticker progression, valuation and ownership',()=>{
     expect(data.accountid).toBeUndefined()
     expect(data.itemid).toBeUndefined()
   })
+})
+
+it('refreshes a quote after a tick and never silently substitutes the full price', () => {
+  const skin = stickerItems.get(design.id)!
+  const { marketplace, marketValues } = defaultGameState
+  const { virtualMarketEpoch: epoch, virtualMarketSeed: seed } = marketplace
+  const original = generateVirtualListingPage({ skin, marketValues, epoch, seed }).listings[0]
+  const listingId = original.id
+  const updated = { ...marketValues, [skin.id]: design.price * .5 }
+  const state = { ...defaultGameState, money: 500, marketValues: updated }
+  const listing = resolveBuyableListing(marketplace, skin, updated, listingId, Date.now())!
+  expect(listing.askingPrice).not.toBe(original.askingPrice)
+  const send = { type: 'NEGOTIATE_MARKET_LISTING', listingId, offer: listing.reservationPrice } as const
+  const stale = gameReducer(state, { ...send, listing: original })
+  expect(stale.lastError).toMatch(/changed/)
+  const chat = gameReducer(stale, { ...send, listing })
+  expect(chat.marketplace.npcListings[0].negotiation?.round).toBe(1)
+  const buy = { type: 'BUY_MARKET_LISTING', listingId, listing, negotiatedPrice: send.offer, requestId: 'tick' } as const
+  expect(gameReducer(state, buy).money).toBe(500)
+  expect(gameReducer(chat, buy).money).toBeCloseTo(500 - send.offer)
 })

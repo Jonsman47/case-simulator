@@ -283,7 +283,7 @@ test('Career XP, rank progress, and save reload remain consistent', async ({ pag
   await dismissTutorial(page)
   await expect(page.getByRole('main').getByRole('heading', { name: 'Career & Upgrades' })).toBeVisible()
   await expect(page.getByTestId('career-level')).toHaveText('1')
-  await expect(page.getByTestId('career-rank')).toHaveText('Case Addict')
+  await expect(page.getByTestId('career-rank')).toHaveText('New Collector')
 
   await page.goto('/work')
   await page.getByRole('button', { name: 'Play Sort Boxes' }).click()
@@ -305,7 +305,7 @@ test('Career XP, rank progress, and save reload remain consistent', async ({ pag
     envelope.state.career.currentRunXp = rankXp
     envelope.state.career.lifetimeXp = Math.max(envelope.state.career.lifetimeXp, rankXp)
     localStorage.setItem(key, JSON.stringify(envelope))
-  }, { key: saveKey, rankXp: 67_919 })
+  }, { key: saveKey, rankXp: 7_532 })
   await page.reload()
   await expect(page.getByTestId('career-level')).toHaveText('15')
   await expect(page.getByTestId('career-rank')).toHaveText('Independent Trader')
@@ -319,8 +319,7 @@ test('Prestige preserves a Vault item and verified recovery replaces rather than
   await page.waitForFunction((key) => (JSON.parse(localStorage.getItem(key) ?? '{}').state?.inventory?.length ?? 0) > 0, saveKey)
   const before = await readSave(page)
   const kept = before.state.inventory[0]
-  const level = 25
-  const xp = Math.round(850 * Math.pow(level - 1, 1.66) + 5_000 * Math.pow(Math.max(0, level - 25), 1.3))
+  const xp = 16_992
   before.state.money = 20_000
   before.state.inventoryValue = Math.max(25_000, before.state.inventoryValue)
   before.state.statistics.casesOpened = 800
@@ -414,8 +413,8 @@ test('Business hires, funds, schedules, and persists a paid Case Operator', asyn
   await dismissTutorial(page)
   const seeded = await readSave(page)
   seeded.state.money = 10_000
-  seeded.state.career.currentRunXp = 67_919
-  seeded.state.career.lifetimeXp = Math.max(seeded.state.career.lifetimeXp, 67_919)
+  seeded.state.career.currentRunXp = 7_532
+  seeded.state.career.lifetimeXp = Math.max(seeded.state.career.lifetimeXp, 7_532)
   await page.addInitScript(({ envelope, key }) => {
     if (sessionStorage.getItem('business-career-seeded')) return
     localStorage.setItem(key, JSON.stringify(envelope))
@@ -917,7 +916,7 @@ test('Poop Cleaning requires disposal and grants its reward exactly once', async
 test('Market remains a dedicated price checker and links each skin to CSWEAR supply', async ({ page }) => {
   await page.goto('/market')
   await dismissTutorial(page)
-  const sort = page.getByRole('combobox', { name: 'Sort Skins' })
+  const sort = page.getByRole('combobox', { name: 'Sort items' })
   await expect(sort).toHaveValue('highest-maximum')
   await expect(page.getByText('Valid price range')).toBeVisible()
   const readVisibleRanges = async () => page.getByTestId('market-row').evaluateAll((rows) => rows.slice(0, 3).map((row) => {
@@ -929,7 +928,7 @@ test('Market remains a dedicated price checker and links each skin to CSWEAR sup
   await sort.selectOption('lowest-minimum')
   ranges = await readVisibleRanges()
   expect(ranges[0][0]).toBeLessThanOrEqual(ranges[1][0])
-  await page.getByRole('searchbox', { name: /search skins/i }).fill('Fade')
+  await page.getByRole('searchbox', { name: /search items/i }).fill('Fade')
   await expect(page.getByRole('button', { name: /View Active Listings on CSWEAR \([\d,]+\)/ }).first()).toBeVisible()
   const row = page.getByTestId('market-row').first()
   await expect(row).toBeVisible()
@@ -979,7 +978,7 @@ test('CSWEAR navigates catalog, infinitely loads stable offers, and purchases on
   expect(after.state.marketplace.removedVirtualListingIds.length).toBeGreaterThan(0)
 })
 
-test('CSWEAR negotiation shortcuts only prepare a manual percentage offer', async ({ page }) => {
+test('CSWEAR negotiation shortcuts prepare a manual offer and Send offer gets a reply', async ({ page }) => {
   await page.goto('/cswear')
   await dismissTutorial(page)
   await page.getByRole('textbox', { name: 'Search skin markets' }).fill('P250 Sand Dune')
@@ -990,7 +989,15 @@ test('CSWEAR negotiation shortcuts only prepare a manual percentage offer', asyn
   const asking = Number(askingText?.match(/asking \$([\d,.]+)/)?.[1].replaceAll(',', ''))
   await dialog.getByRole('button', { name: '-10%' }).click()
   await expect(dialog.getByRole('spinbutton', { name: 'Offer amount' })).toHaveValue((asking * .9).toFixed(2))
-  await expect(dialog.getByText('Round 0')).toBeVisible()
+  await expect(dialog.getByText(/Round 0/)).toBeVisible()
+  await dialog.getByRole('button', {name:'Send offer'}).click()
+  await expect(dialog.getByText(/Round 1/)).toBeVisible()
+  await expect(dialog.getByText(/Offer \$/)).toBeVisible()
+  await expect(dialog.getByText('Typing…')).toHaveCount(0, {timeout: 10000})
+  const agree = dialog.getByRole('button', {name:'Agree on price'})
+  if (await agree.isVisible()) await agree.click()
+  await dialog.getByRole('button', {name:/Buy for/}).click()
+  await expect.poll(async () => (await readSave(page)).state.statistics.marketPurchases).toBe(1)
 })
 
 test('Inventory lists the exact selected item on CSWEAR through review and escrow', async ({ page }) => {
@@ -1003,7 +1010,7 @@ test('Inventory lists the exact selected item on CSWEAR through review and escro
   await page.locator('article[title="Tap to inspect, long press to select"]').first().click()
   await page.getByTestId('item-detail-backdrop').getByRole('button', { name: 'List on CSWEAR' }).click()
   await expect(page).toHaveURL(new RegExp(`/cswear\\?tab=sell&item=${itemId}`))
-  const itemSelect = page.locator('section').filter({ has: page.getByRole('heading', { name: 'List a Skin for Sale' }) }).first().locator('select').first()
+  const itemSelect = page.locator('section').filter({ has: page.getByRole('heading', { name: 'List an Item for Sale' }) }).first().locator('select').first()
   await expect(itemSelect).toHaveValue(itemId)
   await expect(page.getByText('Estimated Cash After Fees')).toBeVisible()
   await page.getByRole('button', { name: 'Review Listing' }).click()

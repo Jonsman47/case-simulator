@@ -3,6 +3,7 @@ export interface WalkthroughStep {
   body: string
   target: string
   recovery?: string
+  advanceOn?: 'click' | 'input'
 }
 
 export interface FeatureWalkthrough {
@@ -22,7 +23,8 @@ export const FEATURE_WALKTHROUGHS: readonly FeatureWalkthrough[] = [
     { title: 'See your collection', body: 'The Collection Book records skins you discover. Open a card to see its details and progress.', target: '[data-onboarding-target="collection-book"]' },
   ] },
   { id: 'market', label: 'Market Price Checker', path: '/market', steps: [
-    { title: 'Check current values', body: 'Search the catalog to see simulated market values. Prices can change as market events run.', target: '[data-onboarding-target="market-catalog"]' },
+    { title: 'Check current values', body: 'Type Sticker or the name of a design you own. Different copies of a skin can have different prices.', target: '[placeholder="Search skins, stickers or rarity"]', advanceOn: 'input' },
+    { title: 'Look inside one price', body: 'Select a row to inspect it. The green number is an estimate. A quick sale pays 85% of the estimate for your exact copy.', target: '[data-testid="market-row"]', recovery: 'Try a shorter search to find a match.' },
   ] },
   { id: 'cases', label: 'Case Opening', path: '/cases', steps: [
     { title: 'Choose a case', body: 'Select a case here. Each has its own price and possible skins.', target: '[data-onboarding-target="starter-case"]' },
@@ -43,17 +45,17 @@ export const FEATURE_WALKTHROUGHS: readonly FeatureWalkthrough[] = [
     { title: 'Play at your pace', body: 'Open a job when ready. The guide will not start a round or claim a reward.', target: '[data-guide-target="work-play"]' },
   ] },
   { id: 'trade-ups', label: 'Trade-Ups', path: '/trade-ups', steps: [
-    { title: 'Choose compatible skins', body: 'Start with one eligible skin. The picker then shows only inputs compatible with that contract.', target: '[data-testid="trade-up-picker-panel"]' },
-    { title: 'Rarity and edition', body: 'Inputs must satisfy the same contract rarity and edition rules. Filters help you browse without changing eligibility.', target: '[data-testid="trade-up-picker-panel"]' },
+    { title: 'Choose compatible skins', body: 'Select a spare skin to start a preview. You can remove it again for free.', target: '[data-testid="trade-up-inventory-item"]', advanceOn: 'click' },
+    { title: 'Rarity and edition', body: 'Choose the same rarity color. Keep regular copies together and copies with a StatTrak counter together. Locked favorites stay safe.', target: '[data-testid="trade-up-picker-panel"]' },
     { title: 'Fill the contract', body: 'Use ten compatible skins, or five for an eligible Covert contract. Quick-fill uses one valid pool.', target: '[data-testid="trade-up-contract-panel"]' },
-    { title: 'Review possible results', body: 'Possible outputs, expected value and ROI are estimates across many contracts, not a promise.', target: '[data-testid="trade-up-workbench"]' },
+    { title: 'Review possible results', body: 'The expected value averages every possible result by its chance. Even a profitable average can produce a loss.', target: '[data-testid="trade-up-workbench"]' },
     { title: 'Review before execution', body: 'Every input is permanently consumed when you execute. This guide never signs a contract.', target: '[data-testid="trade-up-contract-panel"]' },
   ] },
   { id: 'cswear', label: 'CSWEAR', path: '/cswear', steps: [
-    { title: 'Search the market', body: 'Search and filter simulated skin markets to narrow the offers.', target: '[placeholder="Search all skins"]', recovery: 'The market catalog must be open to show its search control.' },
-    { title: 'Compare prices', body: 'A market card shows an estimated starting price and offer count. Check an exact listing before buying.', target: '[data-guide-target="cswear-catalog"]', recovery: 'Return to the market catalog to compare offers.' },
-    { title: 'Buying and negotiating', body: 'A listing shows its asking price, Float and Pattern. Negotiation can change the price, but never buys automatically.', target: '[data-guide-target="cswear-market"]', recovery: 'Open a skin market to review its listings.' },
-    { title: 'Your listings', body: 'Listed skins stay in escrow until a sale or cancellation. Selling costs 1%, or less with Career’s Fee Desk. Instant Sell deducts 15%.', target: '[data-guide-target="cswear-tabs"]', recovery: 'Use the CSWEAR tabs to find your listings.' },
+    { title: 'Search the market', body: 'Try typing Sticker or a skin name. Each result groups all sellers of that design.', target: '[placeholder="Search skins or stickers"]', advanceOn: 'input', recovery: 'The market catalog must be open to show its search control.' },
+    { title: 'Compare prices', body: 'Pick a design to see sellers. A low starting price might be for a more worn copy.', target: '[data-guide-target="cswear-catalog"]', recovery: 'Return to the market catalog to compare offers.' },
+    { title: 'Buying and negotiating', body: 'Choose Negotiate. Tap −10% and send the offer. If the seller agrees, Buy confirms the trade. You can leave without buying.', target: '[data-guide-target="negotiate"]', advanceOn: 'click', recovery: 'Open a skin market to review its listings.' },
+    { title: 'Your listings', body: 'Listed items return to Inventory if you cancel. Selling costs 1%, or less with Career’s Fee Desk. Instant Sell deducts 15%.', target: '[data-guide-target="cswear-tabs"]', recovery: 'Use the CSWEAR tabs to find your listings.' },
   ] },
   { id: 'career', label: 'Career & Upgrades', path: '/career', steps: [
     { title: 'Level and XP', body: 'Real gameplay adds Career XP. Your level and rank show your progress.', target: '[data-guide-target="career-progress"]' },
@@ -62,8 +64,8 @@ export const FEATURE_WALKTHROUGHS: readonly FeatureWalkthrough[] = [
     { title: 'Purchase when ready', body: 'An unlocked upgrade still has a cash cost. The guide never buys it.', target: '[aria-labelledby="upgrade-explorer-title"]' },
   ] },
   { id: 'business', label: 'Business', path: '/business', steps: [
-    { title: 'Hire an employee', body: 'Employee roles unlock at Career levels. Review the role and hiring cost first.', target: '[data-guide-target="business-employees"]' },
-    { title: 'Operating funds and wages', body: 'Employees need a budget and earn wages while active. Keep enough cash to run them.', target: '[data-guide-target="business-budget"]', recovery: 'Select an employee to see its operating controls.' },
+    { title: 'Hire an employee', body: 'Read the Case Operator card. A hire is a one-time cost. A shift also needs wages and money for each opening.', target: '[data-guide-target="business-employees"]' },
+    { title: 'Operating funds and wages', body: 'Start small. Set aside wages, fund a few openings and set a stop-loss to limit spending. You can leave your team paused.', target: '[data-guide-target="business-budget"]', recovery: 'Select an employee to see its operating controls.' },
     { title: 'Start and pause', body: 'You control when an employee works. Review its settings before starting.', target: '[data-guide-target="business-controls"]', recovery: 'Select or hire an employee to see its controls.' },
     { title: 'Research and alerts', body: 'Research and alerts help you watch market activity without making a purchase.', target: '[data-guide-target="business-research"]', recovery: 'Open the Research & alerts section.' },
   ] },

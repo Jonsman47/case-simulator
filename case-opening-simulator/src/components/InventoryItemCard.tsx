@@ -192,7 +192,7 @@ export const InventoryItemCard = memo(function InventoryItemCard({
               onClick={handleSelectionClick}
               type="checkbox"
             />
-          ) : <Quality item={item} rating={quality} />}
+          ) : item.stickerGrade ? null : <Quality item={item} rating={quality} />}
           {copies > 1 && <span className="collector-copies" title={`${copies} copies of this finish`}>×{copies}</span>}
           <button
             aria-label={item.isLocked ? 'Unlock item' : 'Lock item'}
@@ -224,17 +224,18 @@ export const InventoryItemCard = memo(function InventoryItemCard({
           <span title={rarity}>{rarity.replace(' Grade', '')}</span>
         </div>
         <h3 title={item.weapon+' | '+item.finish}>{item.finish}</h3>
-        <div className="collector-condition">
+        {item.stickerGrade ? <div className="collector-condition"><span className="truncate">{item.collections?.[0]}</span></div> : <><div className="collector-condition">
           <span>{getWearLabel(item.wear)}</span>
           <span title="Wear float">{item.floatValue.toFixed(6)}</span>
         </div>
         <div className="collector-gauge" aria-hidden="true">
           <i style={{left: `${item.floatValue * 100}%`}} />
         </div>
+</>}
         <div className="collector-bottom">
-          <span className="collector-pattern" data-special={isSpecialPattern(item) || undefined} title={patternTitle}>
+          <span className="collector-pattern" data-special={isSpecialPattern(item) || undefined} title={item.stickerGrade ?? patternTitle}>
             {isSpecialPattern(item) && <Sparkles size={12}/>}
-            <span className="truncate">{paintLabel(item)}</span>
+            <span className="truncate">{item.stickerGrade ? 'Unapplied' : paintLabel(item)}</span>
             {item.paintSeed !== undefined && <span>#{item.paintSeed}</span>}
           </span>
           <strong title={`Estimated Value · ${confidence === 'market' ? 'Market' : 'Fallback'}`}>

@@ -2,6 +2,7 @@ import { CASE_DEFINITIONS } from '../data/cases'
 import type { Prng } from '../data/dropLogic'
 import { CaseStatus, Rarity, type CaseDefinition, type SkinBase } from '../data/models'
 import { SKIN_DEFINITIONS } from '../data/skins'
+import { marketCatalog } from '../stickers/items'
 
 export type MarketTrendArrow = '↑' | '↓' | '→'
 export type MarketEventType =
@@ -311,18 +312,18 @@ export const PREDEFINED_MARKET_EVENTS: MarketEvent[] = predefinedMarketEventType
   }
 })
 
-export function createInitialMarketValues(skins: SkinBase[] = SKIN_DEFINITIONS) {
+export function createInitialMarketValues(skins: SkinBase[] = marketCatalog) {
   return Object.fromEntries(skins.map((skin) => [skin.id, roundMarketValue(skin.baseValue)]))
 }
 
-export function createInitialMarketTrends(skins: SkinBase[] = SKIN_DEFINITIONS) {
+export function createInitialMarketTrends(skins: SkinBase[] = marketCatalog) {
   return Object.fromEntries(skins.map((skin) => [skin.id, '→' as MarketTrendArrow]))
 }
 
 export function createInitialMarketHistory({
   marketValues,
   now = Date.now(),
-  skins = SKIN_DEFINITIONS,
+  skins = marketCatalog,
 }: {
   marketValues?: Record<string, number>
   now?: number
@@ -638,7 +639,7 @@ export function appendMarketPriceHistory({
   marketHistory = {},
   marketValues,
   now = Date.now(),
-  skins = SKIN_DEFINITIONS,
+  skins = marketCatalog,
   trackedSkinIds,
 }: {
   marketHistory?: MarketPriceHistory
@@ -726,7 +727,7 @@ export function tickMarket({
   now = Date.now(),
   prng = Math.random,
   recordHistory = true,
-  skins = SKIN_DEFINITIONS,
+  skins = marketCatalog,
   trackedSkinIds,
   upcomingEvents = [],
 }: MarketTickInput): MarketTickResult {

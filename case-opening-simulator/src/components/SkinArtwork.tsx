@@ -40,13 +40,14 @@ function measure(image: HTMLImageElement) {
 
 interface ArtworkProps {
   item: Pick<SkinInstance, 'weapon' | 'image' | 'appliedStickers'>
+  overlay?: React.ReactNode
   alt?: string
   className?: string
   side?: Side
 }
 
 /** Place in a sized box. Shows the more decorated side unless explicitly set. */
-export const SkinArtwork = memo(function SkinArtwork({ item, alt = '', className = '', side }: ArtworkProps) {
+export const SkinArtwork = memo(function SkinArtwork({ item, alt = '', className = '', side, overlay }: ArtworkProps) {
   const [loaded, setLoaded] = useState<{ source: string; url: string; bounds: ReturnType<typeof measure> }>()
   const box = loaded?.source === item.image ? loaded.bounds : undefined
   const art = appliedArt(item)
@@ -99,6 +100,7 @@ export const SkinArtwork = memo(function SkinArtwork({ item, alt = '', className
             ))}
           </span>
         )}
+        {box && overlay}
       </span>
     </span>
   )

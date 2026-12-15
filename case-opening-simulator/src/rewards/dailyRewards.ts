@@ -128,9 +128,9 @@ const openingChallengeTemplates: ChallengeTemplate[] = [
 const supportChallengeTemplates: ChallengeTemplate[] = [
   {
     type: DailyChallengeType.SellValue,
-    title: 'Sell $25 in skins',
-    description: 'Sell skins worth $25 through any supported selling method.',
-    target: 25,
+    title: 'Sell $5 in items',
+    description: 'Earn $5 selling spare skins or stickers.',
+    target: 5,
     reward: { money: 4 },
   },
   {
@@ -378,7 +378,7 @@ function getChallengeProgress(
 
 export function addOpeningCredits(currentBalance: number, amount: number) {
   return roundCurrency(Math.min(
-    MAX_OPENING_CREDIT_BALANCE,
+    Math.max(currentBalance, MAX_OPENING_CREDIT_BALANCE),
     Math.max(0, currentBalance) + Math.max(0, amount),
   ))
 }

@@ -58,10 +58,8 @@ describe('Career XP curve and ranks', () => {
   it('uses the balanced cumulative formula monotonically through level 100', () => {
     expect(getCumulativeXpForLevel(1)).toBe(0)
     for (let level = 1; level <= CAREER_LEVEL_CAP; level += 1) {
-      const expected = Math.round(
-        850 * Math.pow(level - 1, 1.66) +
-        5_000 * Math.pow(Math.max(0, level - 25), 1.3),
-      )
+      const n = level - 1
+      const expected = 300 * n + 17 * n ** 2 + 3 * Math.max(0, n - 54) ** 2
       expect(getCumulativeXpForLevel(level)).toBe(expected)
       if (level > 1) {
         expect(getCumulativeXpForLevel(level)).toBeGreaterThan(getCumulativeXpForLevel(level - 1))
@@ -144,8 +142,8 @@ describe('Career XP event pipeline', () => {
       performance: 1,
     })
 
-    expect(completed.career.specializations.work.currentRunXp).toBe(45)
-    expect(replayed.career.specializations.work.currentRunXp).toBe(45)
+    expect(completed.career.specializations.work.currentRunXp).toBe(65)
+    expect(replayed.career.specializations.work.currentRunXp).toBe(65)
   })
 
   it('uses known item cost basis for realized trade XP and rejects self-trades', () => {
@@ -267,4 +265,33 @@ describe('Career save migration', () => {
     expect(loaded.career.recentEvents).toEqual([])
     expect(loaded.career.legacyAchievementIds).toContain('first_case_opened')
   })
+})
+
+it('keeps lifetime discoveries and rewards the first rediscovery of a new run only', () => {
+  const base = makeState()
+  const item = makeItem({ pattern: undefined })
+  const acquire = (state: GameState, instanceId: string) => recordCareerAction(state, {
+    ...state, inventory: [...state.inventory, { ...item, instanceId }],
+  }, { type: 'BUY_MARKET_LISTING', listingId: instanceId, requestId: instanceId })
+  const first = acquire(base, 'first')
+  const next = { ...first, inventory: [], prestigeLevel: 1, career: startNextCareerRun(first.career, 'second', 3000),
+    collectionBook: [{ skinId: item.id, foundWearConditions: [item.wear], timesFound: 1, firstFoundAt: 2000 }] }
+  const found = acquire(next, 'again')
+  expect(found.career.currentRunDiscoveryKeys).toHaveLength(2)
+  expect(found.career.lifetimeDiscoveryKeys).toEqual(first.career.lifetimeDiscoveryKeys)
+  expect(found.career.currentRunXp).toBeGreaterThan(0)
+  expect(found.career.currentRunXp).toBeLessThan(first.career.currentRunXp)
+  expect(acquire(found, 'duplicate').career.currentRunXp).toBe(found.career.currentRunXp)
+})
+
+it('awards opening funds once when a Work payment crosses level 3', () => {
+  const base = makeState()
+  const xp = getCumulativeXpForLevel(3) - 1
+  const start = { ...base, career: { ...base.career, currentRunXp: xp, lifetimeXp: xp },
+    dailyRewards: { ...base.dailyRewards, openingCredits: 0, challenges: [] } }
+  const action = { type: 'COMPLETE_WORK_MINIGAME', gameId: 'precisionStrike', now: Date.now(), performance: 1 } as const
+  const paid = gameReducer(start, action)
+  const replay = gameReducer(paid, action)
+  expect(paid.dailyRewards.openingCredits).toBeGreaterThanOrEqual(3)
+  expect(replay.dailyRewards.openingCredits).toBe(paid.dailyRewards.openingCredits)
 })

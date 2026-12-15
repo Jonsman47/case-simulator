@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DiamondMinerJob } from './WorkExpansionGames'
 
 const dispatch = vi.hoisted(() => vi.fn())
-vi.mock('../hooks/useGame', () => ({ useGame: () => ({ dispatch, state: { upgrades: {}, learnedSkillNodeIds: [] } }) }))
+vi.mock('../hooks/useGame', () => ({ useGame: () => ({ dispatch, state: { career: {currentRunXp:0}, upgrades: {}, learnedSkillNodeIds: [] } }) }))
 
 describe('Work expansion input', () => {
   afterEach(cleanup)

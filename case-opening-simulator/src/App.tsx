@@ -61,7 +61,8 @@ function FeatureRoute({ children, id }: { children: ReactNode; id: FeatureId }) 
   const { state } = useGame()
   const feature = getFeatureProgress(state).find((entry) => entry.id === id)
   if (feature?.unlocked) return <>{children}</>
-  return <section className="grid w-full min-h-64 place-items-center border border-cs-border bg-cs-surface p-4 text-center"><div className="max-w-lg"><p className="font-mono text-xs uppercase text-rarity-special">Feature locked</p><h2 className="mt-2 text-xl font-semibold">{feature?.name}</h2><p className="mt-2 text-sm text-cs-muted">{feature?.description}</p><p className="mt-2 text-sm text-cs-muted">Progress: {feature?.current}/{feature?.target}</p><Link className="mt-4 inline-flex min-h-11 items-center border border-rarity-special px-4 text-sm text-rarity-special" to={id === 'business' || id === 'prestige' ? '/career' : id === 'market' ? '/inventory' : id === 'cswear' ? '/work' : '/cases'}>Continue progressing</Link></div></section>
+  const [path, label] = id === 'business' || id === 'prestige' || id === 'cswear' ? ['/career', 'See how to earn experience'] : id === 'market' && state.inventory.length ? ['/inventory', 'Review your items'] : ['/cases', 'Browse cases']
+  return <section className="grid w-full min-h-64 place-items-center border border-cs-border bg-cs-surface p-4 text-center"><div className="max-w-lg"><p className="font-mono text-xs uppercase text-rarity-special">Feature locked</p><h2 className="mt-2 text-xl font-semibold">{feature?.name}</h2><p className="mt-2 text-sm text-cs-muted">{feature?.description}</p><p className="mt-2 text-sm text-cs-muted">Progress: {feature?.current}/{feature?.target}</p><Link className="mt-4 inline-flex min-h-11 items-center border border-rarity-special px-4 text-sm text-rarity-special" to={path}>{label}</Link></div></section>
 }
 
 function App() {

@@ -93,7 +93,7 @@ export function getNextTradeUpRarity(rarity: Rarity) {
 }
 
 export function isTradeUpEligibleItem(item: SkinInstance) {
-  return Boolean(getNextTradeUpRarity(item.rarity)) && !item.isLocked && !item.isFavorited && !isExceptionalPattern(item)
+  return !item.stickerGrade && Boolean(getNextTradeUpRarity(item.rarity)) && !item.isLocked && !item.isFavorited && !isExceptionalPattern(item)
 }
 
 export function getTradeUpEditionGroup(items: Pick<SkinInstance, 'statTrak'>[]): TradeUpAnalysis['editionGroup'] {
@@ -105,6 +105,7 @@ export function getTradeUpEditionGroup(items: Pick<SkinInstance, 'statTrak'>[]):
 }
 
 export function getTradeUpCompatibilityReason(candidate: SkinInstance, selectedItems: SkinInstance[]) {
+  if (candidate.stickerGrade) return 'Only skins can be used in a trade-up.'
   if (candidate.isLocked) return 'Locked items are protected and cannot be consumed.'
   if (candidate.isFavorited) return 'Favorited items are protected and cannot be consumed.'
   if (isExceptionalPattern(candidate)) return 'Exceptional Patterns are protected from contracts.'
@@ -261,7 +262,7 @@ export function analyzeTradeUp({
   const inputRarity = getTradeUpInputRarity(inputItems)
   const outcomeRarity = inputRarity ? getNextTradeUpRarity(inputRarity) : undefined
   const inputCount = getTradeUpInputCount(inputRarity)
-  const hasProtectedItems = inputItems.some((item) => item.isLocked || item.isFavorited || isExceptionalPattern(item))
+  const hasProtectedItems = inputItems.some((item) => item.stickerGrade || item.isLocked || item.isFavorited || isExceptionalPattern(item))
   const isCorrectCount = inputItems.length === inputCount
   const isSameRarity = Boolean(inputRarity)
   const statTrakCount = inputItems.filter((item) => item.statTrak).length
@@ -317,19 +318,44 @@ export function suggestBestTradeUps({
   inputCostMultiplier = 1,
   inventory,
   limit = 3,
+  exploreAlternatives = false,
   marketValues,
 }: {
   inputCostMultiplier?: number
   inventory: SkinInstance[]
   limit?: number
+  exploreAlternatives?: boolean
   marketValues: Record<string, number>
 }): TradeUpSuggestion[] {
   const suggestions: TradeUpSuggestion[] = []
   for (const group of getSuggestionCandidateGroups(inventory)) {
     const inputCount = getTradeUpInputCount(group[0]?.rarity)
-    const inputItems = [...group].sort((a, b) => getTradeUpItemValue(a, marketValues) - getTradeUpItemValue(b, marketValues)).slice(0, inputCount)
-    const analysis = analyzeTradeUp({ inputCostMultiplier, inputItems, marketValues })
-    if (analysis.canTradeUp && analysis.hasCompleteValuation && analysis.expectedProfit > PROFITABLE_TRADE_UP_EPSILON) suggestions.push({ analysis, inputItems, score: analysis.expectedProfit })
+    const cheapest = [...group].sort((a,b)=>getTradeUpItemValue(a,marketValues)-getTradeUpItemValue(b,marketValues))
+    // Wider specialist scans compare distinct bundles, including single-source
+    // alternatives whose outcome pool differs from the cheapest mixed bundle.
+    const pools = [cheapest]
+    if (exploreAlternatives) {
+      const bySource = new Map<string, SkinInstance[]>()
+      for (const item of cheapest) {
+        const key = item.collections?.[0] ?? item.caseIds[0] ?? item.id
+        const pool = bySource.get(key) ?? []
+        pool.push(item)
+        bySource.set(key, pool)
+      }
+      pools.push(...bySource.values())
+    }
+    const seen = new Set<string>()
+    for (const pool of pools) {
+      for (let offset=0; offset+inputCount<=pool.length && seen.size<limit; offset+=inputCount) {
+        const inputItems = pool.slice(offset,offset+inputCount)
+        const key = inputItems.map(i=>i.instanceId).join('|')
+        if (seen.has(key)) continue
+        seen.add(key)
+        const analysis = analyzeTradeUp({ inputCostMultiplier, inputItems, marketValues })
+        if (analysis.canTradeUp && analysis.hasCompleteValuation && analysis.expectedProfit > PROFITABLE_TRADE_UP_EPSILON) suggestions.push({ analysis, inputItems, score: analysis.expectedProfit })
+        if (!exploreAlternatives) break
+      }
+    }
   }
   return suggestions.sort((a, b) => b.score - a.score).slice(0, limit)
 }

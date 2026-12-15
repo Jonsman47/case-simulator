@@ -74,12 +74,12 @@ describe('case pricing balance', () => {
     expect(balancedCases[2]).toMatchObject({
       cost: 2.79,
       status: CaseStatus.Locked,
-      caseLicenseCost: 97.65,
+      caseLicenseCost: 33.48,
     })
     expect(balancedCases[3]).toMatchObject({
       cost: 121.49,
       status: CaseStatus.Locked,
-      caseLicenseCost: 4252.15,
+      caseLicenseCost: 1457.88,
     })
   })
 

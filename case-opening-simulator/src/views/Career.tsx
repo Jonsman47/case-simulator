@@ -19,6 +19,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   CAREER_RANKS,
   getCareerSnapshot,
+  getWorkPayMultiplier,
+  getLevelOpeningFunds,
   type CareerSpecializationId,
 } from '../career/careerProgress'
 import {
@@ -129,6 +131,7 @@ export function Career() {
     return () => window.clearTimeout(timer)
   }, [requestedDefinition])
   const snapshot = getCareerSnapshot(state.career)
+  const nextBonus = snapshot.level < 3 ? 3 : (Math.floor(snapshot.level / 5) + 1) * 5
   const rankRecord = [...state.career.rankHistory].reverse().find((entry) => entry.rankId === snapshot.rank.id)
   const selectedSpecialization = specializationCards.find((entry) => entry.id === specialization) ?? specializationCards[0]
   const prestigeEligibility = getPrestigeEligibilityV2(state)
@@ -179,6 +182,7 @@ export function Career() {
           <div className="min-w-0" data-testid="career-xp"><div className="flex flex-wrap items-end gap-x-3 gap-y-1"><span className="rank-medal" data-testid="career-level">{snapshot.level}</span><div><p className="text-sm font-semibold" data-testid="career-rank">{snapshot.rank.name}</p><p className="text-xs text-cs-muted">{snapshot.currentRunXp.toLocaleString()} current-run XP · {snapshot.xpForNextLevel.toLocaleString()} to next level</p></div></div><div className="mt-3"><ProgressBar label={snapshot.level >= 100 ? 'Career level complete' : `Progress to level ${snapshot.level + 1}`} value={snapshot.levelProgress} /></div></div>
           <div className="min-w-0 border-l border-cs-border pl-3 text-xs"><p className="font-mono uppercase text-cs-muted">Next rank</p><p className="mt-1 font-semibold text-cs-text">{snapshot.nextRank?.name ?? 'CS2 Trading Legend'}</p><p className="mt-1 text-cs-muted">{snapshot.nextRank ? `Reach level ${snapshot.nextRank.minimumLevel}` : `Highest rank reached ${rankRecord ? `on ${new Date(rankRecord.earnedAt).toLocaleDateString()}` : ''}`}</p><p className="mt-3 text-cs-green">{availableUpgradeCount} upgrades affordable now</p><p className="mt-1 text-cs-muted">{prestigeEligibility.canPrestige ? 'Prestige is ready to review' : prestigeEligibility.reasons[0] ?? 'Review Prestige for future goals'}</p></div>
         </div>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-cs-border pt-3 text-xs text-cs-muted"><Link to="/work">Work pays <strong className="text-cs-green">{getWorkPayMultiplier(state.career).toFixed(2)}×</strong> base pay</Link>{nextBonus <= 100 && <span>Level {nextBonus} earns <strong className="text-rarity-special">{formatCurrency(getLevelOpeningFunds(nextBonus))}</strong> toward cases or capsules · $20 fund limit</span>}</div>
         {state.careerUpgrades.migration.transitionCredit > 0 ? <p className="mt-3 text-xs text-cs-muted">Legacy transition credit: {formatCurrency(state.careerUpgrades.migration.transitionCredit)}</p> : null}
       </header>
 

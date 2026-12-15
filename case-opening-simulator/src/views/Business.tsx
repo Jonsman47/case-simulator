@@ -46,7 +46,7 @@ import { getInventoryCapacity, getInventoryFreeSlots } from '../utils/inventoryC
 import { AssetImage } from '../components/AssetImage'
 import { CASE_DEFINITIONS } from '../data/cases'
 import { requiresCaseLicense } from '../data/casePricing'
-import { SKIN_DEFINITIONS } from '../data/skins'
+import { capsuleCases, marketCatalog } from '../stickers/items'
 import { AutomationModuleId, CaseStatus, Rarity, WearCondition } from '../data/models'
 import {
   getCareerBusinessIntervalMultiplier,
@@ -127,8 +127,8 @@ export function Business() {
     const target = requestedEmployee && EMPLOYEE_ROLE_IDS.includes(requestedEmployee as EmployeeRoleId) ? `employee-${requestedEmployee}` : requestedAlert ? `business-alert-${requestedAlert}` : requestedApproval ? `business-approval-${requestedApproval}` : undefined
     if (target) document.getElementById(target)?.scrollIntoView({ block: 'center' })
   }, [requestedEmployee, requestedAlert, requestedApproval, state.business.alerts.length])
-  const availableCaseIds = CASE_DEFINITIONS.filter((caseDefinition) => state.casesUnlocked.includes(caseDefinition.id) || (caseDefinition.status === CaseStatus.Unlocked && !requiresCaseLicense(caseDefinition))).map((caseDefinition) => caseDefinition.id)
-  const weapons = useMemo(() => [...new Set(SKIN_DEFINITIONS.map((skin) => skin.weapon))].sort(), [])
+  const availableCaseIds = [...CASE_DEFINITIONS, ...capsuleCases.values()].filter((caseDefinition) => state.casesUnlocked.includes(caseDefinition.id) || (caseDefinition.status === CaseStatus.Unlocked && !requiresCaseLicense(caseDefinition))).map((caseDefinition) => caseDefinition.id)
+  const weapons = useMemo(() => [...new Set(marketCatalog.map((skin) => skin.weapon))].sort(), [])
 
   const hire = (roleId: EmployeeRoleId) => dispatch({ type: 'HIRE_EMPLOYEE', roleId, requestId: nanoid() })
   const train = (roleId: EmployeeRoleId) => dispatch({ type: 'TRAIN_EMPLOYEE', roleId, requestId: nanoid() })
@@ -242,7 +242,7 @@ function EmployeeCard({ careerUpgrades, employee, now, onConfigure, onHire, onTo
   const trainingCost = getEmployeeTrainingCost(employee.roleId, employee.trainingLevel) * (1 - getCareerTrainingDiscount(careerUpgrades))
   const intervalImprovement = Math.round((1 - getCareerBusinessIntervalMultiplier(careerUpgrades)) * 100)
   const roleCareerEffect = employee.roleId === 'caseOperator'
-    ? `+${getCareerCaseOperatorBatchBonus(careerUpgrades)} batch · +${getCareerUpgradeEffect(careerUpgrades, 'business.caseCapacityReserve')} reserve`
+    ? `+${getCareerCaseOperatorBatchBonus(careerUpgrades)} batch`
     : employee.roleId === 'salesAssistant'
       ? `+${getCareerListingCapacityBonus(careerUpgrades)} listing capacity`
       : employee.roleId === 'marketScout'
@@ -264,7 +264,7 @@ function ConfigurationPanel({ budget, employee, onAllocate, onBudgetChange, onCl
 
 function RolePolicyFields({ employee, onSettings, settings, unlockedCaseIds }: { employee: BusinessEmployeeState; onSettings: (settings: Record<string, unknown>) => void; settings: Record<string, unknown>; unlockedCaseIds: string[] }) {
   if (employee.roleId === 'caseOperator') {
-    const availableCases = CASE_DEFINITIONS.filter((caseDefinition) => unlockedCaseIds.includes(caseDefinition.id))
+    const availableCases = [...CASE_DEFINITIONS, ...capsuleCases.values()].filter((caseDefinition) => unlockedCaseIds.includes(caseDefinition.id))
     const selectedCaseId = availableCases.some((caseDefinition) => caseDefinition.id === settings.caseId) ? String(settings.caseId) : availableCases[0]?.id ?? ''
     return <><Field label="Selected case"><select disabled={availableCases.length === 0} onChange={(event) => onSettings({ caseId: event.target.value })} value={selectedCaseId}>{availableCases.map((caseDefinition) => <option key={caseDefinition.id} value={caseDefinition.id}>{caseDefinition.name} · {formatCurrency(caseDefinition.cost)}</option>)}</select></Field><ToggleField checked={Boolean(settings.allowAutoSell)} label="Use existing auto-sell rules" onChange={(checked) => onSettings({ allowAutoSell: checked })} /></>
   }

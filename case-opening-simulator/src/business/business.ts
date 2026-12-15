@@ -7,7 +7,7 @@ export const BUSINESS_OFFLINE_CAP_MS = 24 * 60 * 60_000
 export const BUSINESS_RECENT_OPERATION_LIMIT = 80
 export const BUSINESS_PROCESSED_ID_LIMIT = 800
 export const BUSINESS_ALERT_LIMIT = 80
-export const BUSINESS_WATCHLIST_LIMIT = 12
+export const BUSINESS_WATCHLIST_LIMIT = 14
 export const BUSINESS_MAX_TRAINING_LEVEL = 8
 export const BUSINESS_TRANSITION_CREDIT_CAP = 75_000
 
@@ -246,17 +246,17 @@ export const EMPLOYEE_ROLE_DEFINITIONS: Record<EmployeeRoleId, EmployeeRoleDefin
 
 export function getEmployeeHireCost(roleId: EmployeeRoleId) {
   const tier = EMPLOYEE_ROLE_DEFINITIONS[roleId].acquisitionTier
-  return Math.round(2_500 * 2.15 ** (tier - 1))
+  return Math.round(120 * 1.65 ** (tier - 1))
 }
 
 export function getEmployeeTrainingCost(roleId: EmployeeRoleId, currentLevel: number) {
   const level = Math.max(0, Math.min(BUSINESS_MAX_TRAINING_LEVEL, Math.floor(currentLevel)))
-  return Math.round(1_200 * EMPLOYEE_ROLE_DEFINITIONS[roleId].roleFactor * 1.85 ** level)
+  return Math.round(36 * EMPLOYEE_ROLE_DEFINITIONS[roleId].roleFactor * 1.43 ** level)
 }
 
 export function getEmployeeHourlyWage(roleId: EmployeeRoleId, trainingLevel: number) {
   const level = Math.max(0, Math.min(BUSINESS_MAX_TRAINING_LEVEL, Math.floor(trainingLevel)))
-  return Math.round(25 * EMPLOYEE_ROLE_DEFINITIONS[roleId].roleFactor * (1 + 0.32 * level) ** 1.35)
+  return Math.round(12 * EMPLOYEE_ROLE_DEFINITIONS[roleId].roleFactor * (1 + 0.20 * level) ** 1.15)
 }
 
 export function getEmployeeOperationInterval(roleId: EmployeeRoleId, trainingLevel: number) {
@@ -425,7 +425,7 @@ export function retireLegacyAutomation(automation: AutomationState): AutomationS
 }
 
 export function isBusinessProtectedItem(item: SkinInstance, trophyItemIds: Set<string> = new Set()) {
-  return item.isLocked || item.isFavorited || trophyItemIds.has(item.instanceId) || isExceptionalPattern(item) || isSpecialPattern(item)
+  return Boolean(item.stickerGrade || item.appliedStickers?.length) || item.isLocked || item.isFavorited || trophyItemIds.has(item.instanceId) || isExceptionalPattern(item) || isSpecialPattern(item)
 }
 
 export function rememberBusinessOperation(business: BusinessState, operation: BusinessOperation): BusinessState {

@@ -17,6 +17,7 @@ import {
 import { getCaseLicenseCost } from '../data/casePricing'
 import { calculateDropOdds } from '../data/dropLogic'
 import { SKIN_DEFINITIONS } from '../data/skins'
+import { capsuleCases, marketCatalog } from '../stickers/items'
 import {
   type GameSettings,
   type GameState,
@@ -92,7 +93,7 @@ import { CaseOpeningAnimation } from './CaseOpeningAnimation'
 import { BatchOpenSummaryModal } from './BatchOpenSummaryModal'
 import { isFeatureUnlocked } from '../progression/featureUnlocks'
 
-const skinDefinitionsById = new Map(SKIN_DEFINITIONS.map((skin) => [skin.id, skin]))
+const skinDefinitionsById = new Map(marketCatalog.map((skin) => [skin.id, skin]))
 const externalSkinMarketValues = getExternalSkinMarketValues(SKIN_DEFINITIONS)
 const cloudBackend: CloudBackend = createCloudBackend()
 const cloudSyncDebounceMs = 2_500
@@ -227,7 +228,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       .reduce((total, event) => total + event.xp, 0)
   }, [openingSession, state.career.recentEvents])
   const summaryCase = activeOpeningSummary
-    ? availableCases.find((caseDef) => caseDef.id === activeOpeningSummary.startedEvent.caseId)
+    ? capsuleCases.get(activeOpeningSummary.startedEvent.caseId) ?? availableCases.find((caseDef) => caseDef.id === activeOpeningSummary.startedEvent.caseId)
     : undefined
   const shouldAnimateOpening = openingSession?.shouldAnimate ?? (
     openingSession !== undefined &&

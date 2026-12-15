@@ -27,6 +27,7 @@ export interface InventoryFilters {
   duplicatesOnly: boolean
   specialPatternsOnly: boolean
   stickeredOnly?: boolean
+  looseOnly?: boolean
 }
 
 export interface InventoryViewUiState {
@@ -43,6 +44,7 @@ export const defaultInventoryFilters: InventoryFilters = {
   duplicatesOnly: false,
   specialPatternsOnly: false,
   stickeredOnly: false,
+  looseOnly: false,
 }
 
 export const defaultInventoryViewUiState: InventoryViewUiState = {
@@ -189,7 +191,8 @@ export function filterInventory(inventory: SkinInstance[], filters: InventoryFil
       return false
     }
 
-    if (wearFilter && !wearFilter.has(item.wear)) {
+    if (filters.looseOnly && !item.stickerGrade) return false
+    if (wearFilter && (item.stickerGrade || !wearFilter.has(item.wear))) {
       return false
     }
 

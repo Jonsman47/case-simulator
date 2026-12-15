@@ -489,7 +489,7 @@ export function ItemDetailModal({
           </div>
         </div>
 
-        <div className="mt-2 flex shrink-0 gap-2 border-b border-cs-border pb-2 text-sm">{(['overview', 'history', 'pattern'] as const).map((nextTab) => <button aria-pressed={detailTab === nextTab} className={`min-h-9 border px-3 ${detailTab === nextTab ? 'border-rarity-special text-rarity-special' : 'border-cs-border text-cs-muted'}`} key={nextTab} onClick={() => setDetailTab(nextTab)} type="button">{nextTab === 'overview' ? 'Overview' : nextTab === 'history' ? 'Price History' : 'Pattern Details'}</button>)}</div>
+        <div className="mt-2 flex shrink-0 gap-2 border-b border-cs-border pb-2 text-sm">{(['overview', 'history', 'pattern'] as const).filter(tab => !item.stickerGrade || tab !== 'pattern').map((nextTab) => <button aria-pressed={detailTab === nextTab} className={`min-h-9 border px-3 ${detailTab === nextTab ? 'border-rarity-special text-rarity-special' : 'border-cs-border text-cs-muted'}`} key={nextTab} onClick={() => setDetailTab(nextTab)} type="button">{nextTab === 'overview' ? 'Overview' : nextTab === 'history' ? 'Price History' : 'Pattern Details'}</button>)}</div>
         <div className="mt-2 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.8fr)]">
           <div className="min-w-0">
             <div
@@ -505,7 +505,7 @@ export function ItemDetailModal({
                 <SkinArtwork item={item} alt={item.weapon + ' ' + item.finish}/>
               </div>
             </div>
-            <InspectButton item={item} editable={isOwned && canCraft(item)} />
+            <InspectButton key={item.instanceId} item={item} onCrafted={onItemChange} editable={isOwned && (canCraft(item) || !!item.stickerGrade)} />
             {!!item.appliedStickers?.length && <div className="mt-2 flex items-center justify-between gap-2 text-xs text-cs-muted">
               <AppliedStickerStrip item={item} />
               <span>Craft premium <strong className="text-cs-green">+{formatCurrency(craftPremium(item))}</strong></span>
@@ -522,9 +522,9 @@ export function ItemDetailModal({
               <DetailStat label="Instant Sale" tone="green" value={formatCurrency(currentSaleValue)} />
             </div>
             <div className="flex gap-3 text-xs text-cs-muted"><span title="An estimate of what this skin is worth, based on its condition, edition, pattern and the game's current prices. This is not a guaranteed sale price.">ⓘ Estimated Value</span><span title="The cash you'll receive if you sell this skin immediately. You receive 85% of the current estimated value.">ⓘ Instant Sale</span></div>
-            <FloatScale value={item.floatValue} wear={item.wear} />
+            {item.stickerGrade ? <div className="rounded-lg border border-cs-border p-3 text-sm"><b>{item.stickerGrade} · {item.collections?.[0]}</b><p className="mt-1 text-cs-muted">Keep this sticker loose to trade it, or preview it on a skin. Applying it permanently uses this copy.</p></div> : <><FloatScale value={item.floatValue} wear={item.wear} />
             <Quality item={item} breakdown/>
-            <div className="flex flex-wrap items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 text-sm" data-onboarding-target="inspection-pattern">{isSpecialPattern(item) && <span>Pattern: <strong>#{item.paintSeed}</strong></span>}<PatternBadge item={item} /></div>
+            <div className="flex flex-wrap items-center gap-2 border border-cs-border bg-cs-panel px-3 py-2 text-sm" data-onboarding-target="inspection-pattern">{isSpecialPattern(item) && <span>Pattern: <strong>#{item.paintSeed}</strong></span>}<PatternBadge item={item} /></div></>}
           </div>
 
           <aside className="flex min-h-0 flex-col gap-2 lg:col-span-2">
@@ -644,7 +644,7 @@ export function ItemDetailModal({
               <h3 className="text-lg font-semibold">Sell this exact skin?</h3>
               <div className="mt-3 flex min-w-0 items-center gap-3 border border-cs-border bg-cs-panel p-2">
                 <span className="block h-20 w-20 shrink-0"><SkinArtwork item={selectedItem} alt={selectedItem.weapon + " " + selectedItem.finish}/></span>
-                <div className="min-w-0"><p className="break-words font-semibold">{selectedItem.weapon} | {selectedItem.finish}</p><p className="mt-1 text-xs text-cs-muted">{getWearLabel(selectedItem.wear)} · {selectedItem.statTrak ? 'StatTrak™' : selectedItem.souvenir ? 'Souvenir' : 'Regular'}</p></div>
+                <div className="min-w-0"><p className="break-words font-semibold">{selectedItem.weapon} | {selectedItem.finish}</p><p className="mt-1 text-xs text-cs-muted">{selectedItem.stickerGrade ?? getWearLabel(selectedItem.wear)} · {selectedItem.statTrak ? 'StatTrak™' : selectedItem.souvenir ? 'Souvenir' : 'Regular'}</p></div>
               </div>
               <p className="mt-3 text-sm">Cash You'll Receive: <strong className="text-cs-green">{formatCurrency(currentSaleValue)}</strong></p>
               <p className="mt-1 text-xs text-cs-muted">Instant Sell deducts 15% ({formatCurrency(estimatedValue - currentSaleValue)}) from the estimate. The sale is permanent.</p>

@@ -11,7 +11,7 @@ import { getWearLabel } from '../utils/itemLabels'
 import { SkinArtwork } from '../components/SkinArtwork'
 import { Dialog } from './Dialog'
 import { modelUrl } from './modelView'
-import { canCraft, craftPremium, stickerById, stickerColor, stickerQuote } from './economy'
+import { canCraft, craftPremium, stickerById, stickerColor } from './economy'
 import { npcSlots } from './npcSlots'
 import type { createScene, Position } from './localScene'
 import './inspector.css'
@@ -78,39 +78,58 @@ function LocalCanvas({ item, preview, move, placing, setPlacing }: {
   </>
 }
 
-export default function Inspector({item: source, editable, close}: {item:SkinInstance; editable:boolean; close:()=>void}) {
+function suggested(item: SkinInstance, id: string): AppliedSticker {
+  const slots = npcSlots(item.weapon)
+  const target = slots.find(p=>item.appliedStickers?.every(a=>a.side !== 'front' || Math.hypot(a.x-p.x,a.y-p.y)>.07) ?? true) ?? slots[0]
+  return {stickerId:id,...target,side:'front',rotation:0}
+}
+
+export default function Inspector({item: source, editable, close, compose, initialCopy, changeSkin, onCrafted}: {
+  onCrafted?:(skin:SkinInstance)=>void
+  item:SkinInstance; editable:boolean; close:()=>void; compose?:boolean; initialCopy?:SkinInstance; changeSkin?:()=>void
+}) {
   const {state,dispatch} = useGame()
   const owned = editable && state.inventory.find(i=>i.instanceId===source.instanceId)
   const item = owned || source
   const allowed = !!owned && !item.isLocked && canCraft(item)
   const book = state.stickerBook
-  const ownedIds = Object.keys(book.counts)
+  const available = state.inventory.filter(i=>i.stickerGrade && !i.isLocked && !i.isFavorited &&
+    !Object.values(state.trophyAssignments).some(t=>t?.itemId===i.instanceId))
+  const ownedIds = [...new Set(available.map(i=>i.id))]
+  const [flat, setFlat] = useState(!!compose)
+  const [confirm, setConfirm] = useState(false)
+  const [copyId, setCopyId] = useState(initialCopy?.instanceId)
   const art = appliedArt(item)
   const value = getCurrentItemMarketValue(item,state.marketValues)
   const fee = craftPremium(item)
-  const [preview,setPreview] = useState<AppliedSticker>()
+  const [preview,setPreview] = useState<AppliedSticker | undefined>(()=>initialCopy ? suggested(item,initialCopy.id) : undefined)
   const [placing,setPlacing] = useState(false)
   const [search,setSearch] = useState('')
   const [notice,setNotice] = useState('')
   const src = modelUrl(item)
   const [detailPreview, setDetailPreview] = useState<string>()
-  const [online,setOnline] = useState(!!src && navigator.onLine && !art.length && !(allowed && ownedIds.length))
+  const [online,setOnline] = useState(!compose && !!src && navigator.onLine && !art.length && !(allowed && ownedIds.length))
   const candidates = ownedIds.map(id=>stickerById.get(id)!).filter(s=>s.name.toLowerCase().includes(search.toLowerCase()))
   const sticker = preview && stickerById.get(preview.stickerId)
+  const copy = available.find(i=>i.instanceId===copyId && i.id===preview?.stickerId)
   const slots = npcSlots(item.weapon)
   const total = preview ? craftPremium({...item,appliedStickers:[...(item.appliedStickers ?? []),preview]}) : fee
 
   function choose(id: string) {
-    const target = slots.find(p=>art.every(({placement:a})=>Math.hypot(a.x-p.x,a.y-p.y)>.07)) ?? slots[0]
+    setCopyId(available.find(i=>i.id===id)?.instanceId)
+    setConfirm(false)
     setOnline(false)
     setDetailPreview(undefined)
     setNotice('')
-    setPreview({stickerId:id,...target,side:'front',rotation:0})
+    setPreview(suggested(item,id))
     setPlacing(true)
   }
   function apply() {
-    if (!preview || !sticker || !allowed || art.length>=5 || !book.counts[preview.stickerId]) return
-    dispatch({type:'APPLY_STICKER', instanceId:item.instanceId, placement:preview, revision:book.revision})
+    if (!preview || !sticker || !allowed || art.length>=5 || !copy) return
+    if (!confirm) return setConfirm(true)
+    setConfirm(false)
+    dispatch({type:'APPLY_STICKER', stickerInstanceId:copy.instanceId, instanceId:item.instanceId, placement:preview, revision:book.revision})
+    onCrafted?.(item)
     setDetailPreview(undefined)
     setNotice(sticker.name + ' applied')
     setPreview(undefined)
@@ -130,24 +149,42 @@ export default function Inspector({item: source, editable, close}: {item:SkinIns
     <div className="ins-layout">
       <div className="ins-left">
         <div className="ins-stage">
-          {online && src ? <iframe key={detailPreview ?? src} src={detailPreview ?? src} title="Detailed 3D model by reskins.gg" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups" referrerPolicy="no-referrer"/> :
-            <LocalCanvas item={item} preview={preview} placing={placing} setPlacing={setPlacing}
+          {flat ? <>
+            <div className="ins-board">
+              <SkinArtwork item={{...item, appliedStickers:[...(item.appliedStickers ?? []), ...(preview ? [preview] : [])]}}
+                side={preview?.side} overlay={preview && !confirm && slots.map((slot,i) => {
+                  const active = slot.x===preview.x && slot.y===preview.y
+                  return <button key={i} className="ins-point" aria-label={'Place at position '+(i+1)} aria-pressed={active}
+                    style={{left:slot.x*100+'%',top:slot.y*100+'%'}} onClick={()=>setPreview({...preview,...slot})}>
+                    <span>{active ? '' : i+1}</span></button>
+                })}/>
+            </div>
+            <div className="ins-controls">{preview && !confirm && <>
+              {(['front','back'] as const).map(side=><button key={side} aria-pressed={preview.side===side} onClick={()=>setPreview({...preview,side})}>{side==='front'?'Front':'Back'}</button>)}
+              <button onClick={()=>{setFlat(false);setPlacing(true)}}>Fine-tune in 3D</button>
+            </>}</div>
+            <p className="ins-hint">{confirm ? 'Preview only · Check the placement before applying' : preview ? 'Tap a numbered spot or fine-tune by dragging in 3D' : 'Choose a design from Inventory'}</p>
+          </> : online && src ? <iframe key={detailPreview ?? src} src={detailPreview ?? src} title="Detailed 3D model by reskins.gg" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups" referrerPolicy="no-referrer"/> :
+            <LocalCanvas item={item} preview={preview} placing={placing && !confirm} setPlacing={setPlacing}
               move={point=>setPreview(p=>p && {...p,...point})}/>}
         </div>
         <div className="ins-foot">
           <div className="st-tabs">
             {src && <button aria-pressed={online} disabled={preview?.side === 'back'} onClick={()=>{
               setDetailPreview(preview ? modelUrl({...item,appliedStickers:[...(item.appliedStickers ?? []),preview]}) : undefined)
+              setFlat(false)
               setOnline(true)
             }}>3D model</button>}
-            <button aria-pressed={!online} onClick={()=>{setOnline(false);setDetailPreview(undefined)}}>Sticker studio</button>
+            <button aria-pressed={!online && !flat} onClick={()=>{setOnline(false);setFlat(false);setDetailPreview(undefined);setPlacing(!!preview)}}>3D studio</button>
+            {allowed && <button aria-pressed={flat} onClick={()=>{setOnline(false);setFlat(true)}}>Quick placement</button>}
           </div>
-          <p>{online ? <>Model by <a href="https://reskins.gg/" target="_blank" rel="noreferrer">reskins.gg</a> · {art.length || detailPreview ? 'Front sticker positions are approximate. See both sides in the studio.' : 'Requires internet. Switch to the studio for local inspection.'}</> :
-            'Local reconstruction from catalog art. The reverse, paint pattern and wear are approximations.'}</p>
+          {flat ? <p>Try any position for free. Only confirmation uses a copy.</p> : <p>{online ? <>Model by <a href="https://reskins.gg/" target="_blank" rel="noreferrer">reskins.gg</a> · {art.length || detailPreview ? 'Front sticker positions are approximate. See both sides in the studio.' : 'Requires internet. Switch to the studio for local inspection.'}</> :
+            'Local reconstruction from catalog art. The reverse, paint pattern and wear are approximations.'}</p>}
         </div>
       </div>
       <aside className="ins-drawer">
         {canCraft(item) ? <>
+          {changeSkin && <button className="st-secondary mb-3 w-full" onClick={changeSkin}>Choose another skin</button>}
           <div className="st-between"><h3>Applied stickers</h3><span>{art.length} / 5</span></div>
           <div className="ins-slots">{Array.from({length:5},(_,i) => {
             const a=art[i]
@@ -161,25 +198,27 @@ export default function Inspector({item: source, editable, close}: {item:SkinIns
           </div>}
           {notice && <p role="status" className="ins-success"><Check size={14}/> {notice}</p>}
           {preview && sticker ? <div className="ins-preview">
-            <div className="st-between"><h3>Preview</h3><button aria-label="Cancel sticker" onClick={()=>{setPreview(undefined);setPlacing(false);setDetailPreview(undefined)}}><X size={18}/></button></div>
-            <div className="ins-choice"><img src={sticker.image} alt=""/><span>{sticker.name}<small>{preview.side} · {cash(stickerQuote(sticker,state.lastMarketTick))} loose</small></span></div>
-            {online ? <button className="st-secondary" onClick={()=>{setOnline(false);setDetailPreview(undefined)}}>Adjust in sticker studio</button> : <>
-            <div className="ins-presets">{slots.map((p,i)=><button key={i} aria-label={'Position '+(i+1)} onClick={()=>setPreview({...preview,...p})}>{i+1}</button>)}</div>
+            <div className="st-between"><h3>Preview</h3><button aria-label="Cancel sticker" onClick={()=>{setPreview(undefined);setConfirm(false);setPlacing(false);setDetailPreview(undefined)}}><X size={18}/></button></div>
+            <div className="ins-choice"><img src={sticker.image} alt=""/><span>{sticker.name}<small>{preview.side} · {cash(state.marketValues[sticker.id] ?? sticker.price)} loose</small></span></div>
+            {confirm ? <button className="st-secondary" onClick={()=>setConfirm(false)}>Edit placement</button> : online ? <button className="st-secondary" onClick={()=>{setOnline(false);setDetailPreview(undefined)}}>Adjust in sticker studio</button> : <>
+            <div className="ins-presets">{slots.map((p,i)=><button key={i} aria-pressed={preview.x===p.x && preview.y===p.y} aria-label={'Position '+(i+1)} onClick={()=>setPreview({...preview,...p})}>{i+1}</button>)}</div>
             <label className="st-between" htmlFor="decal-rotation">Rotation <b>{preview.rotation}°</b></label>
             <input id="decal-rotation" type="range" min="-180" max="180" value={preview.rotation} onChange={e=>setPreview({...preview,rotation:Number(e.target.value)})}/>
             </>}
-            <div className="st-between"><span>New estimate</span><strong>{cash(value-fee+total)}</strong></div>
+            <div className="st-between"><span>Skin estimate</span><strong>{cash(value)} → {cash(value-fee+total)}</strong></div>
+            {art.some(({placement:p})=>p.side===preview.side && Math.hypot(p.x-preview.x,(p.y-preview.y)*.45)<.078) &&
+              <p role="status">These stickers overlap. Try another position to keep both designs visible.</p>}
             <p>Applying uses one copy permanently. Matching designs and clear placement can raise collector offers.</p>
-            <button className="st-primary w-full" disabled={!allowed || !book.counts[sticker.id]} onClick={apply}><Check size={17}/>Apply sticker</button>
+            <button className="st-primary w-full" disabled={!allowed || !copy} onClick={apply}><Check size={17}/>{confirm ? "Confirm application" : "Apply sticker"}</button>
           </div> : !allowed ? <p>{owned ? 'Unlock this skin to apply stickers.' : 'View only · Stickers stay with this exact skin when sold.'}</p> :
           art.length===5 ? <p>All five slots are filled.</p> : <>
-            <h3 className="mt-4">My stickers</h3>
+            <h3 className="mt-4">Choose from Inventory</h3>
             {ownedIds.length>5 && <input type="search" value={search} className="st-search w-full" placeholder="Find a design" aria-label="Find a design" onChange={e=>setSearch(e.target.value)}/>}
             <div className="ins-owned">{candidates.map(s=>
               <button key={s.id} className="ins-choice" onClick={()=>choose(s.id)}>
-                <img src={s.image} loading="lazy" alt=""/><span>{s.name}<small>{cash(stickerQuote(s,state.lastMarketTick))} · {s.rarity}</small></span><b>×{book.counts[s.id]}</b>
+                <img src={s.image} loading="lazy" alt=""/><span>{s.name}<small>{cash(state.marketValues[s.id] ?? s.price)} · {s.rarity}</small></span><b>×{available.filter(i=>i.id===s.id).length}</b>
               </button>)}</div>
-            {!ownedIds.length && <p>Open a capsule or buy a loose sticker, then select it here to preview your craft.</p>}
+            {!ownedIds.length && <p>No available stickers. Open a capsule or trade on CSWEAR. Locked and favorite copies stay protected.</p>}
             <Link className="st-secondary" to="/stickers"><Sticker size={15}/> Sticker Capsules</Link>
           </>}
         </> : <><h3>Finish details</h3><p>This collectible cannot take stickers.</p><p>{item.pattern?.description ?? item.pattern?.name}</p></>}

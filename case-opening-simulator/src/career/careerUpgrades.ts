@@ -184,25 +184,46 @@ export const LEGACY_CAREER_UPGRADE_DEFINITIONS: CareerUpgradeDefinition[] = [
   ...BUSINESS_UPGRADES,
 ]
 
-const ACTIVE_UPGRADE_IDS = new Set([
-  'case-opening.batch-controls', 'case-opening.operator-batching', 'case-opening.capacity-brake',
-  'trading.scout-watchlists', 'trading.scout-coverage', 'trading.listing-capacity', 'trading.fee-desk',
-  'collecting.storage-cases', 'collecting.trophy-expansion',
-  'trade-ups.specialist-throughput', 'trade-ups.candidate-scanning', 'trade-ups.safe-execution',
-  'business.operating-desk', 'business.training-plans', 'business.scheduler', 'business.operation-batching',
-  'business.warehouse-racks', 'business.listing-infrastructure', 'business.overhead-controls',
-  'business.scout-network', 'business.contract-lab', 'business.junior-desk',
-])
+// Each row sets first purchase price, Career level and relevant practice XP.
+// Keep the original definitions intact for valuation of retired save data.
+const progression: Record<string, [number, number, number]> = {
+  'case-opening.presentation-drive': [12, 2, 0],
+  'case-opening.batch-controls': [28, 3, 0],
+  'case-opening.capacity-brake': [24, 5, 120],
+  'case-opening.operator-batching': [90, 15, 350],
+  'trading.fee-desk': [2, 3, 0],
+  'trading.listing-capacity': [48, 15, 30],
+  'trading.scout-watchlists': [100, 35, 100],
+  'trading.scout-coverage': [120, 35, 150],
+  'collecting.storage-cases': [36, 4, 80],
+  'collecting.trophy-expansion': [32, 6, 150],
+  'trade-ups.specialist-throughput': [115, 35, 90],
+  'trade-ups.candidate-scanning': [90, 35, 90],
+  'trade-ups.safe-execution': [175, 40, 350],
+  'business.training-plans': [14, 15, 0],
+  'business.scheduler': [55, 16, 20],
+  'business.operation-batching': [48, 18, 60],
+  'business.warehouse-racks': [130, 20, 100],
+  'business.listing-infrastructure': [80, 23, 140],
+  'business.overhead-controls': [8, 25, 160],
+  'business.operating-desk': [120, 35, 0],
+  'business.scout-network': [180, 39, 200],
+  'business.contract-lab': [200, 42, 250],
+  'business.junior-desk': [240, 55, 300],
+}
+const ACTIVE_UPGRADE_IDS = new Set(Object.keys(progression))
+export const CAREER_COST_GROWTH = 1.55
 
 const PLAYER_UPGRADE_DESCRIPTIONS: Record<string, string> = {
-  'case-opening.batch-controls': 'Start with 10 cases per manual opening. Each level adds 5, up to 30.',
+  'case-opening.presentation-drive': 'Speed up case and capsule reveals by 10% per level. You can always skip a spin for free.',
+  'case-opening.batch-controls': 'Open 5 more cases or capsules together per level, from 10 up to 30.',
   'case-opening.operator-batching': 'Each level adds one case per automated batch. Your manual limit stays the same.',
-  'case-opening.capacity-brake': 'Let your Case Operator monitor a larger inventory reserve before pausing.',
+  'case-opening.capacity-brake': 'Pay 10% less per level for new case and capsule licenses. Existing licenses stay yours.',
   'trading.scout-watchlists': 'Let your Market Scout search for more skins at the same time.',
   'trading.scout-coverage': 'Let your Market Scout check more listings during each search.',
   'trading.listing-capacity': 'Allow your Sales Assistant to manage more active listings.',
   'trading.fee-desk': 'Lower your CSWEAR seller fee from 1% to 0.5% over five levels. Instant Sell always deducts 15%.',
-  'collecting.storage-cases': 'Store more skins in your inventory.',
+  'collecting.storage-cases': 'Make room for 50 more skins or loose stickers per level.',
   'collecting.trophy-expansion': 'Display more of your favorite skins in the Trophy Room.',
   'trade-ups.specialist-throughput': 'Allow your Trade-Up Specialist to complete more eligible contracts per shift.',
   'trade-ups.candidate-scanning': 'Let your Trade-Up Specialist examine more possible input skins.',
@@ -223,7 +244,15 @@ export const CAREER_UPGRADE_DEFINITIONS: CareerUpgradeDefinition[] = LEGACY_CARE
   .filter((definition) => ACTIVE_UPGRADE_IDS.has(definition.id))
   .map((definition) => ({
     ...definition,
-    prerequisites: definition.prerequisites.filter((id) => ACTIVE_UPGRADE_IDS.has(id)),
+    baseCash: progression[definition.id][0], rankMultiplier: 1,
+    requiredLevel: progression[definition.id][1],
+    requiredSpecializationXp: progression[definition.id][2],
+    prerequisites: definition.prerequisites.filter(id => ACTIVE_UPGRADE_IDS.has(id) && id !== 'case-opening.presentation-drive'),
+    ...(definition.id === 'case-opening.capacity-brake' ? {
+      name: 'License Saver', group: 'Opening workflow', effectKind: 'discount' as const,
+      effectKey: 'opening.licenseDiscount', effectUnit: ' off licenses', effectPerLevel: .1,
+      consumer: 'Case and capsule license checkout',
+    } : {}),
     description: PLAYER_UPGRADE_DESCRIPTIONS[definition.id] ?? definition.description,
     ...(definition.id === 'case-opening.batch-controls' ? { name: 'Larger Case Batches' } : {}),
   }))
@@ -364,7 +393,8 @@ export function hasCareerUpgradeEffect(state: CareerUpgradeState | CareerUpgrade
 }
 
 export function getCareerUpgradeCost(definition: CareerUpgradeDefinition, currentLevel: number) {
-  return Number((definition.baseCash * 1.72 ** Math.max(0, currentLevel) * definition.rankMultiplier).toFixed(2))
+  const rate = ACTIVE_UPGRADE_IDS.has(definition.id) ? CAREER_COST_GROWTH : 1.72
+  return Number((definition.baseCash * rate ** Math.max(0, currentLevel) * definition.rankMultiplier).toFixed(2))
 }
 
 export function getCareerUpgradeStatus(definition: CareerUpgradeDefinition, input: {
@@ -408,12 +438,7 @@ export function getCareerUpgradeCurrentEffect(definition: CareerUpgradeDefinitio
   if (definition.id === 'collecting.storage-cases') return `Additional inventory slots: ${50 * level}`
   if (definition.id === 'collecting.trophy-expansion') return `Trophy Room Slots: ${12 + level}`
   if (definition.id === 'trading.fee-desk') return `CSWEAR Seller Fee: ${((CSWEAR_BASE_FEE - definition.effectPerLevel * level) * 100).toFixed(1)}%`
-  if (definition.id === 'case-opening.presentation-drive' && level > 0) return [
-    '',
-    'Remember Skip Animations this session; 10% faster presentation',
-    'Remember Skip Animations for future visits; 20% faster presentation',
-    'Apply Skip Animations to small openings; 30% faster presentation',
-  ][Math.min(3, level)]
+  if (definition.id === 'case-opening.presentation-drive') return '+' + level * 10 + '% reveal speed'
   return level <= 0 ? 'Not active' : formatMagnitude(definition, level)
 }
 
@@ -462,6 +487,10 @@ export function getActiveCareerUpgradeCapabilities(
         effect: getCareerUpgradeCurrentEffect(definition, level),
       }] : []
     })
+}
+
+export function careerLicensePrice(cost: number, upgrades: CareerUpgradeState) {
+  return Number((cost * (1 - getCareerUpgradeEffect(upgrades, 'opening.licenseDiscount'))).toFixed(2))
 }
 
 export function getCareerMultiOpenBatch(state: CareerUpgradeState) {

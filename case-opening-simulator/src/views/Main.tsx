@@ -8,7 +8,8 @@ import { achievementsById } from '../data/achievements'
 import { getCareerSnapshot } from '../career/careerProgress'
 import { useGame } from '../hooks/useGame'
 import { getNotificationCountForPath } from '../notifications/notificationSelectors'
-import { getFeatureProgress, getTradeUpEligibleProgress } from '../progression/featureUnlocks'
+import { getOpportunities } from '../progression/opportunities'
+import { getFeatureProgress } from '../progression/featureUnlocks'
 import { QUEST_DEFINITIONS, getQuestProgressState, getQuestStageStatus, isQuestUnlocked } from '../quests/questSystem'
 import { getOpeningCreditQuote } from '../rewards/dailyRewards'
 import { canOpenCaseFromSelection } from '../utils/caseSelection'
@@ -23,7 +24,7 @@ export function Main() {
   const { availableCases, cloud, dispatch, state } = useGame()
   const career = getCareerSnapshot(state.career)
   const features = getFeatureProgress(state)
-  const nextUnlock = features.find((feature) => !feature.unlocked)
+  const nextUnlock = features.filter(feature => !feature.unlocked).sort((a, b) => b.current / b.target - a.current / a.target)[0]
   const questsUnlocked = features.find((feature) => feature.id === 'quests')?.unlocked ?? false
   const openable = availableCases.filter((caseDef) => canOpenCaseFromSelection(caseDef, state)).sort((a, b) => a.cost - b.cost)
   const lastCaseId = state.ui.featureUnlocks?.selectedCaseId
@@ -39,7 +40,7 @@ export function Main() {
   const achievementRewardCount = getNotificationCountForPath(state, '/progress')
   const rewardCount = questRewardCount + achievementRewardCount + getNotificationCountForPath(state, '/rewards')
   const activity = [
-    ...state.recentDrops.slice(0, 4).map((item) => ({ id: `drop:${item.instanceId}`, time: item.discoveredAt, title: `${item.weapon} | ${item.finish}`, detail: `${item.rarity} · ${item.wear}`, image: item.image, path: '/inventory' })),
+    ...state.recentDrops.slice(0, 4).map((item) => ({ id: `drop:${item.instanceId}`, time: item.discoveredAt, title: `${item.weapon} | ${item.finish}`, detail: item.stickerGrade ?? `${item.rarity} · ${item.wear}`, image: item.image, path: '/inventory' })),
     ...state.ui.tradeUpHistory.slice(0, 3).map((entry) => ({ id: `trade:${entry.id}`, time: entry.createdAt, title: 'Trade-Up completed', detail: `${entry.outputItem.weapon} | ${entry.outputItem.finish}`, image: entry.outputItem.image, path: '/trade-ups' })),
     ...QUEST_DEFINITIONS.flatMap((quest) => { const completedAt = getQuestProgressState(state, quest).completedAt; return completedAt ? [{ id: `quest:${quest.id}`, time: completedAt, title: 'Quest completed', detail: quest.name, image: '', path: '/quests' }] : [] }),
     ...state.career.rankHistory.filter((entry) => entry.level > 1 && entry.earnedAt > state.career.runStartedAt).slice(-3).map((entry) => ({ id: `rank:${entry.rankId}:${entry.earnedAt}`, time: entry.earnedAt, title: 'Career promotion', detail: `Reached ${entry.rankId} at level ${entry.level}`, image: '', path: '/career' })),
@@ -55,13 +56,7 @@ export function Main() {
     { label: 'Trade-Ups', path: '/trade-ups', feature: 'trade-ups', icon: Trophy, hint: 'Build a contract' },
     { label: 'Business', path: '/business', feature: 'business', icon: BriefcaseBusiness, hint: 'Run operations' },
   ]
-  const recommendation = rewardCount > 0
-    ? { title: 'Rewards are ready', detail: 'Claim your earned rewards.', path: questRewardCount ? '/quests' : achievementRewardCount ? '/progress?tab=achievements' : '/rewards', action: 'Claim rewards' }
-    : !canAfford
-      ? { title: 'Need cash for another case?', detail: 'Work minigames earn money without selling your skins.', path: '/work', action: 'Go to Work' }
-      : features.find((feature) => feature.id === 'trade-ups')?.unlocked && getTradeUpEligibleProgress(state) >= 10
-        ? { title: 'A contract is available', detail: 'Review compatible inputs and outcomes before combining skins.', path: '/trade-ups', action: 'Review Trade-Ups' }
-        : undefined
+  const [recommendation, alternative] = getOpportunities(state, quote?.cashCost ?? 0)
 
   function continueOpening() {
     if (!selectedCase || !canAfford) return
@@ -98,8 +93,8 @@ export function Main() {
         </div> : <Link className="mt-4 inline-flex min-h-11 items-center gap-2 border border-rarity-special px-4 text-sm text-rarity-special" to="/cases">Explore Cases <ArrowRight size={16} /></Link>}
       </section>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-        <section className="min-w-0 border border-cs-border bg-cs-panel p-3" data-onboarding-target="home-unlock"><p className="font-mono text-[10px] uppercase tracking-widest text-rarity-special">Progress path</p><h3 className="mt-1 font-semibold">Next unlock</h3>{nextUnlock ? <><p className="mt-3 text-sm font-semibold text-cs-text">{nextUnlock.name}</p><p className="mt-1 text-xs text-cs-muted">{nextUnlock.description}</p><div className="mt-3 h-1.5 bg-cs-surface"><div className="h-full bg-rarity-special" style={{ width: `${Math.min(100, nextUnlock.current / nextUnlock.target * 100)}%` }} /></div><p className="mt-1 font-mono text-xs text-rarity-special">{nextUnlock.current}/{nextUnlock.target}</p></> : <p className="mt-2 text-sm text-cs-muted">Every feature is available. Keep pursuing Career goals.</p>}</section>
-        {recommendation ? <section className="min-w-0 border border-cs-green/50 bg-cs-panel p-3"><div className="flex items-center gap-2 text-cs-green"><Sparkles size={16} /><h3 className="font-semibold">Recommended next</h3></div><p className="mt-2 text-sm font-semibold">{recommendation.title}</p><p className="mt-1 text-xs text-cs-muted">{recommendation.detail}</p><Link className="mt-3 inline-flex min-h-9 items-center gap-1 border border-cs-green px-3 text-xs font-semibold text-cs-green" to={recommendation.path}>{recommendation.action} <ArrowRight size={13} /></Link></section> : null}
+        <section className="min-w-0 border border-cs-border bg-cs-panel p-3" data-onboarding-target="home-unlock"><p className="font-mono text-[10px] uppercase tracking-widest text-rarity-special">Progress path</p><h3 className="mt-1 font-semibold">Next unlock</h3>{nextUnlock ? <><p className="mt-3 text-sm font-semibold text-cs-text">{nextUnlock.name}</p><p className="mt-1 text-xs text-cs-muted">{nextUnlock.description}</p><div className="mt-3 h-1.5 bg-cs-surface"><div className="h-full bg-rarity-special" style={{ width: `${Math.min(100, nextUnlock.current / nextUnlock.target * 100)}%` }} /></div><p className="mt-1 font-mono text-xs text-rarity-special">{nextUnlock.current}/{nextUnlock.target}</p></> : <p className="mt-2 text-sm text-cs-muted">Every feature is available. Mix specializations or preview the next run at your own pace.</p>}</section>
+        {recommendation ? <section className="min-w-0 border border-cs-green/50 bg-cs-panel p-3"><div className="flex items-center gap-2 text-cs-green"><Sparkles size={16} /><h3 className="font-semibold">Recommended next</h3></div><p className="mt-2 text-sm font-semibold">{recommendation.title}</p><p className="mt-1 text-xs text-cs-muted">{recommendation.detail}</p><Link className="mt-3 inline-flex min-h-9 items-center gap-1 border border-cs-green px-3 text-xs font-semibold text-cs-green" to={recommendation.path}>{recommendation.action} <ArrowRight size={13} /></Link>{alternative && <Link className="mt-3 block border-t border-cs-border pt-3 text-xs text-cs-muted hover:text-cs-text" to={alternative.path} title={alternative.detail}>{alternative.title} <span className="text-rarity-special">· {alternative.action} →</span></Link>}</section> : null}
       </div>
     </div>
 

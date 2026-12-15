@@ -141,7 +141,7 @@ test('cancelling the tutorial sale keeps the exact skin', async ({ page }) => {
   await page.getByTestId('instant-sale-dialog').getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByTestId('instant-sale-dialog')).toBeHidden()
   await page.getByTestId('onboarding-tutorial').getByRole('button', { name: 'Keep My Skin' }).click()
-  await expect(page.getByTestId('onboarding-tutorial')).toContainText('Find Something to Work Toward')
+  await expect(page.getByTestId('onboarding-tutorial')).toContainText('What would you like to try?')
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('case-opening-simulator:game-state') ?? '{}').state)
   expect(after.inventory.some((item: { instanceId: string }) => item.instanceId === itemId)).toBe(true)
   expect(after.marketplace.transactions.filter((transaction: { type: string; item: { instanceId: string } }) => transaction.type === 'instant-sale' && transaction.item.instanceId === itemId)).toHaveLength(0)

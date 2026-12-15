@@ -26,6 +26,7 @@ export function getCurrentItemMarketValue(
   item: InventoryItem,
   marketValues: GameState['marketValues'],
 ) {
+  if (item.stickerGrade) return marketValues[item.id] ?? item.baseValue
   const price = baseSkinPrice(item, marketValues)
   return item.appliedStickers?.length ? roundCurrency(price + craftPremium(item)) : price
 }

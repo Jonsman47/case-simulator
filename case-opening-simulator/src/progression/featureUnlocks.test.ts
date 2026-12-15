@@ -1,3 +1,4 @@
+import { getOpportunities } from './opportunities'
 import { describe, expect, it } from 'vitest'
 import { defaultGameState } from '../data/gameState'
 import { Rarity, WearCondition, type SkinInstance } from '../data/models'
@@ -48,4 +49,13 @@ describe('feature progression', () => {
     expect(state.inventory.map((owned) => owned.instanceId)).toEqual(originalIds)
     expect(state.inventory).toHaveLength(1_000)
   })
+})
+
+it('offers different next moves for a new, cash-poor and contract-ready collection', () => {
+  expect(getOpportunities(defaultGameState, 3)[0].path).toBe('/cases')
+  expect(getOpportunities({ ...defaultGameState, money: .01 }, 3)[0].path).toBe('/work')
+  const inventory = Array.from({length: 10}, (_, i) => item(i))
+  const collector = { ...defaultGameState, inventory }
+  expect(getOpportunities(collector, 3)[0].path).toBe('/trade-ups')
+  expect(getFeatureProgress(collector).find(f => f.id === 'market')?.unlocked).toBe(true)
 })
