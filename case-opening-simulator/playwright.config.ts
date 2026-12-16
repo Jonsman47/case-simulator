@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const engine = process.env.PLAYWRIGHT_ENGINE || 'chromium'
+if (engine !== 'chromium' && engine !== 'firefox' && engine !== 'webkit') {
+  throw new Error('PLAYWRIGHT_ENGINE must be chromium, firefox or webkit')
+}
 const useExternalServer = process.env.PLAYWRIGHT_EXTERNAL_SERVER === '1'
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 4173)
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${port}`
@@ -20,10 +24,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...(process.env.PLAYWRIGHT_USE_SYSTEM_CHROME === '1' ? { channel: 'chrome' as const } : {}) } },
+    { name: engine, use: engine === 'chromium'
+      ? { ...devices['Desktop Chrome'], ...(process.env.PLAYWRIGHT_USE_SYSTEM_CHROME === '1' ? { channel: 'chrome' as const } : {}) }
+      : { browserName: engine } },
   ],
   webServer: useExternalServer ? undefined : {
     command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
+    env: { PLAYWRIGHT_PORT: String(port) },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     url: `${baseURL}/`,

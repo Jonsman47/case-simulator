@@ -2,9 +2,10 @@ import { useMemo, useRef, type CSSProperties, type TouchEvent } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Rarity } from '../data/models'
 import { defaultRarityColors } from '../data/gameState'
-import { getPrimaryNavigationItems, type NavigationItem } from '../data/navigation'
+import { visibleNavigation } from '../data/visibleNavigation'
+import { type NavigationItem } from '../data/navigation'
 import { useGame } from '../hooks/useGame'
-import { isAdminSession } from '../utils/admin'
+import { FirstSteps } from './FirstSteps'
 import { LowBalancePoopPrompt } from './LowBalancePoopPrompt'
 import { MarketEventBanner } from './MarketEventBanner'
 import { OnboardingTutorial } from './OnboardingTutorial'
@@ -149,13 +150,16 @@ function getNavigationIndex(pathname: string, items: NavigationItem[]) {
 }
 
 export function AppLayout() {
-  const { cloud, dispatch, state } = useGame()
+  const { dispatch, state, updateOnboardingState } = useGame()
   const location = useLocation()
   const navigate = useNavigate()
   const touchStartRef = useRef<{ x: number; y: number } | undefined>(undefined)
   const themeStyle = useMemo(() => getThemeVariables(state.settings), [state.settings])
-  const isAdminUser = isAdminSession(cloud.session)
-  const swipeNavigationItems = useMemo(() => getPrimaryNavigationItems(isAdminUser), [isAdminUser])
+  const isAdminUser = false
+  const intro=state.ui.onboarding
+  const fresh=!intro.isDismissed && !intro.isReviewing && !intro.isPaused && intro.activeStepId==='welcome'
+  const starter=location.pathname==='/' && (fresh || (intro.guided && !intro.isReviewing && intro.isDismissed && state.statistics.casesOpened<5))
+  const swipeNavigationItems = useMemo(() => visibleNavigation(state,isAdminUser), [state,isAdminUser])
 
   function handleMainTouchStart(event: TouchEvent<HTMLElement>) {
     if (event.touches.length !== 1 || shouldIgnoreSwipe(event.target)) {
@@ -196,6 +200,7 @@ export function AppLayout() {
     }
   }
 
+  if(starter) return <div style={themeStyle} data-theme={state.settings.theme}><FirstSteps/></div>
   return (
     <div
       className={[
@@ -212,7 +217,7 @@ export function AppLayout() {
         <StatusHeader />
         <TopNav dispatch={dispatch} isAdminUser={isAdminUser} state={state} />
         {location.pathname === '/' ? null : <MarketEventBanner />}
-        <OnboardingTutorial />
+        {fresh ? <button className="self-end min-h-10 px-3 text-xs text-cs-muted" aria-label="Skip beginner tutorial" onClick={()=>updateOnboardingState({isDismissed:true})}>Full interface</button> : <OnboardingTutorial />}
         <main
           className="app-content flex min-h-0 min-w-0 w-full flex-1 overflow-y-auto py-1.5 sm:py-2"
           data-page={location.pathname.slice(1) || "home"}

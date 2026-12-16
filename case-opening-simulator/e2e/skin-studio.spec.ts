@@ -41,7 +41,11 @@ test('place on the mesh, rotate, flip, apply, reload and inspect a market craft'
   const canvas = modal.locator('canvas')
   await expect(modal.getByText('Preparing finish…')).toHaveCount(0,{timeout:30000})
   await expect(canvas).toBeVisible()
+  // A static host can have missing textures. Keep placement active and disclose the substitute.
+  await page.route('**/sticker-art/sticker-34.png',route=>route.fulfill({status:404}))
   await modal.getByRole('button',{name:/Banana/}).click()
+  await expect(modal.getByText('Sticker art is offline. Numbered badges show placement.')).toBeVisible({timeout:15000})
+  await expect(canvas).toBeVisible()
   await modal.locator('input[type=range]').fill('32')
   const box = (await canvas.boundingBox())!
   await page.mouse.move(box.x+box.width*.51,box.y+box.height*.35)

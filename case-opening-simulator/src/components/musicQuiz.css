@@ -1,0 +1,127 @@
+.kit-game {--gold:#ffcf80;--ink:#13161c;color:#f5f0e8;background:#141921;max-width:760px;margin:auto;padding:clamp(10px,2vw,22px);border:1px solid #48525e;border-radius:12px}
+.kit-game :is(header,footer),.kit-controls,.kit-transport,.kit-game header b,.kit-game button {display:flex;align-items:center;gap:10px}
+.kit-game header,.kit-game footer {justify-content:space-between;font-size:.95rem;flex-wrap:wrap}
+.kit-game header {margin-bottom:14px}
+.kit-game header span,.kit-transport span {font:600 .85rem ui-monospace,monospace;color:#c1ccd9}
+.kit-game button {border-radius:7px;min-height:44px;justify-content:center;transition:background .18s,box-shadow .18s}
+.kit-game button:focus-visible {outline:3px solid #8eebff;outline-offset:3px}
+.kit-game button:disabled {cursor:default}
+.kit-game button:hover:enabled {box-shadow:0 0 0 1px var(--gold)}
+.kit-game button svg:not(.kit-cover) {width:18px;height:18px}
+.kit-console {display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:6%;padding:clamp(12px,2vw,22px);border-radius:8px;
+ background:repeating-linear-gradient(0deg,#fff1,transparent 1px,transparent 4px),linear-gradient(115deg,#353e4b,#222b35 42%,#303845);box-shadow:inset 0 1px 2px #fff3,0 6px 12px #080d1380}
+.kit-record {width:88%;aspect-ratio:1;position:relative;display:grid;place-items:center}
+.kit-record i {position:absolute;width:100%;height:100%;border-radius:50%;border:2px solid #16171a;
+ background:radial-gradient(circle,#e7b367 0 24%,transparent 25%),repeating-radial-gradient(circle,#07090b88 0 1px,transparent 1px 3px),conic-gradient(#101219,#59616b,#0c1015 28%,#080b10,#373e49,#101219 84%);box-shadow:3px 6px 10px #050607aa}
+.kit-record[data-cover=true] {width:112%;justify-self:center}
+.kit-record span {position:relative;font-size:clamp(1rem,3vw,2rem);font-weight:850;color:#191a1c}
+.kit-cover {display:block;width:100%;aspect-ratio:256/198;object-fit:contain;filter:drop-shadow(0 6px 6px #05091388)}
+.kit-credit {overflow-wrap:anywhere;line-height:1.16}
+.kit-credit small {display:block;color:var(--gold);font-size:.92rem;margin-top:5px}
+.kit-connect {display:grid;justify-items:center;gap:14px;text-align:center;padding:clamp(18px,4vw,48px)}
+.kit-connect>svg {color:var(--gold)}
+.kit-connect h3 {font-size:1.3rem;font-weight:700}
+.kit-connect p {color:#ced9e4;max-width:42ch}
+.kit-connect code {background:#0d1219;color:#cad5e0;padding:10px;font-size:.83rem;border-radius:6px;overflow-wrap:anywhere}
+.kit-game.kit-connect button {margin:8px auto 0}
+.kit-connect p[role=alert] {color:#ffbfa2}
+.kit-search,.kit-search label {display:flex;align-items:center;gap:8px}
+.kit-search {margin-top:12px}
+.kit-search label {min-width:0;flex:1;background:#0d141c;border-radius:7px;padding:0 10px;color:#b1bfce}
+.kit-search label:focus-within {box-shadow:0 0 0 2px var(--gold)}
+.kit-search label svg {flex:none}
+.kit-search input {width:100%;min-width:0;height:44px;background:transparent;color:white;font-size:1rem;outline:none}
+.kit-search input::placeholder {color:#b1bfce}
+.kit-search small {font:600 .8rem monospace;text-align:center;min-width:4ch}
+.kit-search button {width:42px;background:#232f3c}
+.kit-search button:disabled {opacity:.4}
+.kit-controls {min-width:0;align-items:stretch;flex-direction:column}
+.kit-controls h3 {font-weight:750;font-size:clamp(1rem,2.2vw,1.5rem);line-height:1.15}
+.kit-controls p {color:var(--gold);font-size:.82rem}
+.kit-wave {height:clamp(32px,6.8vh,64px);background:#101820;border-radius:6px;box-shadow:inset 0 2px 6px #0008;display:flex;align-items:center;gap:2px;padding:5px}
+.kit-wave i {flex:1;background:#6c8292;min-height:3px}
+.kit-wave [data-past=true] {background:var(--gold)}
+.kit-transport {gap:5px;flex-wrap:wrap}
+.kit-transport button {background:#151c24;width:42px}
+.kit-transport button:first-child {background:var(--gold);color:var(--ink)}
+.kit-transport button:disabled {opacity:.5}
+.kit-transport span {margin:0 auto 0 6px}
+.kit-transport input {width:22%;accent-color:var(--gold)}
+.kit-shelf,.kit-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.kit-shelf button {background:#222d39;text-align:left;justify-content:start;padding:5px 10px;font-size:.96rem;font-weight:640;line-height:1.2}
+.kit-shelf button span {min-width:0;overflow-wrap:anywhere}
+.kit-shelf small {display:block;font-weight:400;color:#bed0e0;margin-top:4px;font-size:.8rem}
+.kit-shelf button[aria-pressed=true] {box-shadow:0 0 0 2px var(--gold);color:var(--gold)}
+.kit-game .kit-shelf .kit-cover {width:28%;max-width:96px;flex-shrink:0}
+.kit-shelf p {grid-column:1/-1;text-align:center;color:#c5d0dc}
+.kit-choices strong {overflow-wrap:anywhere;min-width:0}
+.kit-choices button[aria-disabled=true]:enabled {opacity:.66;cursor:default}
+.kit-choices button {border:1px solid #415262;background:#212932;justify-content:start;padding:13px;font-size:1.04rem;text-align:left}
+.kit-choices span {display:grid;place-items:center;border:1px solid #506170;border-radius:5px;font:700 .8rem monospace;width:32px;height:32px;flex-shrink:0}
+.kit-choices [data-mark=right] {border-color:#68e0b5;background:#163931;color:#9cf4cf}
+.kit-choices [data-mark=wrong] {border-color:#eb8c66;color:#ffc6ab}
+.kit-game footer {min-height:48px}
+.kit-game footer div {display:flex;flex-wrap:wrap;gap:4px 12px}
+.kit-action {background:var(--gold);padding:10px 22px;font-weight:750;color:var(--ink);margin-left:auto}
+@media (max-width:640px) {
+ .kit-console {grid-template-columns:28% minmax(0,1fr);grid-template-rows:auto auto;gap:10px 6%;padding:10px}
+ .kit-controls {display:contents}
+ .kit-record {grid-row:1/3}
+ .kit-transport {grid-column:1/-1}
+ .kit-controls p {grid-column:1/-1}
+ .kit-transport input {flex:1;min-width:32px;max-width:26%}
+ .kit-transport span {font-size:.72rem;margin-left:0}
+ .kit-transport button {width:36px}
+ .kit-choices,.kit-shelf {gap:7px;margin:12px 0}
+ .kit-game header {gap:4px;font-size:.88rem}
+ .kit-game header span {font-size:.74rem}
+ .kit-search {gap:4px}
+ .kit-search input {font-size:.84rem}
+ .kit-search button {width:32px}
+ .kit-shelf button {font-size:.82rem;padding:6px 5px;line-height:1.1;gap:5px}
+ .kit-shelf small,.kit-credit small {font-size:.74rem}
+ .kit-game .kit-shelf .kit-cover {width:30%}
+ .kit-game .kit-shelf small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .kit-credit small {margin-top:3px}
+ .kit-game .kit-shelf span {flex:1;display:block}
+ .kit-choices button {font-size:.9rem;gap:6px;padding:9px 5px;min-height:58px;line-height:1.16}
+ .kit-choices span {width:22px;height:26px}
+ .kit-game footer div {font-size:.86rem}
+ .kit-action {padding:9px 14px}
+}
+@media(max-width:440px) {
+ .kit-shelf button {font-size:.76rem}
+ .kit-shelf small {font-size:.69rem}
+ .kit-game header b {gap:5px}
+ .kit-game header span {font-size:.69rem}
+ .kit-game header {font-size:.82rem}
+ .kit-search label {gap:4px;padding-inline:6px}
+ .kit-search {margin-top:6px}
+ .kit-search input {font-size:.8rem}
+ .kit-record[data-cover=true] {width:120%}
+}
+@media(max-width:440px) and (min-height:651px) {
+ .kit-shelf {grid-template-columns:1fr}
+ .kit-game .kit-shelf .kit-cover {width:52px}
+ .kit-shelf button {font-size:.87rem;gap:12px;padding:4px 8px}
+ .kit-shelf small {font-size:.76rem}
+}
+@media(max-height:650px) and (max-width:640px) {
+ .kit-game {padding:7px}
+ .kit-game header {margin-bottom:7px}
+ .kit-game:has(.kit-shelf) .kit-wave {display:none}
+ .kit-game:has(.kit-shelf) .kit-record {grid-row:1;width:44px}
+ .kit-game:has(.kit-shelf) .kit-console {grid-template-rows:auto;grid-template-columns:48px minmax(0,1fr);gap:6px;padding:7px}
+ .kit-shelf,.kit-choices {gap:5px;margin:8px 0}
+ .kit-shelf button {gap:4px;padding-block:4px}
+ .kit-search {margin-top:4px}
+ .kit-search button,.kit-search input {height:37px;min-height:37px}
+ .kit-game:has(.kit-shelf) h3 {font-size:.9rem}
+ .kit-controls p {line-height:1.2}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .kit-game[data-motion=true] .kit-record[data-playing=true] i {animation:kit-spin 3.2s linear infinite}
+ .kit-game[data-motion=true] .kit-record .kit-cover,.kit-game[data-motion=true] .kit-choices {animation:kit-slide .28s ease-out both}
+}
+@keyframes kit-slide {from {transform:translateY(9px);opacity:.2}}
+@keyframes kit-spin {to {transform:rotate(360deg)}}

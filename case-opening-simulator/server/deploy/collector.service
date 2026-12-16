@@ -1,0 +1,28 @@
+[Unit]
+Description=Collector game service
+After=network.target
+
+[Service]
+Type=simple
+User=collector
+Group=collector
+EnvironmentFile=/etc/collector/game.env
+WorkingDirectory=/opt/collector
+ExecStart=/usr/bin/node server/start.mjs
+Restart=on-failure
+RestartSec=5
+UMask=0077
+StateDirectory=collector
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

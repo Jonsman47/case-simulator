@@ -1,3 +1,4 @@
+import { CURRENT_SAVE_VERSION } from '../data/saveVersion'
 import { previousAchievementCash } from '../data/achievements'
 import { unpackStickerBook } from '../stickers/state'
 import { validPlacement, canCraft } from '../stickers/economy'
@@ -117,7 +118,7 @@ import { createDefaultQuestSystem, normalizeQuestSystem } from '../quests/questS
 import { createDefaultDropJournal, normalizeDropJournal } from '../quests/dropJournal'
 
 export const SAVE_STORAGE_KEY = 'case-opening-simulator:game-state'
-export const CURRENT_SAVE_VERSION = 43
+export { CURRENT_SAVE_VERSION }
 export const BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1_000
 export const PERSISTED_MARKET_HISTORY_MAX_TRACKED_SKINS = 160
 export const PERSISTED_MARKET_HISTORY_MAX_POINTS = 120
@@ -436,6 +437,9 @@ function normalizeStatistics(value: unknown): GameStatistics | null {
     priceQuizBest: Math.min(5, Math.max(0, Math.floor(normalizeNumber(value.priceQuizBest, 0)))),
     priceQuizGames: Math.max(0, Math.floor(normalizeNumber(value.priceQuizGames, 0))),
     priceQuizCorrect: Math.max(0, Math.floor(normalizeNumber(value.priceQuizCorrect, 0))),
+    musicQuizBest: Math.min(5, Math.max(0, Math.floor(normalizeNumber(value.musicQuizBest, 0)))),
+    musicQuizGames: Math.max(0, Math.floor(normalizeNumber(value.musicQuizGames, 0))),
+    musicQuizCorrect: Math.max(0, Math.floor(normalizeNumber(value.musicQuizCorrect, 0))),
     dropsByRarity: normalizeDropsByRarity(value.dropsByRarity),
   }
 }
@@ -523,7 +527,8 @@ function normalizeWorkMiniGameCooldowns(value: unknown, lastPoopCleaningAt = 0):
 
   return WORK_MINIGAMES.reduce<WorkMiniGameCooldowns>((cooldowns, game) => {
     const fallback = game.id === 'poopCleaning' ? lastPoopCleaningAt
-      : game.id === 'priceQuiz' ? normalizeNumber(source.memoryCircuit, 0) : 0
+      : game.id === 'priceQuiz' ? normalizeNumber(source.memoryCircuit, 0)
+      : game.id === 'musicQuiz' ? normalizeNumber(source.circuitRepair, 0) : 0
     const timestamp = normalizeNumber(source[game.id], fallback)
 
     if (timestamp > 0) {
@@ -623,6 +628,8 @@ function normalizeOnboardingUiState(value: unknown) {
 
   return {
     version: isNumber(value.version) ? Math.max(1, Math.floor(value.version)) : 1,
+    guided: value.guided === true,
+    keptItemId: typeof value.keptItemId === 'string' ? value.keptItemId : undefined,
     activeStepId: isOnboardingStepId(value.activeStepId)
       ? value.activeStepId
       : defaultOnboardingUiState.activeStepId,
@@ -1698,6 +1705,9 @@ function migrateV29ToV30(value: unknown): unknown {
       priceQuizBest: normalizeNumber(statistics.priceQuizBest, 0),
       priceQuizGames: normalizeNumber(statistics.priceQuizGames, 0),
       priceQuizCorrect: normalizeNumber(statistics.priceQuizCorrect, 0),
+      musicQuizBest: normalizeNumber(statistics.musicQuizBest, 0),
+      musicQuizGames: normalizeNumber(statistics.musicQuizGames, 0),
+      musicQuizCorrect: normalizeNumber(statistics.musicQuizCorrect, 0),
     },
   }
 }
@@ -1947,9 +1957,12 @@ const migrations: Record<number, (value: unknown) => unknown> = {
 }
 
 function getEnvelope(value: unknown) {
-  if (isRecord(value) && isNumber(value.version) && 'state' in value) {
+  if (isRecord(value) && 'state' in value && 'version' in value) {
+    if (!isNumber(value.version) || !Number.isSafeInteger(value.version) || value.version < 0) {
+      throw new SaveGameError('This save version cannot be migrated.')
+    }
     return {
-      version: Math.floor(value.version),
+      version: value.version,
       savedAt: normalizeNumber(value.savedAt, Date.now()),
       state: value.state,
     }
@@ -2129,6 +2142,17 @@ function restoreAlbum(book: GameState['stickerBook'], items: SkinInstance[]) {
   return {...book, seen:[...seen], memories}
 }
 
+// Optional display history only. Never apply a receipt to the wallet or to a different item.
+function normalizeOpeningReceipt(value: unknown, latestId?: string): GameState['openingReceipt'] {
+  if (!latestId || !isRecord(value) || value.instanceId !== latestId) return
+  const { id, cash, funds, balance, bonus } = value
+  const valid = (amount: unknown): amount is number =>
+    isNumber(amount) && amount >= 0 && amount <= Number.MAX_SAFE_INTEGER
+  if (typeof id !== 'string' || !id || id.length > 200 ||
+      !valid(cash) || !valid(funds) || !valid(balance) || !valid(bonus)) return
+  return { id, instanceId: latestId, cash, funds, balance, bonus }
+}
+
 function normalizeGameState(value: unknown, savedAt: number): GameState {
   if (!isRecord(value)) {
     throw new SaveGameError('Save file data is not a valid object.')
@@ -2145,6 +2169,7 @@ function normalizeGameState(value: unknown, savedAt: number): GameState {
     throw new SaveGameError('Save file is missing player statistics.')
   }
 
+  const lastOpenedItems = normalizeOptionalSkinInstances(value.lastOpenedItems)
   const migrated = unpackStickerBook(value.stickerBook, savedAt)
   const inventory = [...readSkinInstances(value.inventory, 'inventory'), ...migrated.items]
   const mergedMarketValues = {
@@ -2211,7 +2236,8 @@ function normalizeGameState(value: unknown, savedAt: number): GameState {
     lastPoopCleaningAt,
     workMiniGameCooldowns: normalizeWorkMiniGameCooldowns(value.workMiniGameCooldowns, lastPoopCleaningAt),
     recentDrops: normalizeOptionalSkinInstances(value.recentDrops),
-    lastOpenedItems: normalizeOptionalSkinInstances(value.lastOpenedItems),
+    lastOpenedItems,
+    openingReceipt: normalizeOpeningReceipt(value.openingReceipt, lastOpenedItems[0]?.instanceId),
     uiEvents: [],
     lastError: typeof value.lastError === 'string' ? value.lastError : undefined,
     prestigeLevel: normalizeNumber(value.prestigeLevel, defaultGameState.prestigeLevel),

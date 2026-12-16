@@ -5,7 +5,8 @@ const saveKey = 'case-opening-simulator:game-state'
 test('Opening Funds pay before wallet cash across real openings', async ({ page }) => {
   await page.goto('/cases')
   await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
-  await page.waitForFunction((key) => Boolean(JSON.parse(localStorage.getItem(key) ?? '{}').state), saveKey)
+  // The initial autosave may precede the choice to use the full interface.
+  await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.ui?.onboarding?.isDismissed === true, saveKey)
   const payment = page.getByLabel('Opening payment breakdown')
   const cost = Number((await payment.textContent())?.match(/Open 1 cost: \$(\d+\.\d{2})/)?.[1])
   expect(cost).toBeGreaterThan(0)
@@ -102,8 +103,11 @@ test('Trade-Ups ignores a stale rarity filter on every fresh visit', async ({ pa
   await page.reload()
   await page.goto('/trade-ups')
   await expect(page.getByTestId('trade-up-workbench')).toBeVisible()
+  const filters=page.getByText('Filters & more fill options',{exact:true})
+  await filters.click()
   const all = page.getByRole('button', { name: 'All rarities' })
   await expect(all).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
+  await filters.click()
   await expect(all).toHaveAttribute('aria-pressed', 'true')
 })

@@ -5,6 +5,7 @@ const saveKey = 'case-opening-simulator:game-state'
 test('fresh player follows the real first-opening tutorial and returns to Home', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/')
+  await page.getByTestId('tour').click()
   const guide = page.getByTestId('onboarding-tutorial')
   await expect(guide).toContainText('Welcome to the Case Simulator')
   await guide.getByRole('button', { name: 'Continue' }).click()
@@ -35,11 +36,11 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
   const inventoryLink = page.locator('[data-onboarding-target="desktop-nav-inventory"]:visible').first()
   await expect(inventoryLink).toBeVisible()
   await expect(page.getByTestId('onboarding-spotlight')).toBeVisible({ timeout: 15_000 })
-  const inventorySpotlight = await page.getByTestId('onboarding-spotlight').boundingBox()
-  const inventoryBounds = await inventoryLink.boundingBox()
-  expect(inventorySpotlight).not.toBeNull()
-  expect(inventoryBounds).not.toBeNull()
-  expect(Math.abs(inventorySpotlight!.x - inventoryBounds!.x)).toBeLessThan(9)
+  // Sample both boxes in the same frame after the navigation transition.
+  await expect.poll(() => inventoryLink.evaluate(node => {
+    const marker = document.querySelector('[data-testid="onboarding-spotlight"]')
+    return marker ? Math.abs(marker.getBoundingClientRect().x - node.getBoundingClientRect().x) : Infinity
+  })).toBeLessThan(9)
   await inventoryLink.click()
   await expect(page).toHaveURL(/\/inventory/, { timeout: 20_000 })
   await expect(guide).toContainText('Inspect Your Skin', { timeout: 20_000 })
@@ -103,6 +104,7 @@ test('fresh player follows the real first-opening tutorial and returns to Home',
 
 test('fresh Home has truthful empty activity and tutorial survives reload', async ({ page }) => {
   await page.goto('/')
+  await page.getByTestId('tour').click()
   await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible()
   await expect(page.getByText('Your first opening, quest, or trade-up will appear here.')).toBeVisible()
   await page.getByTestId('onboarding-tutorial').getByRole('button', { name: 'Continue' }).click()
@@ -123,7 +125,6 @@ test('real openings permanently unlock early features and compatible Trade-Ups',
   await expect(page.getByText('Feature locked')).toBeVisible()
   await page.goto('/work')
   await page.getByRole('button', { name: 'Play Sort Boxes' }).click()
-  await page.getByRole('button', { name: 'Start Sort Boxes' }).click()
   for (const color of ['Red', 'Blue', 'Green', 'Yellow']) {
     await page.getByRole('button', { name: `${color} box` }).click()
     await page.getByRole('button', { name: `${color} container` }).click()

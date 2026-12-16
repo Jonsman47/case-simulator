@@ -70,7 +70,7 @@ export interface GameContextValue {
   unlockCase: (caseId: string) => void
   purchaseCaseLicense: (caseId: string) => void
   toggleCaseFavorite: (caseId: string) => void
-  openCase: (caseId: string, quantity?: number, options?: { skipAnimations?: boolean }) => void
+  openCase: (caseId: string, quantity?: number, options?: { skipAnimations?: boolean; inlineResult?: boolean }) => void
   updateMarketValue: (skinId: string, value: number) => void
   tickMarketNow: () => void
   updateSettings: (settings: Partial<GameSettings>) => void

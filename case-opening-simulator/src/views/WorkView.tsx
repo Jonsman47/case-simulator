@@ -1,8 +1,10 @@
 import { getWorkPayMultiplier } from '../career/careerProgress'
-import { Box, Tags, Check, CircuitBoard, Clock3, Crosshair, Gem, Play, RotateCcw, Target, Trash2, Trophy, Plane, TrafficCone, X } from 'lucide-react'
-import { Component, useCallback, useEffect, useRef, useState, type DragEvent, type ReactElement, type ReactNode } from 'react'
+import { Box, Disc3, Tags, Check, Headphones, Clock3, Crosshair, Gem, Play, RotateCcw, Target, Trash2, Trophy, Plane, TrafficCone, X } from 'lucide-react'
+import { Component, useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { CircuitRepairJob, DiamondMinerJob, PackageDeliveryJob, WarehouseRushJob } from '../components/WorkExpansionGames'
+import { MusicQuiz } from '../components/MusicQuiz'
+import { SortBoxes, Crate } from '../components/SortBoxes'
+import { DiamondMinerJob, PackageDeliveryJob, WarehouseRushJob } from '../components/WorkExpansionGames'
 import { GlossaryTerm } from '../components/GlossaryTerm'
 import { getSkillMinigameRewardMultiplier } from '../data/skills'
 import { getClickIncomeMultiplier } from '../data/upgrades'
@@ -15,32 +17,8 @@ import { writePoopCleanupLastCompleted } from '../utils/poopCleanupMinigame'
 import { formatWorkCooldown, getPrecisionHitResult, getWorkBaseReward, getWorkMiniGameCooldownRemaining, workMiniGamesById, type WorkMiniGameId } from '../utils/workMinigames'
 
 const poopIds = ['left', 'center', 'right'] as const
-const boxIds = ['red', 'blue', 'green', 'yellow'] as const
 const precisionAttempts = 5
 const workAsset = (name: string) => `${import.meta.env.BASE_URL}assets/work/${name}`
-type SortBoxId = (typeof boxIds)[number]
-
-const sortBoxStyles: Record<SortBoxId, { box: string; container: string; sorted: string }> = {
-  blue: { box: 'border-blue-200 bg-blue-600 text-white', container: 'border-blue-300 bg-blue-500/15 text-blue-100', sorted: 'border-blue-200 bg-blue-600 text-white' },
-  green: { box: 'border-emerald-200 bg-emerald-600 text-white', container: 'border-emerald-300 bg-emerald-500/15 text-emerald-100', sorted: 'border-emerald-200 bg-emerald-600 text-white' },
-  red: { box: 'border-red-200 bg-red-600 text-white', container: 'border-red-300 bg-red-500/15 text-red-100', sorted: 'border-red-200 bg-red-600 text-white' },
-  yellow: { box: 'border-yellow-200 bg-yellow-400 text-slate-950', container: 'border-yellow-300 bg-yellow-400/15 text-yellow-100', sorted: 'border-yellow-200 bg-yellow-400 text-slate-950' },
-}
-
-const sortCrateImages: Record<SortBoxId, string> = {
-  blue: workAsset('crate-blue.png'),
-  green: workAsset('crate-green.png'),
-  red: workAsset('crate-red.png'),
-  yellow: workAsset('crate-yellow.png'),
-}
-
-const sortDockImages: Record<SortBoxId, string> = {
-  blue: workAsset('sorting-dock-orange.png'),
-  green: workAsset('sorting-dock-green.png'),
-  red: workAsset('sorting-dock-red.png'),
-  yellow: workAsset('sorting-dock-yellow.png'),
-}
-
 function getRewardMultiplier(upgrades: Parameters<typeof getClickIncomeMultiplier>[0], learnedSkillNodeIds: Parameters<typeof getSkillMinigameRewardMultiplier>[0]) {
   return getClickIncomeMultiplier(upgrades) * getSkillMinigameRewardMultiplier(learnedSkillNodeIds)
 }
@@ -51,15 +29,6 @@ function getCurrentTimestamp() {
 
 function formatWorkReward(value: number) {
   return formatCurrency(value).replace(/\.00$/, '')
-}
-
-function shuffle<T>(values: readonly T[]) {
-  const result = [...values]
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1))
-    ;[result[index], result[swapIndex]] = [result[swapIndex], result[index]]
-  }
-  return result
 }
 
 function playWorkTone(enabled: boolean, volume: number, kind: 'good' | 'perfect' | 'miss') {
@@ -96,9 +65,9 @@ export function WorkView() {
         <JobOverviewCard description="Endless street run" gameId="warehouseRush" icon={<TrafficCone size={18} />} onPlay={setActiveJob} thumbnail={workAsset('crossing.svg')} />
         <JobOverviewCard description="Dig for deep ores" gameId="diamondMiner" icon={<Gem size={18} />} onPlay={setActiveJob} thumbnail={workAsset('ore-diamond.png')} />
         <JobOverviewCard description="Five price comparisons" gameId="priceQuiz" icon={<Tags size={18} />} onPlay={setActiveJob} thumbnail={resolvePublicAssetUrl(SKIN_DEFINITIONS.find(skin => skin.weapon === 'AK-47')?.image ?? '/assets/placeholder.png')} />
-        <JobOverviewCard description="Reconnect the power path" gameId="circuitRepair" icon={<CircuitBoard size={18} />} onPlay={setActiveJob} thumbnail={workAsset('circuit-02.png')} />
+        <JobOverviewCard description="CS2 music kits" gameId="musicQuiz" icon={<Headphones size={18} />} onPlay={setActiveJob} thumbnail={<Disc3 size={48} strokeWidth={1.35} className="text-rarity-special"/>} />
         <JobOverviewCard description="Five timing attempts" gameId="precisionStrike" icon={<Crosshair size={18} />} onPlay={setActiveJob} thumbnail={workAsset('precision-target.png')} />
-        <JobOverviewCard description="Match crates and docks" gameId="sortBoxes" icon={<Box size={18} />} onPlay={setActiveJob} thumbnail={workAsset('crate-red.png')} />
+        <JobOverviewCard description="Match crates and docks" gameId="sortBoxes" icon={<Box size={18} />} onPlay={setActiveJob} thumbnail={<Crate color="red"/>} />
         <JobOverviewCard description="Clean and dispose" gameId="poopCleaning" icon={<Trash2 size={18} />} onPlay={setActiveJob} thumbnail={workAsset('trash-can.png')} />
       </div>
       {activeJob ? <WorkGameDialog gameId={activeJob} onClose={closeActiveJob} /> : null}
@@ -108,13 +77,13 @@ export function WorkView() {
 
 const jobInstructions: Record<WorkMiniGameId, string> = {
   poopCleaning: 'Clear each marked pile. Large targets make the rescue job comfortable with mouse, touch, or keyboard.',
-  sortBoxes: 'Drag a crate to its matching dock, or select a crate and activate a dock. The orders change each run.',
+  sortBoxes: 'Match the symbols or colors. Drag a crate or tap it and its dock.',
   precisionStrike: 'Stop the moving marker inside the target. Time your click, tap or Space key to reach the bright center.',
   priceQuiz: 'Pick the pricier finish to reveal both market prices. Each correct pick earns more.',
   diamondMiner: 'Dig for gems before you run out of swings.',
   packageDelivery: 'Tap to fly through the gaps.',
   warehouseRush: 'Cross the road. Rest on the middle islands.',
-  circuitRepair: 'Rotate circuit pieces to connect the input and output and restore power.',
+  musicQuiz: 'Listen to five MVP anthems from your CS2 installation and pick the right kit.',
 }
 
 function useWorkCooldown(gameId: WorkMiniGameId) {
@@ -131,7 +100,7 @@ function useWorkCooldown(gameId: WorkMiniGameId) {
   return cooldownRemaining
 }
 
-function JobOverviewCard({ description, gameId, icon, onPlay, thumbnail }: { description: string; gameId: WorkMiniGameId; icon: ReactNode; onPlay: (gameId: WorkMiniGameId) => void; thumbnail: string }) {
+function JobOverviewCard({ description, gameId, icon, onPlay, thumbnail }: { description: string; gameId: WorkMiniGameId; icon: ReactNode; onPlay: (gameId: WorkMiniGameId) => void; thumbnail: string | ReactElement }) {
   const { state } = useGame()
   const definition = workMiniGamesById.get(gameId)
   const cooldownRemaining = useWorkCooldown(gameId)
@@ -143,7 +112,7 @@ function JobOverviewCard({ description, gameId, icon, onPlay, thumbnail }: { des
 
   return <article className="group flex h-full min-h-0 min-w-0 flex-col border border-cs-border bg-cs-surface p-2.5 shadow-[0_10px_28px_rgb(0_0_0_/_0.16)] transition hover:-translate-y-0.5 hover:border-rarity-special/60" data-guide-target="work-job-card" data-job={gameId} data-layout-card="true">
     <div className="flex min-w-0 items-start gap-3">
-      <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden border border-cs-border bg-[radial-gradient(circle,rgb(var(--cs-panel-muted)),rgb(var(--cs-bg)))]"><img alt={definition.name} className="h-10 w-10 object-contain transition group-hover:scale-105 [image-rendering:pixelated]" loading="lazy" src={thumbnail} /><i className="absolute bottom-1 right-1 grid h-5 w-5 place-items-center bg-cs-bg/90 text-rarity-special">{icon}</i></span>
+      <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden border border-cs-border bg-[radial-gradient(circle,rgb(var(--cs-panel-muted)),rgb(var(--cs-bg)))]">{typeof thumbnail === 'string' ? <img alt={definition.name} className="h-10 w-10 object-contain transition group-hover:scale-105 [image-rendering:pixelated]" loading="lazy" src={thumbnail} /> : thumbnail}<i className="absolute bottom-1 right-1 grid h-5 w-5 place-items-center bg-cs-bg/90 text-rarity-special">{icon}</i></span>
       <div className="min-w-0">
         <p className="font-mono text-[10px] uppercase tracking-wide text-cs-muted">{description}</p>
         <h3 className="mt-1 text-lg font-semibold text-cs-text">{definition.name}</h3>
@@ -196,19 +165,19 @@ function WorkGameDialog({ gameId, onClose }: { gameId: WorkMiniGameId; onClose: 
     <div className="fixed inset-0 z-[110] grid place-items-center bg-black/80 p-2 backdrop-blur-sm sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section aria-label={`${definition.name} minigame`} aria-modal="true" className="flex max-h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden border border-cs-border bg-cs-surface shadow-glow sm:max-h-[calc(100dvh-2rem)]" ref={dialogRef} role="dialog">
         <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-cs-border bg-cs-panel px-4 py-2">
-          <div className="min-w-0"><h2 className="truncate text-lg font-semibold text-cs-text">{gameId === 'priceQuiz' ? 'Work' : definition.name}</h2></div>
+          <div className="min-w-0"><h2 className="text-lg leading-tight font-semibold text-cs-text">{gameId === 'priceQuiz' ? 'Work' : definition.name}</h2></div>
           <button aria-label={`Close ${definition.name}`} className="grid h-11 w-11 shrink-0 place-items-center border border-cs-border text-cs-muted transition hover:border-rarity-special hover:text-cs-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special" onClick={onClose} ref={closeButtonRef} type="button"><X size={18} /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4" data-testid="work-game-viewport">
           <WorkJobErrorBoundary title={definition.name}>
             {gameId === 'poopCleaning' ? <PoopCleaningJob /> : null}
-            {gameId === 'sortBoxes' ? <SortBoxesJob /> : null}
+            {gameId === 'sortBoxes' ? <SortBoxes onClose={onClose} /> : null}
             {gameId === 'precisionStrike' ? <PrecisionStrikeJob /> : null}
             {gameId === 'priceQuiz' ? <PriceQuiz onClose={onClose} /> : null}
             {gameId === 'diamondMiner' ? <DiamondMinerJob /> : null}
             {gameId === 'packageDelivery' ? <PackageDeliveryJob /> : null}
             {gameId === 'warehouseRush' ? <WarehouseRushJob /> : null}
-            {gameId === 'circuitRepair' ? <CircuitRepairJob /> : null}
+            {gameId === 'musicQuiz' ? <MusicQuiz onClose={onClose} /> : null}
           </WorkJobErrorBoundary>
         </div>
       </section>
@@ -274,50 +243,6 @@ function PoopCleaningJob() {
   return <JobFrame description="3 targets · 3 minute cooldown" gameId="poopCleaning" icon={<Trash2 size={20} />} instructions="Pick up a pile, then drag it into the trash can. On touch or keyboard, select a pile and activate the trash can." onReset={reset} title="Poop Cleaning">{() => <><div aria-label="Poop cleaning grass field" className="mt-3 grid min-h-44 grid-cols-[1fr_auto] gap-3 overflow-hidden border border-cs-border bg-[linear-gradient(135deg,rgb(44_122_72)_0_25%,rgb(35_104_64)_25%_50%,rgb(44_122_72)_50%_75%,rgb(35_104_64)_75%)] bg-[length:46px_46px] p-3 sm:gap-5"><div className="grid grid-cols-3 items-end gap-2 sm:gap-4">{poopIds.map((poopId, index) => { const isCleaned = cleanedIds.has(poopId); const isHeld = heldId === poopId; return <button aria-label={isCleaned ? `Poop ${index + 1} disposed` : `Pick up poop ${index + 1}`} aria-pressed={isHeld} className={`grid min-h-20 min-w-0 place-items-center border p-2 transition-all ${isCleaned ? 'border-cs-green bg-cs-green/20 text-cs-green' : isHeld ? 'scale-95 border-rarity-special bg-rarity-special/20 shadow-glow' : 'border-cs-border bg-cs-panel/95 shadow-glow hover:-translate-y-1 hover:border-cs-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-cs-green'}`} disabled={isCleaned} draggable={!isCleaned} key={poopId} onClick={() => pickUpPoop(poopId)} onDragStart={(event) => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', poopId); pickUpPoop(poopId) }} type="button">{isCleaned ? <Check size={28} /> : <PoopPileIcon />}</button> })}</div><button aria-label={heldId ? 'Dispose selected poop in trash can' : 'Trash can — select a poop first'} className={`grid min-h-32 w-24 place-items-center border-2 border-dashed p-2 text-center transition sm:w-32 ${heldId ? 'border-rarity-special bg-cs-panel/95 text-rarity-special shadow-glow hover:bg-rarity-special/15' : 'border-cs-border bg-cs-panel/80 text-cs-muted'}`} onClick={() => disposePoop()} onDragOver={(event) => { if (heldId) event.preventDefault() }} onDrop={(event) => { event.preventDefault(); disposePoop(event.dataTransfer.getData('text/plain') || heldId) }} type="button"><span><img alt="Green trash can" className={`mx-auto h-20 w-20 object-contain transition [image-rendering:pixelated] ${heldId ? 'work-trash-ready' : ''}`} src={workAsset('trash-can.png')} /><span className="mt-1 block font-mono text-[10px] font-bold uppercase">{heldId ? 'Drop here' : 'Trash can'}</span></span></button></div><p aria-live="polite" className="mt-2 text-xs text-cs-muted">{heldId ? 'Pile picked up. Drag it here or activate the trash can.' : 'Select one of the remaining piles.'}</p><ProgressFooter errorMessage={errorMessage} progressLabel={`${cleanedIds.size} / ${poopIds.length} disposed`} successMessage={successMessage} /></>}</JobFrame>
 }
 
-function SortBoxesJob() {
-  const { dispatch, state } = useGame()
-  const [isStarted, setIsStarted] = useState(false)
-  const [boxOrder, setBoxOrder] = useState<SortBoxId[]>([...boxIds])
-  const [binOrder, setBinOrder] = useState<SortBoxId[]>([...boxIds])
-  const [selectedBox, setSelectedBox] = useState<SortBoxId>()
-  const [sortedIds, setSortedIds] = useState<Set<SortBoxId>>(() => new Set())
-  const [successMessage, setSuccessMessage] = useState<string>()
-  const [errorMessage, setErrorMessage] = useState<string>()
-  const completedRef = useRef(false)
-  const reset = useCallback(() => { completedRef.current = false; setIsStarted(false); setSelectedBox(undefined); setSortedIds(new Set()); setErrorMessage(undefined); setSuccessMessage(undefined) }, [])
-  function startRound() { setBoxOrder(shuffle(boxIds)); setBinOrder(shuffle(boxIds)); setSelectedBox(undefined); setSortedIds(new Set()); setErrorMessage(undefined); setSuccessMessage(undefined); setIsStarted(true) }
-  function dropBox(boxId: SortBoxId, containerId: SortBoxId) {
-    if (completedRef.current || sortedIds.has(boxId)) return
-    if (boxId !== containerId) { setSelectedBox(undefined); setErrorMessage('Wrong bin — match the color label and try again.'); return }
-    const nextIds = new Set(sortedIds); nextIds.add(boxId); setSortedIds(nextIds); setSelectedBox(undefined); setErrorMessage(undefined)
-    if (nextIds.size !== boxIds.length) return
-    const completedAt = getCurrentTimestamp(); completedRef.current = true
-    try { dispatch({ type: 'COMPLETE_WORK_MINIGAME', gameId: 'sortBoxes', now: completedAt }); setSuccessMessage(`All four boxes sorted. +${formatWorkReward(getWorkBaseReward('sortBoxes') * getWorkPayMultiplier(state.career) * getRewardMultiplier(state.upgrades, state.learnedSkillNodeIds))}`) }
-    catch { completedRef.current = false; setErrorMessage('Sort Boxes hit a problem. No reward or cooldown was applied.') }
-  }
-  function onDrop(event: DragEvent<HTMLButtonElement>, containerId: SortBoxId) { event.preventDefault(); const id = getSortBoxId(event.dataTransfer.getData('text/plain')) ?? selectedBox; if (id) dropBox(id, containerId) }
-  return <JobFrame description="Color matching · 20 minute cooldown" gameId="sortBoxes" icon={<Box size={20} />} instructions="Drag a crate to its matching dock, or select a crate and activate a dock. The orders change each run." onReset={reset} title="Sort Boxes">{() => <>
-    {!isStarted ? <StartPanel action="Start Sort Boxes" icon={<Play size={16} />} onStart={startRound} text="Four visual crates, four clearly separated docks. Wrong matches return safely." /> : (
-      <div className="mt-3 grid gap-3 border border-cs-border bg-cs-bg p-3">
-        <p className="font-mono text-[10px] uppercase text-cs-muted">Unsorted crates</p>
-        <div aria-label="Sort Boxes crates" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {boxOrder.map((boxId) => <button aria-label={`${capitalize(boxId)} box`} aria-pressed={selectedBox === boxId} className={`grid min-h-20 min-w-0 place-items-center border-2 px-2 font-mono text-xs font-bold uppercase transition ${sortedIds.has(boxId) ? 'pointer-events-none scale-95 opacity-25' : 'hover:-translate-y-1'} ${selectedBox === boxId ? 'ring-2 ring-rarity-special ring-offset-2 ring-offset-cs-bg' : ''} ${sortBoxStyles[boxId].box}`} data-position-key={`box-${boxOrder.indexOf(boxId)}`} draggable={!sortedIds.has(boxId)} key={boxId} onClick={() => { if (!sortedIds.has(boxId)) { setSelectedBox(boxId); setErrorMessage(undefined) } }} onDragStart={(event) => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', boxId); setSelectedBox(boxId) }} type="button">
-            {sortedIds.has(boxId) ? <Check size={20} /> : <span className="grid place-items-center gap-1"><img alt="" className="h-12 w-12 object-contain [image-rendering:pixelated]" src={sortCrateImages[boxId]} /><span>{boxId}</span></span>}
-          </button>)}
-        </div>
-        <div className="h-px bg-cs-border" />
-        <p className="font-mono text-[10px] uppercase text-cs-muted">Loading docks</p>
-        <div aria-label="Sort Boxes sorting area" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {binOrder.map((boxId) => <button aria-label={`${capitalize(boxId)} container`} className={`grid min-h-24 min-w-0 place-items-center border-2 border-dashed p-2 text-center font-mono text-xs font-bold uppercase transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special ${selectedBox && selectedBox !== boxId ? 'opacity-70' : ''} ${sortBoxStyles[boxId].container}`} data-position-key={`container-${binOrder.indexOf(boxId)}`} key={boxId} onClick={() => { if (selectedBox) dropBox(selectedBox, boxId) }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, boxId)} type="button">
-            {sortedIds.has(boxId) ? <span className={`inline-flex items-center gap-1 border px-2 py-2 ${sortBoxStyles[boxId].sorted}`}><Check size={14} /> loaded</span> : <span className="grid place-items-center gap-1"><img alt="" className="h-12 w-12 object-contain [image-rendering:pixelated]" src={sortDockImages[boxId]} /><span>{boxId} dock</span></span>}
-          </button>)}
-        </div>
-      </div>
-    )}
-    <ProgressFooter errorMessage={errorMessage} progressLabel={`Sorted ${sortedIds.size}/${boxIds.length}`} successMessage={successMessage} />
-  </>}</JobFrame>
-}
-
 function PrecisionStrikeJob() {
   const { dispatch, state } = useGame()
   const [status, setStatus] = useState<'idle' | 'running' | 'finished'>('idle')
@@ -355,7 +280,6 @@ function PrecisionStrikeJob() {
 function StartPanel({ action, icon, onStart, text }: { action: string; icon: ReactNode; onStart: () => void; text: string }) {
   return <div className="mt-4 flex min-h-28 flex-col items-start justify-between gap-4 border border-cs-border bg-cs-bg p-4 sm:flex-row sm:items-center"><p className="max-w-md text-sm text-cs-muted">{text}</p><button className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 border border-rarity-special bg-rarity-special/10 px-4 text-sm font-semibold text-rarity-special transition hover:bg-rarity-special/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special" onClick={onStart} type="button">{icon}{action}</button></div>
 }
-function getSortBoxId(value: string): SortBoxId | undefined { return boxIds.find((boxId) => boxId === value) }
-function capitalize(value: string) { return `${value.charAt(0).toUpperCase()}${value.slice(1)}` }
+
 function ProgressFooter({ errorMessage, progressLabel, successMessage }: { errorMessage?: string; progressLabel: string; successMessage?: string }) { return <><div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-3 border border-cs-border bg-cs-panel px-3 py-2"><span className="font-mono text-xs uppercase text-cs-muted">Progress</span><span className="min-w-0 font-mono text-sm font-semibold text-cs-green">{progressLabel}</span></div>{successMessage ? <p className="mt-3 border border-cs-green bg-cs-green/10 px-3 py-2 text-sm font-semibold text-cs-green">{successMessage}</p> : null}{errorMessage ? <p className="mt-3 border border-rarity-covert bg-rarity-covert/10 px-3 py-2 text-sm font-semibold text-rarity-covert">{errorMessage}</p> : null}</> }
 function PoopPileIcon() { return <span aria-hidden="true" className="relative block h-12 w-14"><span className="absolute bottom-0 left-1/2 h-6 w-12 -translate-x-1/2 rounded-full bg-[#6b3b1f] shadow-[inset_0_-5px_0_rgb(51_28_15_/_0.55)]" /><span className="absolute bottom-4 left-1/2 h-6 w-10 -translate-x-1/2 rounded-full bg-[#7a4628] shadow-[inset_0_-5px_0_rgb(66_35_18_/_0.5)]" /><span className="absolute bottom-8 left-1/2 h-5 w-7 -translate-x-1/2 rounded-full bg-[#8a5431] shadow-[inset_0_-4px_0_rgb(66_35_18_/_0.42)]" /></span> }

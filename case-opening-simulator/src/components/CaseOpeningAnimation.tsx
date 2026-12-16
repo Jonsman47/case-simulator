@@ -29,6 +29,7 @@ export interface CaseOpeningAnimationProps {
   onComplete: (item: SkinInstance) => void
   potentialSkins: WeightedSkinOption[]
   soundEnabled?: boolean
+  soundVolume?: number
   speed?: AnimationSpeed
   speedBonus?: number
   startSkipped?: boolean
@@ -278,10 +279,12 @@ export function CaseOpeningAnimation({
   potentialSkins,
   personalBestItemIds = [],
   soundEnabled = false,
+  soundVolume = 1,
   speed = 'normal',
   speedBonus = 0,
   startSkipped = false,
 }: CaseOpeningAnimationProps) {
+  const level = soundEnabled && Number.isFinite(soundVolume) ? Math.min(1,Math.max(0,soundVolume)) : 0
   const timingMultiplier = Math.max(
     0.35,
     (speed === 'fast' ? 0.65 : 1) / (1 + Math.max(0, speedBonus)),
@@ -346,7 +349,7 @@ export function CaseOpeningAnimation({
       completedRef.current = true
       setPhase('revealed')
       stopCaseOpeningAudio(audioRef.current)
-      playRareRevealTone(soundEnabled, revealTier)
+      playRareRevealTone(level, revealTier)
       if (!keepsResultsOpen) {
         completeTimerRef.current = window.setTimeout(() => {
           if (!closedRef.current) {
@@ -356,7 +359,7 @@ export function CaseOpeningAnimation({
         }, batchSize > 1 && isPremiumBatch ? Math.max(holdMs, 1_800) : batchSize > 10 ? Math.max(holdMs, 1_200) : holdMs)
       }
     },
-    [batchSize, isPremiumBatch, keepsResultsOpen, onComplete, primaryItem, revealTier, setPhase, soundEnabled],
+    [batchSize, isPremiumBatch, keepsResultsOpen, onComplete, primaryItem, revealTier, setPhase, level],
   )
 
   const cancelRollFrames = useCallback(() => {
@@ -396,7 +399,7 @@ export function CaseOpeningAnimation({
     if (startSkipped) {
       timers.push(window.setTimeout(() => finishAnimation(0), quickDurationMs))
     } else {
-      audioRef.current = playCaseOpeningAudio(soundEnabled)
+      audioRef.current = playCaseOpeningAudio(level, timingMultiplier)
       timers.push(window.setTimeout(() => {
         if (completedRef.current || closedRef.current) return
         setPhase('spinning')
@@ -418,7 +421,7 @@ export function CaseOpeningAnimation({
         window.clearTimeout(skipTimerRef.current)
       }
     }
-  }, [cancelRollFrames, finishAnimation, quickDurationMs, revealAtMs, revealHoldMs, rollStartMs, soundEnabled, startReelRoll, startSkipped])
+  }, [cancelRollFrames, finishAnimation, quickDurationMs, revealAtMs, revealHoldMs, rollStartMs, level, timingMultiplier, startReelRoll, startSkipped])
 
   function skipAnimation() {
     if (batchSize > 1 && !closedRef.current) {
@@ -876,8 +879,8 @@ function formatOpeningLabel(index: number) {
   return `Case ${String(index + 1).padStart(2, '0')}`
 }
 
-function playCaseOpeningAudio(enabled: boolean) {
-  if (!enabled || typeof Audio === 'undefined') {
+function playCaseOpeningAudio(level: number, timingMultiplier: number) {
+  if (!level || typeof Audio === 'undefined') {
     return undefined
   }
 
@@ -886,7 +889,8 @@ function playCaseOpeningAudio(enabled: boolean) {
 
     audio.currentTime = 0
     audio.preload = 'auto'
-    audio.volume = 0.9
+    audio.volume = 0.9 * level
+    audio.playbackRate = 1 / timingMultiplier
 
     const playResult = audio.play()
 
@@ -900,8 +904,8 @@ function playCaseOpeningAudio(enabled: boolean) {
   }
 }
 
-function playRareRevealTone(enabled: boolean, tier: 'standard' | 'classified' | 'covert' | 'gold') {
-  if (!enabled || tier === 'standard' || typeof AudioContext === 'undefined') return
+function playRareRevealTone(level: number, tier: 'standard' | 'classified' | 'covert' | 'gold') {
+  if (!level || tier === 'standard' || typeof AudioContext === 'undefined') return
   try {
     const context = new AudioContext()
     const gain = context.createGain()
@@ -911,7 +915,7 @@ function playRareRevealTone(enabled: boolean, tier: 'standard' | 'classified' | 
     oscillator.frequency.setValueAtTime(frequency, context.currentTime)
     oscillator.frequency.exponentialRampToValueAtTime(frequency * 1.35, context.currentTime + .22)
     gain.gain.setValueAtTime(.0001, context.currentTime)
-    gain.gain.exponentialRampToValueAtTime(.12, context.currentTime + .025)
+    gain.gain.exponentialRampToValueAtTime(.12 * level, context.currentTime + .025)
     gain.gain.exponentialRampToValueAtTime(.0001, context.currentTime + .38)
     oscillator.connect(gain); gain.connect(context.destination)
     oscillator.start(); oscillator.stop(context.currentTime + .4)

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Rarity, WearCondition } from '../data/models'
 import { AcquisitionReveal } from './AcquisitionReveal'
@@ -21,7 +21,7 @@ const acquisition = {
 }
 
 describe('AcquisitionReveal', () => {
-  afterEach(cleanup)
+  afterEach(()=>{cleanup();vi.useRealTimers()})
   it('shows acquired stickers and separates their contribution from the pattern premium', () => {
     const item = {
       ...acquisition.item,
@@ -39,12 +39,30 @@ describe('AcquisitionReveal', () => {
     const claim = vi.fn()
     render(<AcquisitionReveal acquisition={acquisition} onClaim={claim} tradeUpResult={{ inputValue: 100, outputValue: 85, profit: -15 }} />)
     expect(screen.getByText('Contract sealed')).toBeVisible()
-    expect(screen.getByText(/already saved/i)).toBeVisible()
+    expect(screen.getByText('Exchanging skins')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Skip reveal' }))
     expect(screen.getByText('Contract Result')).toBeVisible()
     expect(screen.getByText('StatTrak™')).toBeVisible()
     expect(screen.getByText('-$15.00')).toBeVisible()
     expect(claim).not.toHaveBeenCalled()
+  })
+
+  it('combines the exact five inputs, reveals a gold result and claims once',()=>{
+    vi.useFakeTimers()
+    const claim=vi.fn()
+    const inputs=Array.from({length:5},(_,i)=>({...acquisition.item,instanceId:'in-'+i,image:'/input-'+i+'.png'}))
+    const result={...acquisition,item:{...acquisition.item,rarity:Rarity.SpecialItem}}
+    render(<AcquisitionReveal acquisition={result} inputs={inputs} onClaim={claim}/>)
+    const dialog=screen.getByRole('dialog',{name:'Trade-Up reveal'})
+    expect(dialog).toHaveAttribute('data-tier','4')
+    expect([...dialog.querySelectorAll('.exchange-stack img')].map(img=>img.getAttribute('src'))).toEqual(inputs.map(i=>i.image))
+    expect(screen.getByRole('button',{name:'Skip reveal'})).toHaveFocus()
+    act(()=>{vi.advanceTimersByTime(1800)})
+    expect(dialog).toHaveAttribute('data-phase','result')
+    expect(claim).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button',{name:'Claim'}))
+    fireEvent.keyDown(document,{key:'Escape'})
+    expect(claim).toHaveBeenCalledExactlyOnceWith(acquisition.id)
   })
 
   it('reveals immediately when reduced motion is enabled', () => {

@@ -1,6 +1,12 @@
+import { connectTestKits } from './music-library'
 import { expect, test, type Page } from '@playwright/test'
 
 const saveKey = 'case-opening-simulator:game-state'
+
+type CashEntry={rewardCash?:number;isClaimed:boolean}
+function newAwards(before:CashEntry[],after:CashEntry[]) {
+  return after.slice(before.length).reduce((sum,a)=>sum+(a.isClaimed?a.rewardCash??0:0),0)
+}
 
 async function dismissTutorial(page: Page) {
   const skip = page.getByRole('button', { name: 'Skip beginner tutorial' })
@@ -97,8 +103,11 @@ test('new player can complete every supported opening size with exact-once trans
 
   expect(after.state.inventory.length - before.state.inventory.length).toBe(21)
   expect(after.state.statistics.casesOpened - before.state.statistics.casesOpened).toBe(21)
-  expect(before.state.money - after.state.money).toBeGreaterThan(0)
-  expect(before.state.money - after.state.money).toBeLessThanOrEqual(caseCost * 21)
+  // Milestone rewards also change the wallet. Check the actual cash debits.
+  const spent=after.state.statistics.moneySpent-before.state.statistics.moneySpent
+  expect(spent).toBeGreaterThan(0)
+  expect(spent).toBeLessThanOrEqual(caseCost * 21 + .005)
+  expect(after.state.money - before.state.money).toBeCloseTo(newAwards(before.state.achievements,after.state.achievements) + after.state.statistics.moneyEarned - before.state.statistics.moneyEarned - spent, 2)
   expect(consoleErrors).toEqual([])
 })
 
@@ -133,8 +142,11 @@ test('batch summary Open Another repeats the same quantity as one fresh exact-on
   const after = await readSave(page)
   expect(after.state.inventory.length - before.state.inventory.length).toBe(4)
   expect(after.state.statistics.casesOpened - before.state.statistics.casesOpened).toBe(4)
-  expect(before.state.money - after.state.money).toBeGreaterThan(0)
-  expect(before.state.money - after.state.money).toBeLessThanOrEqual(caseCost * 4)
+  // Milestone rewards also change the wallet. Check the actual cash debits.
+  const spent=after.state.statistics.moneySpent-before.state.statistics.moneySpent
+  expect(spent).toBeGreaterThan(0)
+  expect(spent).toBeLessThanOrEqual(caseCost * 4 + .005)
+  expect(after.state.money - before.state.money).toBeCloseTo(newAwards(before.state.achievements,after.state.achievements) + after.state.statistics.moneyEarned - before.state.statistics.moneyEarned - spent, 2)
 })
 
 test('opening advances a tracked story quest and the exact-once reward survives reload', async ({ page }) => {
@@ -192,7 +204,6 @@ test('work jobs are usable and skill jobs claim only once', async ({ page }) => 
   await expect(page.locator('[data-guide-target=work-job-card]')).toHaveCount(8)
 
   await page.getByRole('button', { name: 'Play Sort Boxes' }).click()
-  await page.getByRole('button', { name: 'Start Sort Boxes' }).click()
   for (const color of ['Red', 'Blue', 'Green', 'Yellow']) {
     await page.getByRole('button', { name: `${color} box` }).click()
     await page.getByRole('button', { name: `${color} container` }).click()
@@ -215,7 +226,7 @@ test('work jobs are usable and skill jobs claim only once', async ({ page }) => 
   expect(save.state.money).toBeLessThanOrEqual(133.5)
 })
 
-test('mining and repair settle once while a missed flight allows a retry', async ({ page }) => {
+test('mining and music settle once while a missed flight allows a retry', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0 })
   await page.goto('/work')
   await page.getByRole('button',{name:'Skip beginner tutorial'}).click()
@@ -234,22 +245,30 @@ test('mining and repair settle once while a missed flight allows a retry', async
   await expect(page.getByText(/Try again · No cooldown/)).toBeVisible()
   await page.getByRole('button', { name: 'Close Flap Finch' }).click()
 
-  await page.getByRole('button', { name: 'Play Circuit Repair' }).click()
-  await page.getByRole('button', { name: 'Start repair' }).click()
-  await expect(page.getByText('Powered tiles')).toBeVisible()
-  for (let rotation = 0; rotation < 24; rotation += 1) {
-    if (await page.getByText(/Score \d+%/).isVisible().catch(() => false)) break
-    await page.getByRole('button', { name: 'Hint' }).click()
-    await page.getByTestId('circuitRepair-game').locator('button.animate-pulse').click()
+  await page.getByRole('button', { name: 'Play Guess the Music Kit' }).click()
+  if (!await connectTestKits(page)) {
+    const after=await readSave(page)
+    expect(after.state.statistics.workJobsCompleted-before.state.statistics.workJobsCompleted).toBe(1)
+    expect(after.state.workMiniGameCooldowns.diamondMiner).toBeGreaterThan(0)
+    expect(after.state.workMiniGameCooldowns.musicQuiz??0).toBe(0)
+    return
   }
-  await expect(page.getByText('Circuit stable — output powered!')).toBeVisible()
-  await expect(page.getByText(/Score \d+%/)).toBeVisible()
+  await page.getByRole('button', { name: 'Start quiz' }).click()
+  const game = page.getByTestId('musicQuiz-game')
+  for(let i=0;i<5;i++){
+    await expect(game.locator('.kit-choices button')).toHaveCount(4)
+    await game.locator('.kit-choices button').first().click()
+    await expect(game.locator('[data-mark=right]')).toHaveCount(1)
+    await expect(game.locator('.kit-record .kit-cover')).toBeVisible()
+    if(i<4) await game.getByRole('button',{name:'Next round'}).click()
+  }
+  await expect(game.getByText(/Final score/)).toBeVisible()
 
   await page.waitForFunction(({ key, count }) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.statistics?.workJobsCompleted === count, { key: saveKey, count: before.state.statistics.workJobsCompleted + 2 })
   const after = await readSave(page)
   expect(after.state.statistics.workJobsCompleted - before.state.statistics.workJobsCompleted).toBe(2)
   expect(after.state.money).toBeGreaterThan(before.state.money)
-  for (const gameId of ['diamondMiner', 'circuitRepair']) expect(after.state.workMiniGameCooldowns[gameId]).toBeGreaterThan(0)
+  for (const gameId of ['diamondMiner', 'musicQuiz']) expect(after.state.workMiniGameCooldowns[gameId]).toBeGreaterThan(0)
 })
 
 test('case roulette center marker stays centered above the animated track', async ({ page }) => {
@@ -287,7 +306,6 @@ test('Career XP, rank progress, and save reload remain consistent', async ({ pag
 
   await page.goto('/work')
   await page.getByRole('button', { name: 'Play Sort Boxes' }).click()
-  await page.getByRole('button', { name: 'Start Sort Boxes' }).click()
   for (const color of ['Red', 'Blue', 'Green', 'Yellow']) {
     await page.getByRole('button', { name: `${color} box` }).click()
     await page.getByRole('button', { name: `${color} container` }).click()
@@ -435,7 +453,8 @@ test('Business hires, funds, schedules, and persists a paid Case Operator', asyn
   await caseOperator.getByRole('button', { name: 'Start' }).click()
   await page.waitForFunction(({ key, expected }) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.statistics?.casesOpened > expected, { key: saveKey, expected: before.state.statistics.casesOpened }, { timeout: 45_000 })
   const after = await readSave(page)
-  expect(after.state.money).toBe(before.state.money)
+  // The operator spends its own budget. Milestones can still pay the player.
+  expect(after.state.money - before.state.money).toBeCloseTo(newAwards(before.state.achievements,after.state.achievements) + after.state.statistics.moneyEarned - before.state.statistics.moneyEarned, 2)
   expect(after.state.business.employees.caseOperator.availableCapital).toBeLessThan(250)
   expect(after.state.business.recentOperations[0].type).toBe('case-opened')
   expect(after.state.career.specializations.business.currentRunXp).toBeGreaterThan(0)
@@ -490,6 +509,7 @@ test('focused Which Skin Costs More? stays visible, completes all rounds, and ca
 
 test('tutorial progress persists, completion stays dismissed, and Settings can replay it', async ({ page }) => {
   await page.goto('/')
+  await page.getByTestId('tour').click()
   await expect(page.getByTestId('onboarding-tutorial')).toBeVisible()
   await expect(page.getByText('Welcome to the Case Simulator', { exact: false })).toBeVisible()
   await dismissPwaNotification(page)
@@ -569,6 +589,7 @@ test('contextual Float help works by hover, keyboard and touch-sized tap', async
   await page.goto('/help')
   await dismissTutorial(page)
   await page.goto('/inventory')
+  await page.locator('summary').filter({hasText:'How It Works'}).click()
   const term = page.getByRole('button', { name: 'Explain Wear condition' })
   await term.hover()
   await expect(page.getByRole('dialog', { name: 'Wear condition explanation' })).toContainText('how worn')
@@ -606,12 +627,13 @@ test('Case Opening Funds quote uses real payment and Work does not advance sale 
   const afterOpen = await readSave(page)
   const awards = afterOpen.state.achievements.slice(before.state.achievements.length).reduce((sum:number, a:{rewardCash?:number;isClaimed:boolean}) => sum + (a.isClaimed ? a.rewardCash ?? 0 : 0), 0)
   expect(awards).toBeGreaterThan(0)
-  expect(before.state.money + awards - afterOpen.state.money).toBeCloseTo(cashCost, 2)
+  const earnings = afterOpen.state.statistics.moneyEarned - before.state.statistics.moneyEarned
+  expect(before.state.money + awards + earnings - afterOpen.state.money).toBeCloseTo(cashCost, 2)
+  expect(afterOpen.state.statistics.moneySpent - before.state.statistics.moneySpent).toBeCloseTo(cashCost, 2)
   expect(afterOpen.state.quests.processedRequestIds.some((id: string) => id.startsWith('auto-quest:story-first-crack:'))).toBe(true)
   expect(before.state.dailyRewards.openingCredits - afterOpen.state.dailyRewards.openingCredits).toBeCloseTo(fundsUsed - 1.5, 2)
   await page.goto('/work')
   await page.getByRole('button', { name: 'Play Sort Boxes' }).click()
-  await page.getByRole('button', { name: 'Start Sort Boxes' }).click()
   for (const color of ['Red', 'Blue', 'Green', 'Yellow']) {
     await page.getByRole('button', { name: `${color} box` }).click()
     await page.getByRole('button', { name: `${color} container` }).click()
@@ -733,11 +755,13 @@ test('Trade-Up picker labels editions and explains incompatible selections', asy
   await page.goto('/trade-ups')
   await expect(page.getByLabel('Edition: StatTrak™')).toBeVisible()
   await expect(page.getByLabel('Edition: Regular')).toBeVisible()
-  await expect(page.getByLabel('Edition: Souvenir')).toBeVisible()
   await page.getByTestId('trade-up-inventory-item').filter({ hasText: 'StatTrak™' }).click()
   await page.getByRole('button', { name: 'Compatible only' }).click()
-  const regular = page.getByRole('button', { name: /Edition: Regular AUG/ })
-  await expect(regular).toContainText('This is a StatTrak™ contract')
+  await page.locator('summary').filter({hasText:'Filters & more fill options'}).click()
+  await page.getByRole('checkbox', {name:'Protected/ineligible'}).check()
+  await expect(page.getByLabel('Edition: Souvenir')).toBeVisible()
+  const regular = page.getByTestId('trade-up-inventory-item').filter({has:page.getByLabel('Edition: Regular')})
+  await expect(regular).toHaveAttribute('title', /StatTrak™ contract/)
   await regular.click()
   await expect(page.getByRole('alert')).toContainText('Regular AUG | Surveillance')
   await expect(page.getByRole('alert')).toContainText('StatTrak™ contract')
@@ -776,6 +800,7 @@ test('Trade-Up quick fills stay eligible, unique, and preserve the workspace con
   const picker = page.getByTestId('trade-up-picker-panel')
   const inventoryItems = picker.getByTestId('trade-up-inventory-item')
   await picker.getByRole('button', { name: 'Compatible only' }).click()
+  await picker.locator('summary').filter({hasText:'Filters & more fill options'}).click()
   await picker.getByRole('checkbox', { name: 'Protected/ineligible' }).check()
   await expect(inventoryItems).toHaveCount(14)
   await page.getByTestId('random-trade-up-fill').click()
@@ -788,7 +813,7 @@ test('Trade-Up quick fills stay eligible, unique, and preserve the workspace con
   await expect(page.getByText('10/10 Skins Selected')).toBeVisible()
   const selectedNames = await inventoryItems.evaluateAll((items) => items
     .filter((item) => item.getAttribute('aria-pressed') === 'true')
-    .map((item) => item.textContent ?? ''))
+    .map((item) => (item as HTMLElement).innerText))
   for (let index = 0; index < 10; index += 1) expect(selectedNames.some((name) => new RegExp(`Quick Fill ${index}(?:\\D|$)`).test(name))).toBe(true)
 
   await page.goto('/inventory')
@@ -850,7 +875,8 @@ test('Bunny Boulevard banks a new row and starts cooldown', async ({page}) => {
   }
   await expect(game.getByText(/Cash added/)).toBeVisible()
   await page.getByRole('button',{name:'Close Bunny Boulevard'}).click()
-  await expect(page.getByRole('article').filter({hasText:'Bunny Boulevard'}).getByRole('button')).toBeDisabled()
+  await expect(page.getByRole('article').filter({hasText:'Bunny Boulevard'}).getByRole('button')).toHaveText('Practice · Score only')
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)??'{}').state.workMiniGameCooldowns.warehouseRush>0,saveKey)
 })
 
 test('multi-opening reaches its summary automatically and recovers after reload', async ({ page }) => {
@@ -908,10 +934,10 @@ test('Poop Cleaning requires disposal and grants its reward exactly once', async
     await page.getByRole('button', { name: `Pick up poop ${index}` }).click()
     await page.getByRole('button', { name: 'Dispose selected poop in trash can' }).click()
   }
-  await expect(page.getByText('Yard cleared. +$10')).toBeVisible()
+  await expect(page.getByText('Yard cleared. +$3')).toBeVisible()
   await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.statistics?.workJobsCompleted === 1, saveKey)
   const after = await readSave(page)
-  expect(after.state.money - before.state.money).toBe(10)
+  expect(after.state.money - before.state.money).toBe(3)
   await page.getByRole('button', { name: 'Poop 3 disposed' }).click({ force: true })
   expect((await readSave(page)).state.money).toBe(after.state.money)
 })
@@ -977,16 +1003,19 @@ test('CSWEAR navigates catalog, infinitely loads stable offers, and purchases on
   await buy.click()
   await expect.poll(async () => (await readSave(page)).state.inventory.length).toBe(before.state.inventory.length + 1)
   const after = await readSave(page)
-  expect(after.state.money).toBeLessThan(before.state.money)
+  const debit=after.state.statistics.moneySpent-before.state.statistics.moneySpent
+  expect(debit).toBeGreaterThan(0)
+  expect(after.state.money-before.state.money).toBeCloseTo(newAwards(before.state.achievements,after.state.achievements)+after.state.statistics.moneyEarned-before.state.statistics.moneyEarned-debit,2)
   expect(after.state.marketplace.removedVirtualListingIds.length).toBeGreaterThan(0)
 })
 
 test('CSWEAR negotiation shortcuts prepare a manual offer and Send offer gets a reply', async ({ page }) => {
   await page.goto('/cswear')
   await dismissTutorial(page)
-  await page.getByRole('textbox', { name: 'Search skin markets' }).fill('P250 Sand Dune')
-  await page.getByRole('button', { name: /P250 \| Sand Dune.*View all listings/i }).first().click()
-  await page.getByRole('button', { name: 'Negotiate' }).first().click()
+  // A one-cent listing cannot be discounted. Use an ordinary liquid market.
+  await page.getByRole('textbox', { name: 'Search skin markets' }).fill('AK-47 Slate')
+  await page.getByRole('button', { name: /AK-47 \| Slate.*View all listings/i }).first().click()
+  await page.getByRole('button', { name: 'Negotiate',disabled:false }).first().click()
   const dialog = page.getByRole('dialog')
   const askingText = await dialog.getByText(/asking \$/).textContent()
   const asking = Number(askingText?.match(/asking \$([\d,.]+)/)?.[1].replaceAll(',', ''))
@@ -1025,11 +1054,16 @@ test('Inventory lists the exact selected item on CSWEAR through review and escro
   expect(after.state.marketplace.playerListings[0].item.instanceId).toBe(itemId)
 })
 
-test('Collect Available Rewards grants unlocked rewards once', async ({ page }) => {
+test('Collect Available Rewards grants legacy unlocked rewards once', async ({ page }) => {
   await page.goto('/')
   await dismissTutorial(page)
-  await openBatch(page, 1)
   const before = await readSave(page)
+  before.state.achievements=[{id:'first_case_opened',isClaimed:false,unlockedAt:1,rewardCash:1}]
+  await page.addInitScript(({key,before})=>{
+    if(sessionStorage.getItem('legacy-award'))return
+    localStorage.setItem(key,JSON.stringify(before))
+    sessionStorage.setItem('legacy-award','1')
+  },{key:saveKey,before})
   await page.goto('/achievements')
   const claimAll = page.getByRole('button', { name: /Collect Available Rewards \([1-9]/ })
   await expect(claimAll).toBeEnabled()
@@ -1040,7 +1074,7 @@ test('Collect Available Rewards grants unlocked rewards once', async ({ page }) 
     { key: saveKey, beforeMoney: before.state.money },
   )
   const after = await readSave(page)
-  expect(after.state.money).toBeGreaterThan(before.state.money)
+  expect(after.state.money).toBe(before.state.money+1)
   await page.reload()
   await expect(page.getByRole('button', { name: 'Collect Available Rewards (0)' })).toBeDisabled()
 })
@@ -1119,7 +1153,12 @@ test('inventory images load, selling is exact once, and the result survives relo
 test('every player-facing route renders without console errors or horizontal clipping', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      const source = message.location().url
+      errors.push([new URL(page.url()).pathname, source && new URL(source, page.url()).hostname, message.text()].join(' '))
+    }
+  })
   await page.setViewportSize({ width: 1366, height: 768 })
   for (const route of ['/', '/cases', '/inventory', '/market', '/events', '/business', '/career', '/work', '/upgrades', '/prestige', '/skill-tree', '/progress', '/achievements', '/collection-book', '/trophy-room', '/stats', '/leaderboards', '/profile', '/settings', '/help', '/rewards', '/trade-ups']) {
     await page.goto(route)

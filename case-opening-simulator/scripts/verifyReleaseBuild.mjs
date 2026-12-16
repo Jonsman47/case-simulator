@@ -13,7 +13,7 @@ const requiredFiles = [
   'favicon.svg',
   'icons.svg',
   'assets/placeholder.png',
-  'sounds/case-opening.mp3',
+  'sounds/case-opening.wav',
 ]
 
 function assert(condition, message) {
@@ -56,13 +56,16 @@ assert(!assetFiles.includes('index.css'), 'Release build contains an unhashed in
 
 const serviceWorker = readDistFile('sw.js')
 
-for (const cachedAsset of ['favicon.svg', 'icons.svg', 'assets/placeholder.png', 'sounds/case-opening.mp3']) {
-  assert(serviceWorker.includes(cachedAsset), `Service worker does not pre-cache ${cachedAsset}.`)
+const precached = [...serviceWorker.matchAll(/\burl:"([^"]+)",revision:/g)].map(entry => entry[1])
+assert(new Set(precached).size === precached.length, 'Duplicate URLs in the precache can break Workbox registration.')
+for (const cachedAsset of ['index.html', 'manifest.webmanifest', 'favicon.svg', 'icons.svg', 'assets/placeholder.png', 'sounds/case-opening.wav']) {
+  assert(precached.includes(cachedAsset), `Service worker does not pre-cache ${cachedAsset}.`)
 }
 
 assert(serviceWorker.includes('case-opening-cs2-images-v1'), 'Service worker is missing the CS2 image runtime cache.')
-assert(serviceWorker.includes('case-opening-sounds-v1'), 'Service worker is missing the sound runtime cache.')
-assert(statSync(join(distDir, 'sounds/case-opening.mp3')).size > 0, 'Case opening sound is empty.')
+assert(serviceWorker.includes('case-opening-sounds-v2'), 'Service worker is missing the sound runtime cache.')
+assert(!existsSync(join(distDir,'sounds/case-opening.mp3')), 'Legacy opening recording present in release.')
+assert(statSync(join(distDir, 'sounds/case-opening.wav')).size > 0, 'Case opening sound is empty.')
 
 assert(
   cs2AssetManifest.version === 1 && Array.isArray(cs2AssetManifest.assets),

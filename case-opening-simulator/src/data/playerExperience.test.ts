@@ -48,19 +48,26 @@ describe('Player experience regression checks', () => {
       {type:'OPEN_CASE',payload:{...payload,quantity:10}})
     expect(s.statistics.casesOpened).toBe(1)
     expect(s.inventory).toHaveLength(1)
-    expect(s.openingReceipt?.balance).toBe(s.money)
+    expect(s.openingReceipt).toMatchObject({balance:s.money,cash:starter.cost,funds:0,instanceId:s.inventory[0].instanceId})
     expect(s.money).toBeCloseTo(pinned.money-starter.cost+s.openingReceipt!.bonus)
     expect(s.achievements.filter(a=>a.rewardCash && !a.isClaimed)).toHaveLength(0)
     const reloaded = roundTrip(s)
     expect(reloaded.stickerBook.page).toEqual([id])
+    expect(reloaded.openingReceipt).toEqual(s.openingReceipt)
+    expect(reloaded.money).toBe(s.money)
+    for (const change of [{instanceId:'another-copy'}, {cash:-1}, {balance:Infinity}]) {
+      const altered = roundTrip({...s, openingReceipt:{...s.openingReceipt!, ...change}})
+      expect(altered.openingReceipt).toBeUndefined()
+      expect(altered.money).toBe(s.money)
+    }
     expect(playerReducer(reloaded,{type:'SELL_ITEMS', itemIds:[s.inventory[0].instanceId]}).inventory).toHaveLength(1)
   })
 
   it('settles the level-crossing puzzle with the multiplier at the start', () => {
     const s = atLevel(9)
     s.career.currentRunXp = s.career.lifetimeXp = getCumulativeXpForLevel(10)-1
-    const expected = getWorkBaseReward('circuitRepair',.8)*getWorkPayMultiplier(s.career)
-    const done = playerReducer(s,{type:'COMPLETE_WORK_MINIGAME', gameId:'circuitRepair',performance:.8,now})
+    const expected = getWorkBaseReward('musicQuiz',.8)*getWorkPayMultiplier(s.career)
+    const done = playerReducer(s,{type:'COMPLETE_WORK_MINIGAME', gameId:'musicQuiz',performance:.8,now})
     expect(done.career.currentRunXp).toBeGreaterThanOrEqual(getCumulativeXpForLevel(10))
     expect(done.receipt?.base).toBeCloseTo(expected)
     expect(done.workSettlement?.paid).toBe(done.receipt?.base)

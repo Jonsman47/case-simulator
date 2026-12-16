@@ -32,11 +32,12 @@ test('Quests walkthrough finds each target and mobile wiki searches article cont
   await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)??'{}').state?.ui.onboarding.isDismissed,key)
   const fixture = await page.evaluate(k=>{
     const save=JSON.parse(localStorage.getItem(k)!)
-    Object.assign(save.state.ui.featureUnlocks,{unlockedIds:['quests'],acknowledgedIds:['quests'],presentedIds:['quests'],introducedIds:[]})
+    Object.assign(save.state.ui.featureUnlocks,{unlockedIds:['quests'],acknowledgedIds:[],presentedIds:[],introducedIds:[]})
     return JSON.stringify(save)
   },key)
   await page.addInitScript(({key,fixture})=>localStorage.setItem(key,fixture),{key,fixture})
   await page.goto('/quests')
+  await expect(page.locator('[data-demo="track"] video')).toBeVisible()
   await page.getByRole('button',{name:'Show me around'}).click()
   const guide=page.getByTestId('feature-walkthrough')
   for(const [index,name] of ['Next','Next','Finish'].entries()){

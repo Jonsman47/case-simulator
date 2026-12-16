@@ -1,0 +1,24 @@
+✔ advanced collection, full inventory and all case prices (252.0144ms)
+ℹ 99 case and capsule tables, 3288 definitions, 500 unique draws
+  ✔ server session, origin isolation, no browser save or screen name elevation (3166.8073ms)
+  ✔ edited solo progress cannot affect public XP, achievements, wealth or rankings (108.658ms)
+  ✔ removed player transfer operations cannot change either account (228.6032ms)
+  ✔ two devices can only sell an owned item once and admin restoration unwinds the proceeds (735.1754ms)
+  ✔ opt-in names only, expiry, maintenance, suspension, recovery, audit (1263.6194ms)
+  ✔ authenticated password change rotates credentials and invalidates the other device (2083.8352ms)
+  ✔ WAL backup, restore to a fresh path, account data survives with invalidated sessions (632.8275ms)
+✔ independent HTTP clients and durable server (8310.419ms)
+✔ retiring the old account schema preserves owners, balances, notices and solo saves (104.8759ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9169.6781
+Production loopback process passed. Health, schema initialization, migration, proxy IP validation, origin, private routes and cookie flags checked.
+CS2 asset verification passed: 2134 files, 197.4 MiB.
+Release build verification passed, including 2134 CS2 images.
+Solo cloud resume confirmed on a second sign-in with unchanged online ownership.
+Operator confirmation, timed cosmetics, mobile profile, credits consent and maintenance passed.

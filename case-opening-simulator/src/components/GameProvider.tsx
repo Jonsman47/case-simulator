@@ -69,7 +69,6 @@ import {
 } from '../utils/openingAnimation'
 import {
   createCloudBackend,
-  createPublicPlayerSummary,
   createCloudSaveEnvelope,
   CloudRevisionConflictError,
   haveSameCloudState,
@@ -103,6 +102,7 @@ interface OpeningUiSession {
   previousStickers?: string[]
   id: string
   skipAnimations: boolean
+  inlineResult?: boolean
   items?: InventoryItem[]
   summary?: LatestCaseOpeningSummary
   shouldAnimate?: boolean
@@ -314,6 +314,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         currentSession.skipAnimations || state.settings.animationSpeed === 'skip',
       )
 
+      if (!willAnimate && currentSession.inlineResult) {
+        openingSessionRef.current = undefined
+        return undefined
+      }
       const nextSession = {
         ...currentSession,
         items: openingItems,
@@ -368,6 +372,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', persistWhenHidden)
 
     return () => {
+      if(saveTimerRef.current) persist()
       window.clearTimeout(saveTimerRef.current)
       saveTimerRef.current = undefined
       window.removeEventListener('beforeunload', persistLatestState)
@@ -665,7 +670,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'TOGGLE_CASE_FAVORITE', caseId })
   }, [])
 
-  const openCase = useCallback((caseId: string, quantity?: number, options?: { skipAnimations?: boolean }) => {
+  const openCase = useCallback((caseId: string, quantity?: number, options?: { skipAnimations?: boolean; inlineResult?: boolean }) => {
     if (openingSessionRef.current) {
       return
     }
@@ -675,6 +680,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       id: sessionId,
       previousStickers: stateRef.current.stickerBook.seen ?? [],
       skipAnimations: Boolean(options?.skipAnimations),
+      inlineResult: options?.inlineResult === true && quantity === 1,
     }
 
     openingSessionRef.current = session
@@ -698,6 +704,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       return
     }
 
+    if (currentSession.inlineResult) {
+      openingSessionRef.current = undefined
+      setOpeningSession(session => session?.id === currentSession.id ? undefined : session)
+      return
+    }
     const completedEventId = currentSession.summary.startedEvent.id
 
     setOpeningSession((session) => {
@@ -878,9 +889,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
       cloudRevisionRef.current = savedRecord.revision
       cloudBaselineStateRef.current = localState
       storeAccountSave(activeSession.user.id, localState)
-      if (cloudProfile) {
-        await cloudBackend.publishPlayerSummary(activeSession, createPublicPlayerSummary(localState, cloudProfile))
-      }
       setLastCloudSyncedAt(savedRecord.updatedAt)
       setCloudStatus('synced')
     } catch (error) {
@@ -898,7 +906,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     } finally {
       cloudSyncInFlightRef.current = false
     }
-  }, [cloudConflict, cloudProfile, cloudSession])
+  }, [cloudConflict, cloudSession])
 
   const signUpCloud = useCallback(async (email: string, password: string, username?: string) => {
     setCloudStatus('syncing')
@@ -1004,12 +1012,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
         cloudBaselineStateRef.current = cloudConflict.localState
         storeAccountSave(cloudSession.user.id, cloudConflict.localState)
         setLastCloudSyncedAt(savedRecord.updatedAt)
-        if (cloudProfile) {
-          await cloudBackend.publishPlayerSummary(
-            cloudSession,
-            createPublicPlayerSummary(cloudConflict.localState, cloudProfile),
-          )
-        }
       }
 
       setCloudConflict(undefined)
@@ -1029,7 +1031,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setCloudStatus(isOfflineError(error) ? 'offline' : 'error')
       setCloudError(error instanceof Error ? error.message : 'Conflict resolution failed.')
     }
-  }, [cloudConflict, cloudProfile, cloudSession])
+  }, [cloudConflict, cloudSession])
 
   const updateCloudProfile = useCallback(async (
     profile: Pick<CloudProfile, 'avatarKey' | 'displayName' | 'isProfilePublic' | 'isTrophyShowcasePublic'>,
@@ -1050,7 +1052,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       setCloudProfile(nextProfile)
       setCloudSession(nextSession)
-      await cloudBackend.publishPlayerSummary(nextSession, createPublicPlayerSummary(stateRef.current, nextProfile))
       setCloudStatus('synced')
     } catch (error) {
       setCloudStatus(isOfflineError(error) ? 'offline' : 'error')
@@ -1335,7 +1336,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           caseName={summaryCase?.name ?? activeOpeningSummary.startedEvent.caseId}
           finalItem={openingAnimationItem}
           finalItems={openingAnimationItems}
-          holdResultOpen={activeOpeningSummary.startedEvent.quantity === 1 && (!state.ui.onboarding.isDismissed || state.ui.onboarding.isReviewing) && !state.ui.onboarding.isPaused}
+          holdResultOpen={activeOpeningSummary.startedEvent.quantity === 1 && state.ui.onboarding.isReviewing && !state.ui.onboarding.isPaused}
           firstRareItemIds={state.dropJournal.entries.filter((entry) => entry.isFirstRare).map((entry) => entry.instanceId)}
           careerXpEarned={openingCareerXp}
           newDiscoveryItemIds={openingDiscoveryItemIds}
@@ -1344,6 +1345,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           potentialSkins={openingPotentialSkins}
           personalBestItemIds={state.dropJournal.entries.filter((entry) => entry.isPersonalBest).map((entry) => entry.instanceId)}
           soundEnabled={openingSession.soundEnabled ?? state.settings.soundEnabled}
+          soundVolume={state.settings.soundVolume}
           speed={state.settings.animationSpeed}
           speedBonus={getCareerOpeningAnimationSpeedBonus(state.careerUpgrades)}
           startSkipped={openingSession.startSkipped ?? (openingSession.skipAnimations || state.settings.animationSpeed === 'skip')}

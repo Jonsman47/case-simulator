@@ -1,3 +1,5 @@
+import { AssetImage } from '../components/AssetImage'
+import { stickerBadgeUrl } from './fallbackArt'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Crosshair, Hand, Minus, Plus, RotateCcw, Sticker, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -25,6 +27,7 @@ function LocalCanvas({ item, preview, move, placing, setPlacing }: {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [scene,setScene] = useState<Viewer>()
   const [error,setError] = useState('')
+  const [usingBadge,setUsingBadge] = useState(false)
   const [fallbackFace,setFace] = useState<'front'|'back'>('front')
   const original = useRef(item)
   const [onMove] = useState(() => move)
@@ -32,7 +35,7 @@ function LocalCanvas({ item, preview, move, placing, setPlacing }: {
     const controller = new AbortController()
     import('./localScene').then(m => {
       if (canvas.current && !controller.signal.aborted) {
-        return m.createScene(canvas.current,original.current,onMove,setError,controller.signal)
+        return m.createScene(canvas.current,original.current,onMove,setError,controller.signal,setUsingBadge)
       }
     }).then(api => {
       if (!api || controller.signal.aborted) return
@@ -74,7 +77,7 @@ function LocalCanvas({ item, preview, move, placing, setPlacing }: {
       </>}
       {preview && !error && <button className="ins-mode" onClick={()=>setPlacing(!placing)}>{placing ? <><Hand size={14}/> Rotate view</> : <><Crosshair size={14}/> Move sticker</>}</button>}
     </div>
-    <p className="ins-hint">{error || (placing ? 'Drag on the surface to place · Flip sides with Front or Back' : 'Drag to rotate · Scroll or pinch to zoom · Right-drag to pan')}</p>
+    <p className="ins-hint">{error || (usingBadge ? 'Sticker art is offline. Numbered badges show placement.' : placing ? 'Drag on the surface to place · Flip sides with Front or Back' : 'Drag to rotate · Scroll or pinch to zoom · Right-drag to pan')}</p>
   </>
 }
 
@@ -189,7 +192,7 @@ export default function Inspector({item: source, editable, close, compose, initi
           <div className="ins-slots">{Array.from({length:5},(_,i) => {
             const a=art[i]
             return <div key={i} title={a ? a.sticker.name+' · '+a.placement.side+' · '+a.placement.rotation+'°' : 'Empty'}>
-              {a ? <img src={a.sticker.image} alt={a.sticker.name}/> : <span>{i+1}</span>}
+              {a ? <AssetImage src={a.sticker.image} fallbackSrc={stickerBadgeUrl(a.sticker.id)} alt={a.sticker.name}/> : <span>{i+1}</span>}
             </div>
           })}</div>
           {art.length > 0 && <div className="ins-list">{art.map(({sticker:s,placement:p},i) =>
@@ -199,7 +202,7 @@ export default function Inspector({item: source, editable, close, compose, initi
           {notice && <p role="status" className="ins-success"><Check size={14}/> {notice}</p>}
           {preview && sticker ? <div className="ins-preview">
             <div className="st-between"><h3>Preview</h3><button aria-label="Cancel sticker" onClick={()=>{setPreview(undefined);setConfirm(false);setPlacing(false);setDetailPreview(undefined)}}><X size={18}/></button></div>
-            <div className="ins-choice"><img src={sticker.image} alt=""/><span>{sticker.name}<small>{preview.side} · {cash(state.marketValues[sticker.id] ?? sticker.price)} loose</small></span></div>
+            <div className="ins-choice"><AssetImage src={sticker.image} fallbackSrc={stickerBadgeUrl(sticker.id)} alt=""/><span>{sticker.name}<small>{preview.side} · {cash(state.marketValues[sticker.id] ?? sticker.price)} loose</small></span></div>
             {confirm ? <button className="st-secondary" onClick={()=>setConfirm(false)}>Edit placement</button> : online ? <button className="st-secondary" onClick={()=>{setOnline(false);setDetailPreview(undefined)}}>Adjust in sticker studio</button> : <>
             <div className="ins-presets">{slots.map((p,i)=><button key={i} aria-pressed={preview.x===p.x && preview.y===p.y} aria-label={'Position '+(i+1)} onClick={()=>setPreview({...preview,...p})}>{i+1}</button>)}</div>
             <label className="st-between" htmlFor="decal-rotation">Rotation <b>{preview.rotation}°</b></label>
@@ -216,7 +219,7 @@ export default function Inspector({item: source, editable, close, compose, initi
             {ownedIds.length>5 && <input type="search" value={search} className="st-search w-full" placeholder="Find a design" aria-label="Find a design" onChange={e=>setSearch(e.target.value)}/>}
             <div className="ins-owned">{candidates.map(s=>
               <button key={s.id} className="ins-choice" onClick={()=>choose(s.id)}>
-                <img src={s.image} loading="lazy" alt=""/><span>{s.name}<small>{cash(state.marketValues[s.id] ?? s.price)} · {s.rarity}</small></span><b>×{available.filter(i=>i.id===s.id).length}</b>
+                <AssetImage src={s.image} fallbackSrc={stickerBadgeUrl(s.id)} loading="lazy" alt=""/><span>{s.name}<small>{cash(state.marketValues[s.id] ?? s.price)} · {s.rarity}</small></span><b>×{available.filter(i=>i.id===s.id).length}</b>
               </button>)}</div>
             {!ownedIds.length && <p>No available stickers. Open a capsule or trade on CSWEAR. Locked and favorite copies stay protected.</p>}
             <Link className="st-secondary" to="/stickers"><Sticker size={15}/> Sticker Capsules</Link>

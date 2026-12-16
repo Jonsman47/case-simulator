@@ -1,3 +1,4 @@
+import { connectTestKits } from './music-library'
 import { mkdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
@@ -107,11 +108,15 @@ test('other Work boards expose their controls without scrolling', async ({ page 
   await page.getByRole('button', { name: 'Play Flap Finch' }).click()
   await expect(page.getByRole('button', { name: 'Boost', exact: true })).toBeInViewport()
   await page.getByRole('button', { name: 'Close Flap Finch' }).click()
-  await page.getByRole('button', { name: 'Play Circuit Repair' }).click()
-  await page.getByRole('button', { name: 'Start repair' }).click()
-  await expect(page.getByRole('button', { name: /Rotate circuit tile row 3, column 4/ })).toBeInViewport()
-  await expect(page.getByRole('button', { name: 'Hint' })).toBeInViewport()
-  await page.getByRole('button', { name: 'Close Circuit Repair' }).click()
+  await page.getByRole('button', { name: 'Play Guess the Music Kit' }).click()
+  if(await connectTestKits(page)) {
+    await expect(page.getByRole('button', { name: 'Start quiz' })).toBeInViewport()
+    await page.getByRole('button', { name: 'Start quiz' }).click()
+    await expect(page.locator('.kit-choices button').last()).toBeInViewport()
+  } else {
+    await expect(page.getByRole('button',{name:'Choose CS2 folder'})).toBeInViewport()
+  }
+  await page.getByRole('button', { name: 'Close Guess the Music Kit' }).click()
   await page.getByRole('button', { name: 'Play Which Skin Costs More?' }).click()
   await expect(page.locator('[data-pick]').last()).toBeInViewport()
 })

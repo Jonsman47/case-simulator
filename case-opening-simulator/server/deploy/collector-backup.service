@@ -1,0 +1,17 @@
+[Unit]
+Description=Verify and snapshot collector database
+
+[Service]
+Type=oneshot
+User=collector
+Group=collector
+UMask=0077
+WorkingDirectory=/opt/collector
+EnvironmentFile=/etc/collector/game.env
+StateDirectory=collector
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ExecStart=/usr/bin/node server/storage.mjs scheduled

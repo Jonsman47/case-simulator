@@ -1,5 +1,6 @@
 // Fixed wallet awards in dollars. Legacy entitlements are frozen during import.
 export const achievementCash: Record<string, number> = {
+  "music_quiz_perfect": 1,
   "price_quiz_perfect": 1,
   "first_case_opened": 1,
   "cases_opened_100": 6,

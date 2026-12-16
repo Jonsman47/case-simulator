@@ -1,3 +1,4 @@
+import { stickerBadgeUrl } from './fallbackArt'
 import catalog from './catalog.generated.json'
 
 export interface Sticker {
@@ -26,8 +27,24 @@ export function stickerTextureUrl(item: { id: string }) {
   return base !== '/' && typeof location !== 'undefined' ? new URL(url, location.origin).href : url
 }
 
+declare const __LOCAL_STICKER_ART__: string[]
+const localArt = new Set(typeof __LOCAL_STICKER_ART__ === 'undefined' ? [] : __LOCAL_STICKER_ART__)
+const knownImages = new Map<string, string>()
+
+export const hasStickerArt = (id: string) => import.meta.env.DEV || localArt.has(id)
+
 function imageFor(item: { id: string; image: string }) {
-  return import.meta.env.DEV ? stickerTextureUrl(item) : catalog.imagePrefix + item.image
+  const path = '/sticker-art/' + item.id + '.png'
+  // Earlier snapshots may contain either format. Keep storage independent of the host.
+  knownImages.set(catalog.imagePrefix + item.image, item.id)
+  knownImages.set(path, item.id)
+  return path
+}
+
+export function displayStickerImage(source: string) {
+  const id = knownImages.get(source)
+  if (!id) return source
+  return hasStickerArt(id) ? stickerTextureUrl({ id }) : stickerBadgeUrl(id)
 }
 
 export const capsules: StickerCapsule[] = catalog.capsules.map(capsule => ({

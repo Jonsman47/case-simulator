@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { SkinInstance } from '../data/models'
 import { useGame } from '../hooks/useGame'
+import { AssetImage } from '../components/AssetImage'
 import { SkinArtwork } from '../components/SkinArtwork'
 import { canCraft, craftPremium } from './economy'
 import { Dialog } from './Dialog'
@@ -17,7 +18,7 @@ function ChooseSkin({ copy, close, onCrafted }: { onCrafted?: (skin: SkinInstanc
   if (target) return <Inspector item={target} initialCopy={copy} onCrafted={onCrafted} editable compose close={close} changeSkin={()=>choose(undefined)}/>
   return <Dialog label="Choose a skin" close={close}>
     <div className="st-pad">
-      <div className="flex items-center gap-3 pr-7"><img className="w-16" src={copy.image} alt=""/>
+      <div className="flex items-center gap-3 pr-7"><AssetImage className="w-16" src={copy.image} alt=""/>
         <div><p>Preview sticker · {copy.finish}</p><h2>Choose a skin</h2></div></div>
       {!eligible.length ? <div className="my-4"><p>You need an unlocked skin with an empty sticker slot. Your sticker stays in Inventory.</p><Link className="st-secondary mt-2" to="/cases">Find a skin</Link></div> : <>
         <input className="st-search w-full my-3" type="search" aria-label="Filter available skins" value={query} placeholder="Find an unlocked skin" onChange={e=>search(e.target.value)}/>

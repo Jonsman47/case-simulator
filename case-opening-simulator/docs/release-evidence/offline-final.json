@@ -1,0 +1,23 @@
+{
+  "client": "Production Chromium 375x812",
+  "entries": 164,
+  "cachedApi": 0,
+  "offlineNavigations": 2,
+  "offline": {
+    "money": 101.85,
+    "count": 1,
+    "held": 1
+  },
+  "afterReload": {
+    "money": 101.85,
+    "count": 1,
+    "held": 1
+  },
+  "afterReconnect": {
+    "money": 101.85,
+    "count": 1,
+    "held": 1
+  },
+  "pageErrors": 0,
+  "onlineLoginAfterReconnect": true
+}

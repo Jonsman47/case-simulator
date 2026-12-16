@@ -1,4 +1,4 @@
-import { CalendarClock, ChartCandlestick, History, RadioTower, TestTube2 } from 'lucide-react'
+import { CalendarClock, ChartCandlestick, History, RadioTower } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -8,7 +8,6 @@ import { useGame } from '../hooks/useGame'
 import { PriceChart } from '../components/PriceChart'
 import { SKIN_DEFINITIONS } from '../data/skins'
 import { formatCurrency } from '../utils/format'
-import { isAdminSession } from '../utils/admin'
 import {
   priceHistoryForSkin,
   getMarketEventDescription,
@@ -221,8 +220,8 @@ function MarketEventRow({
 export function MarketEvents() {
   const [params] = useSearchParams()
   const highlightedId = params.get('event')?.replace(/^game:/, '')
-  const { activeEvents, eventHistory, tickEventsNow, triggerGameEvent, upcomingEvents } = useEvents()
-  const { cloud, state } = useGame()
+  const { activeEvents, eventHistory, upcomingEvents } = useEvents()
+  const { state } = useGame()
   const allMarket = useMarket()
   // Gameplay events already show their market effects in the same card.
   const standalone = (event: {id:string}) => !event.id.startsWith('game:')
@@ -231,7 +230,6 @@ export function MarketEvents() {
     upcomingEvents: allMarket.upcomingEvents.filter(standalone),
     eventHistory: allMarket.eventHistory.filter(standalone),
   }
-  const isAdminUser = isAdminSession(cloud.session)
   const [now, setNow] = useState(() => Date.now())
   const sortedUpcoming = useMemo(() => {
     return [...upcomingEvents].sort((left, right) => left.startTime - right.startTime)
@@ -316,36 +314,7 @@ export function MarketEvents() {
         </div>
 
         <aside className="grid gap-4">
-          {isAdminUser ? (
-          <section className="border border-cs-border bg-cs-surface p-3">
-            <div className="flex items-center gap-2">
-              <TestTube2 aria-hidden="true" className="text-rarity-special" size={18} />
-              <h2 className="text-lg font-semibold text-cs-text">Developer Triggers</h2>
-            </div>
-            <p className="mt-2 text-xs text-cs-muted">
-              Trigger events manually for testing save/load, costs, odds and dashboard states.
-            </p>
-            <div className="mt-3 grid grid-cols-1 gap-2">
-              {PREDEFINED_GAME_EVENTS.map((event) => (
-                <button
-                  className="border border-rarity-special px-3 py-2 text-left text-sm font-semibold text-rarity-special transition-colors hover:bg-rarity-special/10"
-                  key={event.type}
-                  onClick={() => triggerGameEvent(event.type)}
-                  type="button"
-                >
-                  {event.name}
-                </button>
-              ))}
-            </div>
-            <button
-              className="mt-3 w-full border border-cs-border px-3 py-2 text-sm font-semibold text-cs-text transition-colors hover:bg-cs-panel"
-              onClick={tickEventsNow}
-              type="button"
-            >
-              Tick Events Now
-            </button>
-          </section>
-          ) : null}
+
 
           <section className="border border-cs-border bg-cs-surface p-3">
             <h2 className="text-lg font-semibold text-cs-text">Event Pool</h2>

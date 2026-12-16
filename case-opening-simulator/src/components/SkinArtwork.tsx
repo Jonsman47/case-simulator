@@ -1,3 +1,4 @@
+import { stickerBadgeUrl } from '../stickers/fallbackArt'
 import { memo, useState } from 'react'
 import type { SkinInstance } from '../data/models'
 import { appliedArt, stickerWidth } from '../utils/stickerArt'
@@ -88,7 +89,7 @@ export const SkinArtwork = memo(function SkinArtwork({ item, alt = '', className
               <AssetImage
                 key={i}
                 alt=""
-                src={sticker.image}
+                src={sticker.image} fallbackSrc={stickerBadgeUrl(sticker.id)}
                 draggable={false}
                 style={{
                   width: `${100 * stickerWidth(item)}%`,
@@ -113,7 +114,7 @@ export function AppliedStickerStrip({ item }: { item: ArtworkProps['item'] }) {
     <span className="applied-art" role="group" aria-label="Applied stickers">
       {art.map(({ placement, sticker }, index) => (
         <span key={index} title={`${sticker.name} · ${sticker.rarity} · ${placement.side}`}>
-          <AssetImage alt={sticker.name} draggable={false} src={sticker.image} />
+          <AssetImage alt={sticker.name} draggable={false} src={sticker.image} fallbackSrc={stickerBadgeUrl(sticker.id)} />
         </span>
       ))}
     </span>

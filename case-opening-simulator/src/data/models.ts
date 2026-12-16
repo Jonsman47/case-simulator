@@ -634,6 +634,9 @@ export interface PlayerState {
     priceQuizBest: number
     priceQuizGames: number
     priceQuizCorrect: number
+    musicQuizBest: number
+    musicQuizGames: number
+    musicQuizCorrect: number
     marketPurchases: number
     marketSales: number
     dropsByRarity: Record<Rarity, number>

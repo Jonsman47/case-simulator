@@ -225,6 +225,9 @@ export const examplePlayerState: PlayerState = {
     priceQuizBest: 0,
     priceQuizGames: 0,
     priceQuizCorrect: 0,
+    musicQuizBest: 0,
+    musicQuizGames: 0,
+    musicQuizCorrect: 0,
     marketPurchases: 0,
     marketSales: 0,
     dropsByRarity: {

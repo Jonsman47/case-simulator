@@ -35,11 +35,13 @@ import {
 } from '../data/gameState'
 import { Rarity } from '../data/models'
 import { useGame } from '../hooks/useGame'
+import { SoloCloud } from '../online/SoloCloud'
 import { getRarityLabel } from '../utils/itemLabels'
 import { formatCurrency } from '../utils/format'
 import {
   SaveGameError,
   clearSavedGame,
+  MAX_IMPORTED_SAVE_BYTES,
   exportGameStateToFile,
   getSaveFileName,
   parseGameSaveText,
@@ -115,9 +117,9 @@ function ProfileSettingsForm({
           {CLOUD_AVATAR_KEYS.map((avatar) => <option key={avatar} value={avatar}>{avatar}</option>)}
         </select>
       </label>
-      <label className="flex min-h-11 items-center gap-3 border border-cs-border bg-cs-panel px-3 text-sm text-cs-text"><input checked={isProfilePublic} onChange={(event) => setIsProfilePublic(event.target.checked)} type="checkbox" /> Show my summary on profiles and leaderboards</label>
+      <label className="flex min-h-11 items-center gap-3 border border-cs-border bg-cs-panel px-3 text-sm text-cs-text"><input checked={isProfilePublic} onChange={(event) => setIsProfilePublic(event.target.checked)} type="checkbox" /> Share my legacy solo profile</label>
       <label className="flex min-h-11 items-center gap-3 border border-cs-border bg-cs-panel px-3 text-sm text-cs-text"><input checked={isTrophyShowcasePublic} disabled={!isProfilePublic} onChange={(event) => setIsTrophyShowcasePublic(event.target.checked)} type="checkbox" /> Share selected Trophy Room items</label>
-      <p className="text-xs text-cs-muted">Email, raw save data, complete inventory, and account identifiers are never shown on public profile cards. Rankings remain client-reported.</p>
+      <p className="text-xs text-cs-muted">Email, raw save data, complete inventory, and account identifiers are never shown on public profile cards. Global rankings use only verified account play.</p>
       <button className="min-h-11 border border-rarity-special px-3 text-sm font-semibold text-rarity-special" disabled={disabled} type="submit">Save profile</button>
     </form>
   )
@@ -131,6 +133,10 @@ export function Settings() {
     return () => window.removeEventListener('game:saved', update)
   }, [])
   const inRouter = useInRouterContext()
+  const [legacyAccount] = useState(()=>{
+    try {return !!localStorage.getItem('case-opening-simulator:mock-cloud')} catch {return false}
+  })
+
   const {
     cloud,
     dispatch,
@@ -195,6 +201,7 @@ export function Settings() {
     }
 
     try {
+      if (file.size > MAX_IMPORTED_SAVE_BYTES) throw new SaveGameError('Save file is too large to load safely. The original file was not changed.')
       const importedState = parseGameSaveText(await file.text())
 
       if (automationIsRunning) {
@@ -283,7 +290,8 @@ export function Settings() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <p className="mt-6 text-sm text-cs-muted">Save files are for solo play only. They never affect online levels or global rankings.</p>
+      <div className="mt-2 grid gap-4 lg:grid-cols-3">
         <ActionButton
           icon={Download}
           label="Download Save"
@@ -509,6 +517,12 @@ export function Settings() {
         </SettingsPanel>
 
         <SettingsPanel icon={User} title="Account & Cloud Save">
+          <a href="/online" className="inline-flex min-h-11 items-center gap-2 text-rarity-special">Online play →</a>
+          <p className="mb-3 text-sm text-cs-muted">Online play saves to your account automatically. Solo progress stays separate.</p>
+          <label className="mb-3 flex items-center gap-2"><input type="checkbox" checked={!!state.ui.onboarding.guided} onChange={e=>updateOnboardingState({guided:e.target.checked})}/> Gradual menus</label>
+          {!cloud.session && <SoloCloud/>}
+          {(cloud.isConfigured || cloud.session || legacyAccount || cloud.conflict) && <>
+          <h3 className="my-3 font-semibold">Legacy solo sync</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <SummaryPill label="Backend" value={cloud.isConfigured ? 'Supabase' : 'Local Mock'} />
             <SummaryPill label="Sync" value={cloud.status} />
@@ -610,14 +624,14 @@ export function Settings() {
                 >
                   Login
                 </button>
-                <button
+                {cloud.isConfigured && <button
                   className="min-h-11 border border-rarity-industrial px-3 py-2 text-sm font-semibold text-rarity-industrial transition-colors hover:bg-rarity-industrial/10"
                   disabled={cloud.status === 'syncing'}
                   onClick={() => void handleCloudSignUp()}
                   type="button"
                 >
                   Sign Up
-                </button>
+                </button>}
                 <button
                   className="min-h-11 border border-cs-border px-3 py-2 text-sm font-semibold text-cs-muted transition-colors hover:text-cs-text"
                   disabled={cloud.status === 'syncing' || !cloudEmail}
@@ -632,7 +646,7 @@ export function Settings() {
 
           <p className="mt-4 text-xs text-cs-muted">
             Cloud saves are optional. If the backend is offline, the simulator keeps using the local save and syncs later.
-          </p>
+          </p></>}
         </SettingsPanel>
 
         <SettingsPanel icon={Gauge} title="Playback">

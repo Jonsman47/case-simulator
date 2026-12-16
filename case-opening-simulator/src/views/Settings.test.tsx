@@ -14,7 +14,7 @@ import { CASE_DEFINITIONS, getAvailableCases, getDropOdds } from '../data/cases'
 import { defaultDropsByRarity, defaultGameState, type GameSettings, type GameState } from '../data/gameState'
 import { Rarity, WearCondition, type SkinInstance } from '../data/models'
 import { eventManager } from '../events/eventManager'
-import { SAVE_STORAGE_KEY, serializeGameState } from '../utils/save'
+import { MAX_IMPORTED_SAVE_BYTES, SAVE_STORAGE_KEY, serializeGameState } from '../utils/save'
 import { POOP_CLEANUP_LAST_COMPLETED_KEY } from '../utils/poopCleanupMinigame'
 import { Settings } from './Settings'
 
@@ -199,7 +199,7 @@ describe('Settings', () => {
     renderWithGame(value, <Settings />)
 
     fireEvent.change(screen.getByLabelText('Display name'), { target: { value: 'Pattern Ace' } })
-    fireEvent.click(screen.getByLabelText('Show my summary on profiles and leaderboards'))
+    fireEvent.click(screen.getByLabelText('Share my legacy solo profile'))
     fireEvent.click(screen.getByLabelText('Share selected Trophy Room items'))
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
 
@@ -340,6 +340,17 @@ describe('Settings', () => {
     )
 
     expect(screen.getByText('AK-47 | Redline').closest('article')).not.toHaveClass('animate-pulse')
+  })
+
+  it('rejects oversized solo files before reading them and leaves progress untouched', () => {
+    const replaceGameState = vi.fn()
+    const { container } = renderWithGame(createGameValue({}, { replaceGameState }), <Settings />)
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    const file = { size: MAX_IMPORTED_SAVE_BYTES + 1, text: vi.fn() }
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(screen.getByText(/Save file is too large to load safely/)).toBeInTheDocument()
+    expect(file.text).not.toHaveBeenCalled()
+    expect(replaceGameState).not.toHaveBeenCalled()
   })
 
   it('requires confirmation before import replaces a save while automation is running', async () => {

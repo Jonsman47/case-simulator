@@ -12,7 +12,7 @@ export const SOUND_ASSETS = {
   uiClick: resolvePublicAssetUrl('/sounds/ui-click.wav'),
 } as const
 
-export const CASE_OPENING_SOUND_SRC = resolvePublicAssetUrl('/sounds/case-opening.mp3')
+export const CASE_OPENING_SOUND_SRC = resolvePublicAssetUrl('/sounds/case-opening.wav')
 
 export type SoundId = keyof typeof SOUND_ASSETS
 

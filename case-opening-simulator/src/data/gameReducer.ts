@@ -435,6 +435,11 @@ function completeWorkMiniGame(
         priceQuizBest: Math.max(state.statistics.priceQuizBest, Math.round(normalizedPerformance * 5)),
         priceQuizCorrect: state.statistics.priceQuizCorrect + Math.round(normalizedPerformance * 5),
       }),
+      ...(gameId === 'musicQuiz' && {
+        musicQuizGames: state.statistics.musicQuizGames + 1,
+        musicQuizBest: Math.max(state.statistics.musicQuizBest, Math.round(normalizedPerformance * 5)),
+        musicQuizCorrect: state.statistics.musicQuizCorrect + Math.round(normalizedPerformance * 5),
+      }),
     },
     uiEvents: appendEvents(state, [event]),
   }
@@ -3219,6 +3224,10 @@ function claimDailyReward(state: GameState, now = Date.now()): GameState {
     nextState = {
       ...nextState,
       money: roundCurrency(clampNumber(nextState.money) + (rewardInfo.reward.money ?? 0)),
+      statistics: {
+        ...nextState.statistics,
+        moneyEarned: roundCurrency(nextState.statistics.moneyEarned + (rewardInfo.reward.money ?? 0)),
+      },
     }
   }
 
@@ -3274,6 +3283,7 @@ function applyChallengeReward(
   const rewardedState = {
     ...state,
     money: roundCurrency(clampNumber(state.money) + money),
+    statistics: money ? {...state.statistics, moneyEarned: roundCurrency(state.statistics.moneyEarned + money)} : state.statistics,
     dailyRewards: {
       ...state.dailyRewards,
       openingCredits: addOpeningCredits(
@@ -3506,7 +3516,7 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
       return completePoopCleaning(state, action.now)
     case 'COMPLETE_WORK_MINIGAME': {
       const completed = completeWorkMiniGame(state, action.gameId, action.now, action.performance, action.distance)
-      return action.gameId === 'priceQuiz' && completed.workSettlement !== state.workSettlement
+      return (action.gameId === 'priceQuiz' || action.gameId === 'musicQuiz') && completed.workSettlement !== state.workSettlement
         ? withAchievementUnlocks(completed, action.now)
         : completed
     }
@@ -4189,7 +4199,8 @@ function resolveAction(state: GameState, action: GameAction, automatic: boolean)
   if (action.type === 'OPEN_CASE' && next.statistics.casesOpened > state.statistics.casesOpened) {
     const event = next.uiEvents.find(e=>e.type === 'case_opening_started' && (!action.payload.openingEventId || e.id===action.payload.openingEventId))
     if (event?.type === 'case_opening_started') return {...next, openingReceipt: {
-      id: event.id, balance: next.money, bonus: roundCurrency(next.money - state.money + (event.cashCost ?? 0) - sale),
+      id: event.id, instanceId: next.lastOpenedItems[0]?.instanceId, cash: event.cashCost ?? 0, funds: event.openingFundsUsed ?? 0,
+      balance: next.money, bonus: roundCurrency(next.money - state.money + (event.cashCost ?? 0) - sale),
     }}
   }
   const job = next.workSettlement !== state.workSettlement ? next.workSettlement : undefined

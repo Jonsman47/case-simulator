@@ -5,9 +5,18 @@
   "type": "module",
   "packageManager": "npm@11.16.0",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=24.12"
+  },
+  "overrides": {
+    "workbox-build": { "glob": "15.0.5" }
   },
   "scripts": {
+    "test:built": "node scripts/testBuild.mjs",
+    "test:offline": "node scripts/testOffline.mjs",
+    "test:operator": "node server/browser.mjs",
+    "server:build": "node server/catalog.mjs",
+    "server:start": "node server/start.mjs",
+    "test:online": "npm run server:build && node --test server/spec.mjs server/runtime-check.mjs",
     "predev": "npm run assets:verify",
     "dev": "vite",
     "build": "npm run assets:verify && tsc -b && vite build",
@@ -28,9 +37,10 @@
     "test:e2e:update": "playwright test --update-snapshots",
     "typecheck": "tsc -b --pretty false",
     "preview": "vite preview",
-    "verify:pwa": "node scripts/verifyReleaseBuild.mjs",
+    "sounds:verify": "node scripts/generateSounds.mjs --check",
+    "verify:pwa": "npm run sounds:verify && node scripts/verifyReleaseBuild.mjs",
     "verify:release": "npm run lint && npm run test && npm run build && npm run verify:pwa",
-    "verify:ci": "npm run typecheck && npm run verify:release && npm run test:e2e"
+    "verify:ci": "npm run typecheck && npm run test:online && npm run verify:release && npm run test:operator && npm run test:offline && npm run test:built"
   },
   "dependencies": {
     "@csfloat/cs2-inspect-serializer": "^1.1.6",

@@ -1,0 +1,452 @@
+{
+  "summary": {
+    "tutorials": 39,
+    "tutorialsWithAudio": 0,
+    "sounds": 10,
+    "filesWithRightsMetadata": 0,
+    "sourceOfAllBundledSounds": "scripts/generateSounds.mjs"
+  },
+  "files": [
+    {
+      "file": "src/assets/tutorial/album.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "4.542000",
+      "rightsMetadataPresent": false,
+      "sha256": "f8249b640f7a2d41705b02c39d6fa0afa76c86226f48c24da47c4a7042fbe84a"
+    },
+    {
+      "file": "src/assets/tutorial/browse.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.542000",
+      "rightsMetadataPresent": false,
+      "sha256": "ce1bc73affc00529b9bdfa274204fc43fa5bba54af055201d41e88c326c9d33a"
+    },
+    {
+      "file": "src/assets/tutorial/budget.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "4.542000",
+      "rightsMetadataPresent": false,
+      "sha256": "13e019a788bf214a3548a7b42774c30f58ff89293c97cd521b98db46e7ce0f24"
+    },
+    {
+      "file": "src/assets/tutorial/cancel.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "bbab6839f91ace45221d3e983e15ead7c0c4acca014643904af9d2131b4ff47b"
+    },
+    {
+      "file": "src/assets/tutorial/cases.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "470f06d01c89cd3aee0e9796a0fb587120522312d3d6b346bb4163388ed74e4f"
+    },
+    {
+      "file": "src/assets/tutorial/compare.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "538de2c81c494463513dca67a6af4e8c0cd61d7f5c3ff2062c39f12fc1c93f00"
+    },
+    {
+      "file": "src/assets/tutorial/contract.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "2b4ba5814a1c08179979683afc7de46c0feded5223cb72007690316836bd6a71"
+    },
+    {
+      "file": "src/assets/tutorial/fill.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "ba99a2c9c08ee2115c008d91775ecf19045433d9eb9e1136798f2bdd82559f2c"
+    },
+    {
+      "file": "src/assets/tutorial/filter.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.542000",
+      "rightsMetadataPresent": false,
+      "sha256": "c2c692aa5b70a062d0470f0adb2ca2704dc4e8abdcc8cf893243f5fd06fc63d4"
+    },
+    {
+      "file": "src/assets/tutorial/hire.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "0ae1de5e70a22720b2f33cf22b59aca6c5ce8ef6ae4aafa3468b9349144b4313"
+    },
+    {
+      "file": "src/assets/tutorial/inspect.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "754c207265442682b8b9e0c351bc02fdbaf9874854f0f7054c3939d270b02998"
+    },
+    {
+      "file": "src/assets/tutorial/inventory.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "2ef382f7a15f30a088b6095c1dfccebb1705019ff20022fa1be37d32e356d588"
+    },
+    {
+      "file": "src/assets/tutorial/journal.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "689055f647a3234b5e9372abca165bfe24993a4273da0d75bdacecd9a21e96fb"
+    },
+    {
+      "file": "src/assets/tutorial/listings.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "38acb115357fab4f1739d97aa9bfc25ab3e8012ee6cbfba7ef1b322f921b8bfe"
+    },
+    {
+      "file": "src/assets/tutorial/lock.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "e954f2fc06b12110dcf8a321d4661f2aae9f5d6c908ec27581594cf23bea11f6"
+    },
+    {
+      "file": "src/assets/tutorial/menu.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "4214be78be404becb5bc6624f63cbd46523348b0d6dce1b9fe03f8d8c30eef4e"
+    },
+    {
+      "file": "src/assets/tutorial/mobile-cases.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "3e81e524974d1c071724bd6de20d456bad948f725e03c36a73779f37aee1aae5"
+    },
+    {
+      "file": "src/assets/tutorial/mobile-inventory.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "592671a32cec373b854da40a677b53b2f89fe28cf3368705c3e16feb14419400"
+    },
+    {
+      "file": "src/assets/tutorial/mobile-work.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "61c0c8d2879d118a69f200f4b6ade1609783df5b3d970ff5856a666559666f27"
+    },
+    {
+      "file": "src/assets/tutorial/music.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "ef49149826930ee0f9595bf1855b950614598e70268a235edb8861fc9b2a357d"
+    },
+    {
+      "file": "src/assets/tutorial/offer.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "5.709000",
+      "rightsMetadataPresent": false,
+      "sha256": "e1a6f89e54fa8adc4a71ef3b625ee299d52c38d5bfffc559604d08e5952621a7"
+    },
+    {
+      "file": "src/assets/tutorial/open.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "4.042000",
+      "rightsMetadataPresent": false,
+      "sha256": "b90aae2f39bd7d74cf6cbe4ccc55c77dce015599eb0731f88f19b5e9557df480"
+    },
+    {
+      "file": "src/assets/tutorial/path.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "f62c20c9b325d47b6d1a7659b9701044dfa9c8e7f12dc20b13a9674d3180196c"
+    },
+    {
+      "file": "src/assets/tutorial/perk.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "ba8b0789d79ed940b5d21e66f247a98066f7e7b871907c0b399124c8554418ae"
+    },
+    {
+      "file": "src/assets/tutorial/pick.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "f4b7eead6c3964442b3b1653501de03fc4449bc9abb1b85f6d1ba5e63c3bcdaf"
+    },
+    {
+      "file": "src/assets/tutorial/price.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "c3bc1c5a0779926f3d43d7c198b28da70475cb5493a82c301326bb3b6f0431cb"
+    },
+    {
+      "file": "src/assets/tutorial/quests.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "a65e6cdd59dd67320af851912b88c31b8caa64a8e5761af01da2edb2837ab001"
+    },
+    {
+      "file": "src/assets/tutorial/quiz.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "4.542000",
+      "rightsMetadataPresent": false,
+      "sha256": "4dc9ba044ee4f4eaebfd67b6ef0e35ede3b6c31d7f1fadcf3b3380c7b7b101af"
+    },
+    {
+      "file": "src/assets/tutorial/search.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.542000",
+      "rightsMetadataPresent": false,
+      "sha256": "b06bb023f7c3f62d1388d51a6b39d4f5596c1d5d85e74663fb8880e7b18afdca"
+    },
+    {
+      "file": "src/assets/tutorial/select.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "a99b7ddcb8d934ef4ac1fc74de58c2603e58f35096db60615e8762dc78a6a307"
+    },
+    {
+      "file": "src/assets/tutorial/sell.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "22de3ee3542b508f5a427337ce4f64fa5e20282cb3bbb5eb3831b22991cc9cf5"
+    },
+    {
+      "file": "src/assets/tutorial/shift.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "8fdbfd6cd2e5ed21cafa0d80dbefcf381a6f7c2dd9cb44656fab508daa19d640"
+    },
+    {
+      "file": "src/assets/tutorial/track.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "a59d4af3c09f99b4fe4be5d1bcde661df3a15be37b0ddcecac63642d23e8f327"
+    },
+    {
+      "file": "src/assets/tutorial/upgrade.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "632d65d506996b5b9ca9d2e2913822f6f319ece0cd1e23981514b09d864d9a54"
+    },
+    {
+      "file": "src/assets/tutorial/upgrades.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "c616f9dbf2f9349d64ee8a1c0ac65a8a67f65201455c410bce37477fe1231988"
+    },
+    {
+      "file": "src/assets/tutorial/vault.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "4.542000",
+      "rightsMetadataPresent": false,
+      "sha256": "2d64d9bf65b565af32bf03064b915ac5d67645ada08fcde6c1a199f0a63f7e4f"
+    },
+    {
+      "file": "src/assets/tutorial/watch.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "357d8503123d23bb751df79e82b3d2fdef81d0458b138ab207b6b26efa3ef604"
+    },
+    {
+      "file": "src/assets/tutorial/welcome.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "5.542000",
+      "rightsMetadataPresent": false,
+      "sha256": "15b2465fbd0dcdc9014bad1ffa5d0a486c6f1491d633ccc220a6e1e6ce2077b6"
+    },
+    {
+      "file": "src/assets/tutorial/work.webm",
+      "streams": [
+        "video/vp9"
+      ],
+      "duration": "3.334000",
+      "rightsMetadataPresent": false,
+      "sha256": "ed1f5d659b40e2d30e6744b661d9023bf7385cabffc8535f54c314b071ea3d15"
+    },
+    {
+      "file": "public/sounds/achievement-fanfare.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "0.980000",
+      "rightsMetadataPresent": false,
+      "sha256": "70f0cf7264b2bba4f7fc1b9ac7e08ae9f9337659a5a4df8b6f851cca589f006e"
+    },
+    {
+      "file": "public/sounds/case-opening.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "8.000000",
+      "rightsMetadataPresent": false,
+      "sha256": "c086cd59ee5c068645d696c56473b8769a592a516966c81ec579198dfaacfc03"
+    },
+    {
+      "file": "public/sounds/event-end.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "0.580000",
+      "rightsMetadataPresent": false,
+      "sha256": "308e2f4575a1d4712da0419dbb48bd7c70cbeed9486f0e7745ce08121cac34d7"
+    },
+    {
+      "file": "public/sounds/event-start.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "0.490000",
+      "rightsMetadataPresent": false,
+      "sha256": "9af95d5c2bb9d9a5f6ca82611c5ce33f819f714dd29265ca16be383c37c47048"
+    },
+    {
+      "file": "public/sounds/item-favorite.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "0.380000",
+      "rightsMetadataPresent": false,
+      "sha256": "b5dca43acb6354dba70045e2acf1068ff63e616612dadfc26408eff89487a981"
+    },
+    {
+      "file": "public/sounds/item-lock.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "0.220000",
+      "rightsMetadataPresent": false,
+      "sha256": "1661194e2727703d62085e42e4df09c6f6fbf2b65ee9eea1d8750f6999058017"
+    },
+    {
+      "file": "public/sounds/item-sell.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "0.320000",
+      "rightsMetadataPresent": false,
+      "sha256": "664d716f2f6149248810ed94468246161af2f46fc76901f5cdeee16ecc3dd731"
+    },
+    {
+      "file": "public/sounds/prestige.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "1.450000",
+      "rightsMetadataPresent": false,
+      "sha256": "7dea8cfd081ee8645ea59cdfcb49dcc202e2b6702d539e29daab66b1e4da1b59"
+    },
+    {
+      "file": "public/sounds/trade-up-result.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "0.770000",
+      "rightsMetadataPresent": false,
+      "sha256": "c44cb87579131be5e535cd41c6b1373a040cbd5ff637b230917856a6c8653224"
+    },
+    {
+      "file": "public/sounds/ui-click.wav",
+      "streams": [
+        "audio/pcm_s16le"
+      ],
+      "duration": "0.085000",
+      "rightsMetadataPresent": false,
+      "sha256": "cca855815064b6684afb931cd95dc565ee42d5573969505041a3feaee1ce67f6"
+    }
+  ]
+}

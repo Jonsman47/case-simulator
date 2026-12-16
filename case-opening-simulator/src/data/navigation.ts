@@ -76,9 +76,10 @@ export const primaryNavigationItems: NavigationItem[] = [
   },
   {
     label: 'Community',
-    path: '/leaderboards',
+    path: '/online',
     icon: Users,
     items: [
+      { label: 'Online play', path: '/online', icon: Users },
       { label: 'Leaderboards', path: '/leaderboards', icon: Trophy },
       { label: 'My Profile', path: '/profile', icon: UserRound },
     ],

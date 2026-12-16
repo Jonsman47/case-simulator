@@ -8,10 +8,8 @@ import { useGame } from './hooks/useGame'
 import { getFeatureProgress } from './progression/featureUnlocks'
 import type { FeatureId } from './data/gameState'
 import { Link } from 'react-router-dom'
-import { isAdminSession } from './utils/admin'
 
 const AchievementsStats = lazy(() => import('./views/AchievementsStats').then((module) => ({ default: module.AchievementsStats })))
-const AdminPanel = lazy(() => import('./views/AdminPanel').then((module) => ({ default: module.AdminPanel })))
 const AutoSellView = lazy(() => import('./views/AutoSellView').then((module) => ({ default: module.AutoSellView })))
 const Business = lazy(() => import('./views/Business').then((module) => ({ default: module.Business })))
 const StickerCapsules = lazy(() => import('./stickers/StickerCapsules'))
@@ -21,7 +19,7 @@ const CollectionBookView = lazy(() => import('./views/CollectionBookView').then(
 const CreditsView = lazy(() => import('./views/CreditsView').then((module) => ({ default: module.CreditsView })))
 const InventoryView = lazy(() => import('./views/InventoryView').then((module) => ({ default: module.InventoryView })))
 const HelpCenter = lazy(() => import('./views/HelpCenter').then((module) => ({ default: module.HelpCenter })))
-const LeaderboardView = lazy(() => import('./views/LeaderboardView').then((module) => ({ default: module.LeaderboardView })))
+const Online = lazy(()=>import('./online/Online'))
 const Main = lazy(() => import('./views/Main').then((module) => ({ default: module.Main })))
 const Market = lazy(() => import('./views/Market').then((module) => ({ default: module.Market })))
 const CSWear = lazy(() => import('./views/CSWear').then((module) => ({ default: module.CSWear })))
@@ -46,17 +44,6 @@ function RouteFallback() {
   )
 }
 
-function AdminOnlyRoute({ children }: { children: ReactNode }) {
-  const { cloud } = useGame()
-
-  // Admin tools are protected at the route level, not just hidden in navigation.
-  if (!isAdminSession(cloud.session)) {
-    return <Navigate to="/" replace />
-  }
-
-  return <>{children}</>
-}
-
 function FeatureRoute({ children, id }: { children: ReactNode; id: FeatureId }) {
   const { state } = useGame()
   const feature = getFeatureProgress(state).find((entry) => entry.id === id)
@@ -67,11 +54,12 @@ function FeatureRoute({ children, id }: { children: ReactNode; id: FeatureId }) 
 
 function App() {
   return (
-    <GameProvider>
-      <ErrorBoundary>
-        <BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
           <Routes>
-            <Route element={<AppLayout />}>
+            {['online','online/inventory','online/notifications','leaderboards','profile','profile/:userId','admin'].map(path=>
+              <Route key={path} path={path} element={<Suspense fallback={<RouteFallback/>}><Online/></Suspense>}/>)}
+            <Route element={<GameProvider><AppLayout/><PWAUpdatePrompt/></GameProvider>}>
               <Route index element={<Suspense fallback={<RouteFallback />}><Main /></Suspense>} />
               <Route path="poop-cleaning" element={<Navigate to="/work" replace />} />
               <Route path="album" element={<Suspense fallback={<RouteFallback />}><CollectionBookView personal /></Suspense>} />
@@ -83,14 +71,7 @@ function App() {
               <Route path="market" element={<FeatureRoute id="market"><Suspense fallback={<RouteFallback />}><Market /></Suspense></FeatureRoute>} />
               <Route path="cswear" element={<FeatureRoute id="cswear"><Suspense fallback={<RouteFallback />}><CSWear /></Suspense></FeatureRoute>} />
               <Route path="events" element={<Suspense fallback={<RouteFallback />}><MarketEvents /></Suspense>} />
-              <Route
-                path="admin"
-                element={
-                  <AdminOnlyRoute>
-                    <Suspense fallback={<RouteFallback />}><AdminPanel /></Suspense>
-                  </AdminOnlyRoute>
-                }
-              />
+
               <Route path="rewards" element={<Suspense fallback={<RouteFallback />}><RewardsView /></Suspense>} />
               <Route path="quests" element={<FeatureRoute id="quests"><Suspense fallback={<RouteFallback />}><QuestsView /></Suspense></FeatureRoute>} />
               <Route path="trade-ups" element={<FeatureRoute id="trade-ups"><Suspense fallback={<RouteFallback />}><TradeUps /></Suspense></FeatureRoute>} />
@@ -106,19 +87,15 @@ function App() {
               <Route path="achievements-stats" element={<Navigate to="/progress" replace />} />
               <Route path="work" element={<Suspense fallback={<RouteFallback />}><WorkView /></Suspense>} />
               <Route path="credits" element={<Suspense fallback={<RouteFallback />}><CreditsView /></Suspense>} />
-              <Route path="leaderboards" element={<Suspense fallback={<RouteFallback />}><LeaderboardView /></Suspense>} />
-              <Route path="profile" element={<Suspense fallback={<RouteFallback />}><PlayerProfileView /></Suspense>} />
-              <Route path="profile/:userId" element={<Suspense fallback={<RouteFallback />}><PlayerProfileView /></Suspense>} />
+              <Route path="solo-profile" element={<Suspense fallback={<RouteFallback />}><PlayerProfileView /></Suspense>} />
               <Route path="trophy-room" element={<Suspense fallback={<RouteFallback />}><TrophyRoom /></Suspense>} />
               <Route path="settings" element={<Suspense fallback={<RouteFallback />}><Settings /></Suspense>} />
               <Route path="help" element={<Suspense fallback={<RouteFallback />}><HelpCenter /></Suspense>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
-        </BrowserRouter>
-        <PWAUpdatePrompt />
-      </ErrorBoundary>
-    </GameProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   )
 }
 

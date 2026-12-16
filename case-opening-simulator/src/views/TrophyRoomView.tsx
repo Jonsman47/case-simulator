@@ -139,36 +139,6 @@ export function TrophyRoomView() {
   const trophyScore = getTrophyScoreForInventory(state.trophyAssignments, state.inventory, state.marketValues)
   const combinedValue = getTrophyCombinedValue(state.trophyAssignments, state.inventory, state.marketValues)
   const filledCount = slotDefinitions.filter((slot) => state.trophyAssignments[slot.id]).length
-  function postcard() {
-    // An opt-in local keepsake containing only the displayed designs.
-    const canvas = document.createElement('canvas')
-    canvas.width = 1200
-    canvas.height = 190 + displayed.length * 86
-    const c = canvas.getContext('2d')
-    if (!c) return
-    c.fillStyle='#101926'
-    c.fillRect(0,0,canvas.width,canvas.height)
-    c.fillStyle='#e6bd70'
-    c.font='bold 46px system-ui'
-    c.fillText(prefs.title || 'Private collection', 56,80,1080)
-    displayed.forEach((item,i)=>{
-      c.fillStyle='#1d3043'
-      c.fillRect(56,128+i*86,1088,76)
-      c.fillStyle='#e6bd70'
-      c.font='22px monospace'
-      c.fillText(String(i+1).padStart(2,'0'),82,174+i*86)
-      c.fillStyle='#eff4ff'
-      c.font='bold 26px system-ui'
-      c.fillText(item.weapon+'  /  '+item.finish,151,175+i*86,700)
-      c.fillStyle='#95cecb'
-      c.font='20px system-ui'
-      c.fillText(item.stickerGrade??getWearLabel(item.wear),885,173+i*86,240)
-    })
-    const link=document.createElement('a')
-    link.download='collection.png'
-    link.href=canvas.toDataURL()
-    link.click()
-  }
   const displayed=state.inventory.filter(item=>Object.values(state.trophyAssignments).some(a=>a?.itemId===item.instanceId))
   const honors=[
     {label:'Curator',goal:5,count:new Set(displayed.map(item=>item.id)).size,hint:'different finishes'},
@@ -214,14 +184,13 @@ export function TrophyRoomView() {
       <div className="flex gap-2 flex-wrap">            <SummaryPill label="Room Score" value={String(trophyScore)} />
             <SummaryPill label="Combined Value" value={formatCurrency(combinedValue)} />
             <SummaryPill label="Filled Slots" value={`${filledCount}/${slotDefinitions.length}`} /></div>
-      <button className="chip-btn" disabled={!displayed.length} onClick={postcard}>Save postcard</button>
       <button className="chip-btn" disabled={!displayed.length} onClick={()=>setPresenting(!presenting)}>{presenting?'Edit room':'Showcase'}</button>
     </div>
     {!presenting && <div className="decor">
       <input maxLength={36} placeholder="Name your gallery" aria-label="Gallery title" value={prefs.title} onChange={e=>decorate({title:e.target.value})}/>
       <select aria-label="Gallery lighting" value={prefs.theme} onChange={e=>decorate({theme:e.target.value})}><option value="amber">Amber velvet</option><option value="polar">Polar glass</option><option value="orchid">Orchid dusk</option></select>
       <select aria-label="Arrange exhibits" value={prefs.order} onChange={e=>decorate({order:e.target.value})}><option value="slot">Slot order</option><option value="quality">Best quality</option><option value="value">Highest value</option></select>
-      <Link className="ml-auto flex gap-2 items-center" to={cloud.profile?'/profile':'/settings'}><Share2 size={15}/>{cloud.profile?.isTrophyShowcasePublic?'Public profile':'Private · Set Up Sharing'}</Link>
+      <Link className="ml-auto flex gap-2 items-center" to={cloud.profile?'/solo-profile':'/settings'}><Share2 size={15}/>{cloud.profile?.isTrophyShowcasePublic?'Public profile':'Private · Set Up Sharing'}</Link>
     </div>}
       {missingAssignments.length > 0 ? (
         <div className="mt-5 flex items-start gap-2 border border-rarity-covert bg-rarity-covert/10 p-3 text-sm text-rarity-covert">

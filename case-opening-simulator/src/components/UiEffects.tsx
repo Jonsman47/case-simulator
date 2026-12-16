@@ -22,6 +22,7 @@ function isInteractiveClickTarget(target: EventTarget | null) {
     return false
   }
 
+  if (target.closest('.exchange, .kit-game, .sort-floor')) return false
   return Boolean(target.closest('button:not(:disabled), a[href], [role="button"]'))
 }
 
@@ -194,11 +195,6 @@ export function UiEffects() {
 
       if (event.type === 'item_favorite_toggled') {
         play('itemFavorite', { hapticMs: 10, volume: 0.66 })
-        return
-      }
-
-      if (event.type === 'trade_up_completed') {
-        play('tradeUpResult', { hapticMs: 18, volume: 0.86 })
         return
       }
 

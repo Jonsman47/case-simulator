@@ -1,0 +1,186 @@
+{
+  "seed": 3308146696,
+  "careerSamples": 300000,
+  "medianResults": [
+    {
+      "style": "casual",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 16.03,
+      "medianHoursLevel100": 190.88
+    },
+    {
+      "style": "casual",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 12.2,
+      "medianHoursLevel100": 145.28
+    },
+    {
+      "style": "casual",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 10.18,
+      "medianHoursLevel100": 121.21
+    },
+    {
+      "style": "regular",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 8.47,
+      "medianHoursLevel100": 100.86
+    },
+    {
+      "style": "regular",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 6.46,
+      "medianHoursLevel100": 76.93
+    },
+    {
+      "style": "regular",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 5.37,
+      "medianHoursLevel100": 63.95
+    },
+    {
+      "style": "dedicated",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 5.98,
+      "medianHoursLevel100": 71.18
+    },
+    {
+      "style": "dedicated",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 4.55,
+      "medianHoursLevel100": 54.14
+    },
+    {
+      "style": "dedicated",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 3.77,
+      "medianHoursLevel100": 44.93
+    },
+    {
+      "style": "expertTrader",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 4.96,
+      "medianHoursLevel100": 59.1
+    },
+    {
+      "style": "expertTrader",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 3.78,
+      "medianHoursLevel100": 45.04
+    },
+    {
+      "style": "expertTrader",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 3.15,
+      "medianHoursLevel100": 37.47
+    },
+    {
+      "style": "openingFocused",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 9.86,
+      "medianHoursLevel100": 117.5
+    },
+    {
+      "style": "openingFocused",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 7.48,
+      "medianHoursLevel100": 89.06
+    },
+    {
+      "style": "openingFocused",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 6.24,
+      "medianHoursLevel100": 74.34
+    },
+    {
+      "style": "collector",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 7.57,
+      "medianHoursLevel100": 90.22
+    },
+    {
+      "style": "collector",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 5.78,
+      "medianHoursLevel100": 68.8
+    },
+    {
+      "style": "collector",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 4.81,
+      "medianHoursLevel100": 57.35
+    },
+    {
+      "style": "tradeUpSpecialist",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 7.11,
+      "medianHoursLevel100": 84.65
+    },
+    {
+      "style": "tradeUpSpecialist",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 5.41,
+      "medianHoursLevel100": 64.46
+    },
+    {
+      "style": "tradeUpSpecialist",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 4.5,
+      "medianHoursLevel100": 53.58
+    },
+    {
+      "style": "businessSpecialist",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 7.83,
+      "medianHoursLevel100": 93.26
+    },
+    {
+      "style": "businessSpecialist",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 5.96,
+      "medianHoursLevel100": 70.96
+    },
+    {
+      "style": "businessSpecialist",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 4.97,
+      "medianHoursLevel100": 59.14
+    },
+    {
+      "style": "patternHunter",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 8.32,
+      "medianHoursLevel100": 99.14
+    },
+    {
+      "style": "patternHunter",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 6.31,
+      "medianHoursLevel100": 75.15
+    },
+    {
+      "style": "patternHunter",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 5.26,
+      "medianHoursLevel100": 62.69
+    },
+    {
+      "style": "automationHeavy",
+      "skill": "novice",
+      "medianHoursFirstPrestige": 18.89,
+      "medianHoursLevel100": 224.98
+    },
+    {
+      "style": "automationHeavy",
+      "skill": "competent",
+      "medianHoursFirstPrestige": 14.35,
+      "medianHoursLevel100": 170.89
+    },
+    {
+      "style": "automationHeavy",
+      "skill": "expert",
+      "medianHoursFirstPrestige": 11.94,
+      "medianHoursLevel100": 142.19
+    }
+  ]
+}

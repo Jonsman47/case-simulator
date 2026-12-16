@@ -1,0 +1,7 @@
+.case-data/
+**/*.sqlite
+**/*.sqlite-*
+**/.env
+**/.env.*
+!**/.env.example
+/outputs/collector-audit/

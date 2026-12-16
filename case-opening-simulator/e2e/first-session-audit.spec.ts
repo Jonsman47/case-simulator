@@ -4,8 +4,8 @@ const saveKey = 'case-opening-simulator:game-state'
 
 test('first session connects opening, inventory, quest, Work, sale and returning Home', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Continue Opening' })).toBeVisible()
-  await expect(page.getByText('Your first opening, quest, or trade-up will appear here.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start a collection' })).toBeVisible()
+  await expect(page.getByTestId('onboarding-tutorial')).toBeHidden()
   await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
   await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key) ?? '{}').state?.ui?.onboarding?.isDismissed === true, saveKey)
 
@@ -33,7 +33,6 @@ test('first session connects opening, inventory, quest, Work, sale and returning
 
   await page.goto('/work')
   await page.getByRole('button', { name: 'Play Sort Boxes' }).click()
-  await page.getByRole('button', { name: 'Start Sort Boxes' }).click()
   for (const color of ['Red', 'Blue', 'Green', 'Yellow']) {
     await page.getByRole('button', { name: `${color} box` }).click()
     await page.getByRole('button', { name: `${color} container` }).click()

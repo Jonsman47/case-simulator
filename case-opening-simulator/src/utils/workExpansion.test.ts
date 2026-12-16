@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   DELIVERY_OBSTACLES,
-  calculateCircuitPerformance,
   calculateDeliveryPerformance,
   calculateMiningPerformance,
   calculateWarehousePerformance,
   canMineBlock,
-  createCircuitPuzzle,
   generateMiningGrid,
-  getCircuitHint,
-  getPoweredCircuitIds,
-  isCircuitSolved,
   moveDeliveryPosition,
 } from './workExpansion'
 
@@ -50,19 +45,5 @@ describe('Work expansion mechanics', () => {
     expect(calculateWarehousePerformance(10, 0)).toBe(1)
     expect(calculateWarehousePerformance(5, 5)).toBeCloseTo(0.5)
     expect(calculateWarehousePerformance(0, 10)).toBe(0)
-  })
-
-  it('creates deterministic unsolved circuit puzzles and recognizes a valid power path', () => {
-    expect(createCircuitPuzzle(81)).toEqual(createCircuitPuzzle(81))
-    expect(isCircuitSolved(createCircuitPuzzle(81))).toBe(false)
-
-    const puzzle = createCircuitPuzzle(81)
-    expect(getCircuitHint(puzzle)).toBeDefined()
-    const solvedPath = puzzle.map((piece) => ({ ...piece, rotation: piece.solutionRotation }))
-    expect(isCircuitSolved(solvedPath)).toBe(true)
-    expect(getPoweredCircuitIds(solvedPath).size).toBe(12)
-    expect(getCircuitHint(solvedPath)).toBeUndefined()
-    expect(calculateCircuitPerformance(8)).toBe(1)
-    expect(calculateCircuitPerformance(24)).toBe(0)
   })
 })

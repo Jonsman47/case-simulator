@@ -17,6 +17,16 @@ test('new fixed rewards collect at completion and legacy achievements collect on
   const after = await savedState(page)
   const autoClaims = after.quests.processedRequestIds.filter((id: string) => id.startsWith('auto-quest:'))
   expect(autoClaims.length).toBeGreaterThan(0)
+  // A fresh run may have no pending rewards at all. Exercise a genuine
+  // pre-auto-claim record independently of the randomly drawn rarity.
+  expect(after.achievements.filter((a:{rewardCash?:number,isClaimed:boolean})=>a.rewardCash!==undefined && !a.isClaimed)).toHaveLength(0)
+  await page.addInitScript(key=>{
+    if(sessionStorage.getItem('legacy-award'))return
+    const saved=JSON.parse(localStorage.getItem(key)!)
+    saved.state.achievements.push({id:'cases_opened_100',isClaimed:false,unlockedAt:1})
+    localStorage.setItem(key,JSON.stringify(saved))
+    sessionStorage.setItem('legacy-award','1')
+  },saveKey)
   await page.goto('/progress?tab=achievements')
   const collect = page.getByRole('button', { name: /Collect Available Rewards/ })
   await expect(collect).toBeEnabled()
@@ -24,6 +34,8 @@ test('new fixed rewards collect at completion and legacy achievements collect on
   await expect(page.getByText(/Collected \d+ rewards\./)).toBeVisible()
   await expect.poll(async () => (await savedState(page)).achievements.filter((entry: { isClaimed: boolean }) => !entry.isClaimed).length).toBe(0)
   const collected = await savedState(page)
+  expect(collected.money).toBeGreaterThan(after.money)
+  await expect(collect).toBeDisabled()
   expect(collected.achievements.filter((entry: { isClaimed: boolean }) => !entry.isClaimed)).toHaveLength(0)
   await page.reload()
   const recovered = await savedState(page)
@@ -91,7 +103,7 @@ test('case license debits once, celebrates the committed unlock, and survives re
   const licensePrice = Number((await confirmation.textContent())?.match(/License Price:\s*\$([\d.]+)/)?.[1])
   await confirmation.getByRole('button', { name: 'Buy License' }).click()
   const celebration = page.getByRole('dialog', { name: 'New Case Unlocked' })
-  await expect(celebration).toContainText('You can now open Recoil Case.')
+  await expect(celebration).toContainText('Recoil Case is ready. Each opening still costs')
   await expect.poll(async () => (await savedState(page)).casesUnlocked.includes('crate-4846')).toBe(true)
   const purchased = await savedState(page)
   expect(before.money - purchased.money).toBeCloseTo(licensePrice, 2)
@@ -102,7 +114,7 @@ test('case license debits once, celebrates the committed unlock, and survives re
   expect(recovered.casesUnlocked.filter((id: string) => id === 'crate-4846')).toHaveLength(1)
 })
 
-test('retired Quick Opening levels become Career credit while the free reveal preference persists', async ({ page }) => {
+test('active Quick Opening levels persist without duplicate Career credit alongside the free reveal preference', async ({ page }) => {
   await page.goto('/cases')
   await page.getByRole('button', { name: 'Skip beginner tutorial' }).click()
   await expect.poll(async () => Boolean(await savedState(page))).toBe(true)
@@ -120,6 +132,6 @@ test('retired Quick Opening levels become Career credit while the free reveal pr
   await expect(page.getByRole('checkbox', { name: 'Skip Animations' })).toBeChecked()
   const recovered = await savedState(page)
   expect(recovered.careerUpgrades.levels['case-opening.presentation-drive']).toBe(3)
-  await expect.poll(async () => (await savedState(page)).careerUpgrades.migration.transitionCredit).toBeGreaterThan(0)
+  await expect.poll(async () => (await savedState(page)).careerUpgrades.migration.transitionCredit).toBe(envelope.state.careerUpgrades.migration.transitionCredit)
   expect(recovered.money).toBe(startingCash)
 })

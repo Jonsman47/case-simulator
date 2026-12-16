@@ -2,7 +2,7 @@ import { eventManager } from '../events/eventManager'
 import { parseGameSaveText, serializeGameState } from '../utils/save'
 import { priceHistoryForSkin } from '../market/marketSimulation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AUCTION_INSTANT_RESALE_COOLDOWN_MS, gameReducer } from './gameReducer'
+import { AUCTION_INSTANT_RESALE_COOLDOWN_MS, gameReducer, playerReducer } from './gameReducer'
 import { defaultDropsByRarity, defaultGameState, type GameState, type GameUiEvent } from './gameState'
 import {
   AutomationModuleId,
@@ -1917,6 +1917,20 @@ describe('gameReducer OPEN_CASE', () => {
     expect(nextState.learnedSkillNodeIds).toEqual([SkillNodeId.PrestigeScholar])
   })
 
+  it('includes cash challenges in cumulative earnings exactly once on an automatic opening claim', () => {
+    const now = Date.now()
+    const dailyRewards = createDefaultDailyRewardsState(now)
+    dailyRewards.challenges = [makeDailyChallenge({
+      id:'cash-open', type:DailyChallengeType.OpenCases, target:1, progress:0, reward:{money:2},
+    })]
+    const state=makeState({dailyRewards})
+    const after=playerReducer(state,{type:'OPEN_CASE',payload:{caseId:'starter_case'}})
+    expect(after.dailyRewards.challenges[0].isClaimed).toBe(true)
+    const repeat=playerReducer(after,{type:'CLAIM_DAILY_CHALLENGE',challengeId:'cash-open',now})
+    expect(repeat.money).toBe(after.money)
+    expect(repeat.statistics.moneyEarned-state.statistics.moneyEarned).toBe(2)
+  })
+
   it('claims a daily reward once per local day', () => {
     const now = Date.now()
     const state = makeState({
@@ -1928,6 +1942,7 @@ describe('gameReducer OPEN_CASE', () => {
     const repeatedState = gameReducer(claimedState, { type: 'CLAIM_DAILY_REWARD', now })
 
     expect(claimedState.money).toBe(1)
+    expect(repeatedState.statistics.moneyEarned-state.statistics.moneyEarned).toBe(1)
     expect(claimedState.dailyRewards.openingCredits).toBe(2)
     expect(claimedState.dailyRewards.streak).toBe(1)
     expect(claimedState.dailyRewards.lastClaimDayKey).toBe(getLocalDayKey(now))
@@ -2084,6 +2099,7 @@ describe('gameReducer OPEN_CASE', () => {
     })
 
     expect(claimedState.money).toBe(12)
+    expect(repeatedState.statistics.moneyEarned-state.statistics.moneyEarned).toBe(12)
     expect(claimedState.dailyRewards.openingCredits).toBe(2)
     expect(claimedState.dailyRewards.caseDiscountBuff).toMatchObject({ percent: 0.05 })
     expect(claimedState.dailyRewards.challenges[0]?.isClaimed).toBe(true)
@@ -2219,7 +2235,7 @@ describe('gameReducer OPEN_CASE', () => {
 
   it('rewards each expansion game exactly once and records separate cooldowns', () => {
     const completedAt = 1_782_216_000_000
-    const games = ['diamondMiner', 'packageDelivery', 'warehouseRush', 'circuitRepair'] as const
+    const games = ['diamondMiner', 'packageDelivery', 'warehouseRush', 'musicQuiz'] as const
     let state = makeState({ money: 0 })
 
     for (const gameId of games) {

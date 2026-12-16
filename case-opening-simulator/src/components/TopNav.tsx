@@ -3,15 +3,13 @@ import { useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   flattenNavigationItems,
-  getPrimaryNavigationItems,
   type NavigationItem,
 } from '../data/navigation'
 import { defaultGameState, type GameAction, type GameState } from '../data/gameState'
 import { getGameNotifications, type GameNotification, type NotificationKind } from '../notifications/notificationSelectors'
 import { NotificationBadge } from './NotificationBadge'
-import { getFeatureProgress } from '../progression/featureUnlocks'
+import { lockedFeature, visibleNavigation } from '../data/visibleNavigation'
 
-const featurePaths: Record<string, string> = { '/collection-book': 'collection-book', '/quests': 'quests', '/market': 'market', '/cswear': 'cswear', '/trade-ups': 'trade-ups', '/business': 'business', '/prestige': 'prestige' }
 function notificationsAtPaths(notifications: GameNotification[], paths: string[]) {
   return notifications.filter((notification) => paths.some((path) => notification.path.split('?')[0] === path))
 }
@@ -19,11 +17,6 @@ function badgeKind(notifications: GameNotification[]): NotificationKind {
   const kinds = notifications.map((notification) => notification.kind)
   return kinds.includes('action') ? 'action' : kinds.includes('claimable') ? 'claimable' : 'new'
 }
-function lockedFeature(state: GameState, path: string) {
-  const id = featurePaths[path]
-  return id ? getFeatureProgress(state).find((feature) => feature.id === id && !feature.unlocked) : undefined
-}
-
 function itemMatchesPath(item: NavigationItem, pathname: string): boolean {
   if (item.end) {
     return pathname === item.path
@@ -135,9 +128,14 @@ function DesktopNavGroup({
 export function TopNav({ isAdminUser = false, state = defaultGameState, dispatch: _dispatch }: { isAdminUser?: boolean; state?: GameState; dispatch?: Dispatch<GameAction> }) {
   void _dispatch
   const location = useLocation()
-  const primaryItems = useMemo(() => getPrimaryNavigationItems(isAdminUser), [isAdminUser])
+  const primaryItems = useMemo(() => visibleNavigation(state,isAdminUser), [isAdminUser,state])
   const flatItems = useMemo(() => flattenNavigationItems(primaryItems), [primaryItems])
-  const notifications = useMemo(() => getGameNotifications(state), [state])
+  const notifications = useMemo(() => {
+    const all=getGameNotifications(state)
+    return state.ui.onboarding.guided && state.statistics.casesOpened<10
+      ? all.filter(n=>n.kind==='action' || n.kind==='claimable')
+      : all
+  }, [state])
   const [drawerState, setDrawerState] = useState({
     isOpen: false,
     locationKey: '',

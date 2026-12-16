@@ -15,7 +15,10 @@ describe('player-facing translations',()=>{
     expect(message('Sold one item for {0}.','$1.25')).toContain('$1.25')
     expect(translate('Discover every catalog AK-47 finish.')).toBe(message('Discover every catalog {0} finish.', 'AK-47'))
     if(lang==='en')return
-    for(const text of ['Play Flap Finch','WHICH SKIN COSTS MORE?', 'Next round','Finish','Industrial Grade','Consumer Grade',
+    for(const text of ['Cash paid','Automatic rewards','Opening Funds cover part or all of the price.',
+      'Back to rankings','Back to latest copy','Previous cloud copy','Restore previous copy','Review previous copy','New cases and capsules',
+      'Skip guide','Last Backup','Review Tutorial','Try again','Undo','Search inventory','Case opening','Find item',
+      'Play Flap Finch','Play Guess the Music Kit','Next round','Choose CS2 folder','Kit or artist','Replay clip','Value change','Match the symbol or color.','WHICH SKIN COSTS MORE?', 'Finish','Industrial Grade','Consumer Grade',
       'Collection Book','Previous card','New in your book','Pin to Home','Over spending limit','Short by {0}']) {
       expect(translate(text),text).not.toBe(text)
     }

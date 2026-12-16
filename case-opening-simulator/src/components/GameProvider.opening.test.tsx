@@ -39,12 +39,12 @@ function installLocalStorage() {
 }
 
 function OpeningTestHarness() {
-  const { availableCases, clearUiEvents, openCase, state, updateSettings } = useGame()
+  const { availableCases, clearUiEvents, openCase, state, updateSettings, updateOnboardingState } = useGame()
   const firstCase = availableCases[0]
 
   return (
     <div>
-      <button onClick={() => firstCase && openCase(firstCase.id)} type="button">
+      <button onClick={() => {updateOnboardingState({isReviewing:true}); if(firstCase)openCase(firstCase.id)}} type="button">
         Open test case
       </button>
       <button onClick={clearUiEvents} type="button">
@@ -78,6 +78,17 @@ describe('GameProvider opening session', () => {
     vi.useRealTimers()
   })
 
+  it('offers an emergency backup when another tab changes the solo save', () => {
+    render(<GameProvider><MemoryRouter><div>Solo game</div></MemoryRouter></GameProvider>)
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: SAVE_STORAGE_KEY, oldValue: 'first', newValue: 'second',
+      }))
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('Autosave paused')
+    expect(screen.getByRole('button', { name: 'Export backup' })).toBeVisible()
+  })
+
   it('keeps the case opening animation mounted during route changes and state ticks', () => {
     render(
       <GameProvider>
@@ -93,6 +104,7 @@ describe('GameProvider opening session', () => {
       </GameProvider>,
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'Skip beginner tutorial' }))
     fireEvent.click(screen.getByRole('button', { name: /Choose your first case/i }))
     fireEvent.click(screen.getByRole('button', { name: /^Open 1$/i }))
 

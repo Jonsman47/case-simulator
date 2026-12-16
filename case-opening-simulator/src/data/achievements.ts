@@ -223,6 +223,13 @@ const BASE_ACHIEVEMENTS: Achievement[] = [
     reward: { badge: 'Price expert' },
   },
   {
+    id: 'music_quiz_perfect', name: 'Perfect ear', category: 'Progression',
+    description: 'Identify all five music kits in one game.',
+    target: 5, getProgress: state => state.statistics.musicQuizBest,
+    condition: state => state.statistics.musicQuizBest === 5,
+    reward: { badge: 'Perfect ear' },
+  },
+  {
     id: 'first_case_opened',
     name: 'First Crack',
     description: 'Open your first case.',

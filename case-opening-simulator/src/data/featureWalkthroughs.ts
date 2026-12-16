@@ -2,7 +2,7 @@ export type DemoId =
   'cases' | 'inventory' | 'menu' | 'mobile-cases' | 'mobile-inventory' | 'mobile-work' |
   'sell' | 'cancel' | 'work' | 'quests' | 'track' | 'journal' |
   'album' | 'search' | 'price' | 'select' | 'open' | 'inspect' |
-  'filter' | 'lock' | 'quiz' | 'pick' | 'fill' |
+  'filter' | 'lock' | 'quiz' | 'music' | 'pick' | 'fill' |
   'contract' | 'browse' | 'compare' | 'offer' | 'listings' | 'path' |
   'upgrades' | 'upgrade' | 'hire' | 'budget' | 'shift' | 'watch' |
   'perk' | 'vault' | 'welcome'
@@ -62,7 +62,7 @@ export const FEATURE_WALKTHROUGHS: readonly FeatureWalkthrough[] = [
   { id: 'work', label: 'Work', path: '/work', steps: [
     { title: 'Choose a job', demo: 'quiz', body: 'Play Which Skin Costs More? Pick the higher price in each pair. Finish the game for cash, then close it to check when you can earn again.', advanceOn: 'click', target: '[data-job="priceQuiz"] [data-guide-target="work-play"]' },
     { title: 'Check pay and cooldown', body: 'The reward shows possible pay. While the timer counts down, choose a different job to keep earning.', target: '[data-job="priceQuiz"] [data-guide-target="work-cooldown"]' },
-    { title: 'Play at your pace', body: 'Open a job when ready. The guide will not start a round or claim a reward.', target: '[data-job="priceQuiz"] [data-guide-target="work-play"]' },
+    { title: 'Play at your pace', demo: 'music', body: 'Guess the Music Kit uses your local CS2 music files. If you have none, try Flap Finch for another free way to earn.', target: '[data-job="musicQuiz"] [data-guide-target="work-play"]' },
   ] },
   { id: 'trade-ups', label: 'Trade-Ups', path: '/trade-ups', steps: [
     { title: 'Choose compatible skins', demo: 'pick', body: 'Select a spare skin. Select it again to remove it.', target: '[data-testid="trade-up-inventory-item"]', advanceOn: 'click', recovery: 'Select a spare skin to start a preview. You can remove it again for free.' },

@@ -35,6 +35,7 @@ test('one silent preview loops, pauses independently, and respects motion prefer
     if (request.url().endsWith('.webm')) media.push(request.url())
   })
   await page.goto('/')
+  await page.getByTestId('tour').click()
   const guide = page.getByTestId('onboarding-tutorial')
   const video = await expectDemo(guide, 'welcome')
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(.1)
@@ -67,6 +68,7 @@ test('one silent preview loops, pauses independently, and respects motion prefer
 test('the mobile drawer, case, and purchase stay visible and clickable at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')
+  await page.getByTestId('tour').click()
   const guide = await onboardingNav(page)
   const spotlight = page.getByTestId('onboarding-spotlight')
   for (const [demo, selector] of [
@@ -159,6 +161,7 @@ test('unavailable media leaves localized instructions and navigation usable', as
   await page.addInitScript(() => localStorage.setItem('simulator.language', 'fr'))
   await page.route('**/*.webm', route => route.abort())
   await page.goto('/')
+  await page.getByTestId('tour').click()
   const guide = page.getByTestId('onboarding-tutorial')
   await expect(guide).toContainText('Ouvrez une caisse')
   await expect(guide.locator('.lesson-demo')).toHaveCount(0)

@@ -173,7 +173,16 @@ describe('CaseOpeningAnimation', () => {
     expect(onComplete).toHaveBeenCalledTimes(1)
   })
 
-  it('starts the mp3 immediately, rolls after the lead-in, and reveals at the 8 second cue', () => {
+  it.each([0,.25])('respects opening volume %s and keeps the fast cue in sync',volume=>{
+    render(<CaseOpeningAnimation finalItem={makeItem()} onComplete={vi.fn()} potentialSkins={[{skin:baseSkin,weight:1}]} soundEnabled soundVolume={volume} speed="fast"/>)
+    expect(audioInstances).toHaveLength(volume?1:0)
+    if(volume) {
+      expect(audioInstances[0].volume).toBeCloseTo(volume*.9)
+      expect(audioInstances[0]).toHaveProperty('playbackRate',1/.65)
+    }
+  })
+
+  it('starts the opening sound immediately, rolls after the lead-in, and reveals at the 8 second cue', () => {
     const finalItem = makeItem()
     const onComplete = vi.fn()
 

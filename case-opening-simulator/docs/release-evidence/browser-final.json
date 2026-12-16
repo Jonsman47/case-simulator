@@ -1,0 +1,1211 @@
+{
+  "date": "2026-12-16",
+  "platform": "Windows, headless Playwright on loopback with isolated databases",
+  "scope": "Includes deliberately repeated and overlapping scenarios. Diagnostic passes describe intermediate builds. A device viewport does not establish hardware support. Browser startup failures before reaching the site are excluded from scenario counts.",
+  "review": "See docs/audit/03-release.md for causes and limitations. The route diagnostic reproduced an unavailable external image host. A Firefox startup blocked by the initial Windows environment was retried with a clean isolated browser.",
+  "runs": {
+    "production1": {
+      "engine": "chromium",
+      "passed": 120,
+      "executed": 124,
+      "time": "10.0m",
+      "failures": [
+        "new player can complete every supported opening size with exact-once transactions",
+        "batch summary Open Another repeats the same quantity as one fresh exact-once session",
+        "new fixed rewards collect at completion and legacy achievements collect once",
+        "every feature guide loads just its current example and leaves the save alone"
+      ]
+    },
+    "production2": {
+      "engine": "chromium",
+      "passed": 122,
+      "executed": 126,
+      "time": "36.0m",
+      "failures": [
+        "Case Opening Funds quote uses real payment and Work does not advance sale income",
+        "every player-facing route renders without console errors or horizontal clipping",
+        "all 30 reels fit the screen and withhold prices until the reveal",
+        "mobile notifications fit with Large Text, Light Mode and reduced motion"
+      ]
+    },
+    "networkDiagnosis": {
+      "engine": "chromium",
+      "passed": 6,
+      "executed": 8,
+      "time": "1.0m",
+      "failures": [
+        "every player-facing route renders without console errors or horizontal clipping",
+        "every player-facing route renders without console errors or horizontal clipping"
+      ]
+    },
+    "dailyReplays": {
+      "engine": "chromium",
+      "passed": 6,
+      "executed": 6,
+      "time": "1.2m"
+    },
+    "developmentSubset": {
+      "engine": "chromium",
+      "passed": 22,
+      "executed": 22,
+      "time": "3.0m"
+    },
+    "productionLocalMusic": {
+      "engine": "chromium",
+      "passed": 2,
+      "executed": 2,
+      "time": "38.7s"
+    },
+    "languageAndGuideReplays": {
+      "engine": "chromium",
+      "passed": 17,
+      "executed": 17,
+      "time": "1.3m + 58.2s"
+    },
+    "production3": {
+      "engine": "chromium",
+      "passed": 126,
+      "executed": 126,
+      "time": "10.6m"
+    },
+    "firefoxInitial": {
+      "engine": "firefox",
+      "passed": 6,
+      "executed": 7,
+      "time": "2.0m",
+      "failures": [
+        "solo import and private cloud saves cannot change another device or the global leaderboard"
+      ]
+    },
+    "firefoxClickReplays": {
+      "engine": "firefox",
+      "passed": 2,
+      "executed": 2,
+      "time": "1.1m"
+    },
+    "webkitInitial": {
+      "engine": "webkit",
+      "passed": 13,
+      "executed": 13,
+      "time": "2.4m"
+    },
+    "production4": {
+      "engine": "chromium",
+      "passed": 124,
+      "executed": 126,
+      "time": "3.1h",
+      "failures": [
+        "new drop opens its permanent slot and pins survive inspection, paging and reload",
+        "fresh wallet opens skins, upgrades, decorates and trades through one inventory"
+      ]
+    },
+    "firefoxRetest": {
+      "engine": "firefox",
+      "passed": 13,
+      "executed": 13,
+      "time": "1.9m"
+    },
+    "webkitRetest": {
+      "engine": "webkit",
+      "passed": 13,
+      "executed": 13,
+      "time": "2.8m"
+    },
+    "collectionReplays": {
+      "engine": "chromium",
+      "passed": 4,
+      "executed": 4,
+      "time": "20.5s"
+    },
+    "production5": {
+      "engine": "chromium",
+      "passed": 126,
+      "executed": 126,
+      "time": "10.4m"
+    },
+    "firefoxFinal": {
+      "engine": "firefox",
+      "passed": 13,
+      "executed": 13,
+      "time": "2.1m"
+    },
+    "webkitFinal": {
+      "engine": "webkit",
+      "passed": 13,
+      "executed": 13,
+      "time": "2.3m"
+    }
+  },
+  "candidate": {
+    "chromium": [
+      {
+        "n": 1,
+        "spec": "arcade-wiki.spec.ts",
+        "test": "Flap Finch scores a gate and banks once",
+        "duration": "3.7s",
+        "result": "passed"
+      },
+      {
+        "n": 2,
+        "spec": "arcade-wiki.spec.ts",
+        "test": "Quests walkthrough finds each target and mobile wiki searches article contents",
+        "duration": "3.9s",
+        "result": "passed"
+      },
+      {
+        "n": 3,
+        "spec": "arcade-wiki.spec.ts",
+        "test": "Progression exposes every upgrade with a distinct badge and usable details",
+        "duration": "2.1s",
+        "result": "passed"
+      },
+      {
+        "n": 4,
+        "spec": "arcade-wiki.spec.ts",
+        "test": "Mobile Work supports touch, pause and sideways digging",
+        "duration": "2.7s",
+        "result": "passed"
+      },
+      {
+        "n": 5,
+        "spec": "arcade-wiki.spec.ts",
+        "test": "Bunny Boulevard moves sideways, advances, pauses and pays once",
+        "duration": "1.9s",
+        "result": "passed"
+      },
+      {
+        "n": 6,
+        "spec": "beginner-practice.spec.ts",
+        "test": "Trade-Up guide is readable without a practice game",
+        "duration": "1.6s",
+        "result": "passed"
+      },
+      {
+        "n": 7,
+        "spec": "beginner-practice.spec.ts",
+        "test": "a player who cannot afford a case sees Work and Inventory routes",
+        "duration": "2.4s",
+        "result": "passed"
+      },
+      {
+        "n": 8,
+        "spec": "bulk-listing.spec.ts",
+        "test": "ten-case results list exact instances together and retain escrow after reload",
+        "duration": "7.1s",
+        "result": "passed"
+      },
+      {
+        "n": 9,
+        "spec": "buy-orders.spec.ts",
+        "test": "Buy Now buys three exact listings for their individual prices once",
+        "duration": "5.1s",
+        "result": "passed"
+      },
+      {
+        "n": 10,
+        "spec": "buy-orders.spec.ts",
+        "test": "Buy Order reserves cash, receives one online fill, then releases only its remainder",
+        "duration": "8.4s",
+        "result": "passed"
+      },
+      {
+        "n": 11,
+        "spec": "buy-orders.spec.ts",
+        "test": "Buy Now explains unavailable quantity and links to a standing order",
+        "duration": "3.8s",
+        "result": "passed"
+      },
+      {
+        "n": 12,
+        "spec": "buy-orders.spec.ts",
+        "test": "multiple orders retain separate reserves and the beginner guide is replayable",
+        "duration": "6.1s",
+        "result": "passed"
+      },
+      {
+        "n": 13,
+        "spec": "card-layout.spec.ts",
+        "test": "desktop-1920 standard text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.8s",
+        "result": "passed"
+      },
+      {
+        "n": 14,
+        "spec": "card-layout.spec.ts",
+        "test": "desktop-1920 Large Text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.8s",
+        "result": "passed"
+      },
+      {
+        "n": 15,
+        "spec": "card-layout.spec.ts",
+        "test": "laptop-1366 standard text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.6s",
+        "result": "passed"
+      },
+      {
+        "n": 16,
+        "spec": "card-layout.spec.ts",
+        "test": "laptop-1366 Large Text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.4s",
+        "result": "passed"
+      },
+      {
+        "n": 17,
+        "spec": "card-layout.spec.ts",
+        "test": "laptop-1280 standard text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.4s",
+        "result": "passed"
+      },
+      {
+        "n": 18,
+        "spec": "card-layout.spec.ts",
+        "test": "laptop-1280 Large Text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.4s",
+        "result": "passed"
+      },
+      {
+        "n": 19,
+        "spec": "card-layout.spec.ts",
+        "test": "small-desktop-1024 standard text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.5s",
+        "result": "passed"
+      },
+      {
+        "n": 20,
+        "spec": "card-layout.spec.ts",
+        "test": "small-desktop-1024 Large Text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.7s",
+        "result": "passed"
+      },
+      {
+        "n": 21,
+        "spec": "card-layout.spec.ts",
+        "test": "tablet-768 standard text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.5s",
+        "result": "passed"
+      },
+      {
+        "n": 22,
+        "spec": "card-layout.spec.ts",
+        "test": "tablet-768 Large Text keeps Cases and Inventory cards inside their rows",
+        "duration": "4.1s",
+        "result": "passed"
+      },
+      {
+        "n": 23,
+        "spec": "card-layout.spec.ts",
+        "test": "mobile-375 standard text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.8s",
+        "result": "passed"
+      },
+      {
+        "n": 24,
+        "spec": "card-layout.spec.ts",
+        "test": "mobile-375 Large Text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.5s",
+        "result": "passed"
+      },
+      {
+        "n": 25,
+        "spec": "card-layout.spec.ts",
+        "test": "mobile-320 standard text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.5s",
+        "result": "passed"
+      },
+      {
+        "n": 26,
+        "spec": "card-layout.spec.ts",
+        "test": "mobile-320 Large Text keeps Cases and Inventory cards inside their rows",
+        "duration": "3.1s",
+        "result": "passed"
+      },
+      {
+        "n": 27,
+        "spec": "collection-album.spec.ts",
+        "test": "new drop opens its permanent slot and pins survive inspection, paging and reload",
+        "duration": "4.1s",
+        "result": "passed"
+      },
+      {
+        "n": 28,
+        "spec": "collection-album.spec.ts",
+        "test": "page turns animate, keyboard inspection crosses a spread and the filters actually reorder the book",
+        "duration": "2.8s",
+        "result": "passed"
+      },
+      {
+        "n": 29,
+        "spec": "core.spec.ts",
+        "test": "new player can complete every supported opening size with exact-once transactions",
+        "duration": "6.1s",
+        "result": "passed"
+      },
+      {
+        "n": 30,
+        "spec": "core.spec.ts",
+        "test": "batch summary Open Another repeats the same quantity as one fresh exact-once session",
+        "duration": "3.8s",
+        "result": "passed"
+      },
+      {
+        "n": 31,
+        "spec": "core.spec.ts",
+        "test": "opening advances a tracked story quest and the exact-once reward survives reload",
+        "duration": "5.3s",
+        "result": "passed"
+      },
+      {
+        "n": 32,
+        "spec": "core.spec.ts",
+        "test": "deterministic Gold fixture is skippable and creates a permanent journal record",
+        "duration": "4.2s",
+        "result": "passed"
+      },
+      {
+        "n": 33,
+        "spec": "core.spec.ts",
+        "test": "work jobs are usable and skill jobs claim only once",
+        "duration": "5.0s",
+        "result": "passed"
+      },
+      {
+        "n": 34,
+        "spec": "core.spec.ts",
+        "test": "mining and music settle once while a missed flight allows a retry",
+        "duration": "4.2s",
+        "result": "passed"
+      },
+      {
+        "n": 35,
+        "spec": "core.spec.ts",
+        "test": "case roulette center marker stays centered above the animated track",
+        "duration": "4.3s",
+        "result": "passed"
+      },
+      {
+        "n": 36,
+        "spec": "core.spec.ts",
+        "test": "Career XP, rank progress, and save reload remain consistent",
+        "duration": "5.8s",
+        "result": "passed"
+      },
+      {
+        "n": 37,
+        "spec": "core.spec.ts",
+        "test": "Prestige preserves a Vault item and verified recovery replaces rather than merges lineages",
+        "duration": "6.5s",
+        "result": "passed"
+      },
+      {
+        "n": 38,
+        "spec": "core.spec.ts",
+        "test": "Collection Book switches between permanent and Current Run scopes",
+        "duration": "2.7s",
+        "result": "passed"
+      },
+      {
+        "n": 39,
+        "spec": "core.spec.ts",
+        "test": "Career specializations purchase, activate, and persist an upgrade",
+        "duration": "4.1s",
+        "result": "passed"
+      },
+      {
+        "n": 40,
+        "spec": "core.spec.ts",
+        "test": "Business hires, funds, schedules, and persists a paid Case Operator",
+        "duration": "35.8s",
+        "result": "passed"
+      },
+      {
+        "n": 41,
+        "spec": "core.spec.ts",
+        "test": "focused Which Skin Costs More? stays visible, completes all rounds, and cannot claim twice",
+        "duration": "6.0s",
+        "result": "passed"
+      },
+      {
+        "n": 42,
+        "spec": "core.spec.ts",
+        "test": "tutorial progress persists, completion stays dismissed, and Settings can replay it",
+        "duration": "3.3s",
+        "result": "passed"
+      },
+      {
+        "n": 43,
+        "spec": "core.spec.ts",
+        "test": "numbered achievement notifications derive from claimable state and clear after Collect Available Rewards",
+        "duration": "3.8s",
+        "result": "passed"
+      },
+      {
+        "n": 44,
+        "spec": "core.spec.ts",
+        "test": "quest notification derives from a legacy completed stage and clears after collecting",
+        "duration": "3.3s",
+        "result": "passed"
+      },
+      {
+        "n": 45,
+        "spec": "core.spec.ts",
+        "test": "standalone quests keep progress and exact-once rewards on a legacy character save",
+        "duration": "3.3s",
+        "result": "passed"
+      },
+      {
+        "n": 46,
+        "spec": "core.spec.ts",
+        "test": "contextual Float help works by hover, keyboard and touch-sized tap",
+        "duration": "2.7s",
+        "result": "passed"
+      },
+      {
+        "n": 47,
+        "spec": "core.spec.ts",
+        "test": "Case Opening Funds quote uses real payment and Work does not advance sale income",
+        "duration": "6.3s",
+        "result": "passed"
+      },
+      {
+        "n": 48,
+        "spec": "core.spec.ts",
+        "test": "Help Center search and trade-up workbench remain usable at laptop width",
+        "duration": "3.2s",
+        "result": "passed"
+      },
+      {
+        "n": 49,
+        "spec": "core.spec.ts",
+        "test": "ten-item Trade-Up uses the real executor, reveal, history, and persisted exact-once result",
+        "duration": "5.7s",
+        "result": "passed"
+      },
+      {
+        "n": 50,
+        "spec": "core.spec.ts",
+        "test": "Trade-Up picker labels editions and explains incompatible selections",
+        "duration": "3.2s",
+        "result": "passed"
+      },
+      {
+        "n": 51,
+        "spec": "core.spec.ts",
+        "test": "Trade-Up quick fills stay eligible, unique, and preserve the workspace context",
+        "duration": "4.4s",
+        "result": "passed"
+      },
+      {
+        "n": 52,
+        "spec": "core.spec.ts",
+        "test": "Trade-Up picker groups rarities by descending value and restores them after clearing",
+        "duration": "3.2s",
+        "result": "passed"
+      },
+      {
+        "n": 53,
+        "spec": "core.spec.ts",
+        "test": "Bunny Boulevard banks a new row and starts cooldown",
+        "duration": "3.7s",
+        "result": "passed"
+      },
+      {
+        "n": 54,
+        "spec": "core.spec.ts",
+        "test": "multi-opening reaches its summary automatically and recovers after reload",
+        "duration": "12.1s",
+        "result": "passed"
+      },
+      {
+        "n": 55,
+        "spec": "core.spec.ts",
+        "test": "Large Text and Light theme are readable, persistent, and do not create horizontal overflow",
+        "duration": "5.0s",
+        "result": "passed"
+      },
+      {
+        "n": 56,
+        "spec": "core.spec.ts",
+        "test": "Poop Cleaning requires disposal and grants its reward exactly once",
+        "duration": "3.7s",
+        "result": "passed"
+      },
+      {
+        "n": 57,
+        "spec": "core.spec.ts",
+        "test": "Market remains a dedicated price checker and links each skin to CSWEAR supply",
+        "duration": "2.9s",
+        "result": "passed"
+      },
+      {
+        "n": 58,
+        "spec": "core.spec.ts",
+        "test": "CSWEAR navigates catalog, infinitely loads stable offers, and purchases once",
+        "duration": "4.2s",
+        "result": "passed"
+      },
+      {
+        "n": 59,
+        "spec": "core.spec.ts",
+        "test": "CSWEAR negotiation shortcuts prepare a manual offer and Send offer gets a reply",
+        "duration": "8.4s",
+        "result": "passed"
+      },
+      {
+        "n": 60,
+        "spec": "core.spec.ts",
+        "test": "Inventory lists the exact selected item on CSWEAR through review and escrow",
+        "duration": "6.1s",
+        "result": "passed"
+      },
+      {
+        "n": 61,
+        "spec": "core.spec.ts",
+        "test": "Collect Available Rewards grants legacy unlocked rewards once",
+        "duration": "4.0s",
+        "result": "passed"
+      },
+      {
+        "n": 62,
+        "spec": "core.spec.ts",
+        "test": "progression navigation consolidates achievements, statistics, and legacy deep links",
+        "duration": "4.1s",
+        "result": "passed"
+      },
+      {
+        "n": 63,
+        "spec": "core.spec.ts",
+        "test": "focused Precision Strike remains fully visible at laptop height",
+        "duration": "2.4s",
+        "result": "passed"
+      },
+      {
+        "n": 64,
+        "spec": "core.spec.ts",
+        "test": "inventory images load, selling is exact once, and the result survives reload",
+        "duration": "6.4s",
+        "result": "passed"
+      },
+      {
+        "n": 65,
+        "spec": "core.spec.ts",
+        "test": "every player-facing route renders without console errors or horizontal clipping",
+        "duration": "12.3s",
+        "result": "passed"
+      },
+      {
+        "n": 66,
+        "spec": "first-session-audit.spec.ts",
+        "test": "first session connects opening, inventory, quest, Work, sale and returning Home",
+        "duration": "8.6s",
+        "result": "passed"
+      },
+      {
+        "n": 67,
+        "spec": "foundation-layout.spec.ts",
+        "test": "core desktop workspaces fit their viewport",
+        "duration": "11.1s",
+        "result": "passed"
+      },
+      {
+        "n": 68,
+        "spec": "foundation-layout.spec.ts",
+        "test": "desktop menus close and the mobile tutorial follows the drawer",
+        "duration": "3.1s",
+        "result": "passed"
+      },
+      {
+        "n": 69,
+        "spec": "foundation-layout.spec.ts",
+        "test": "other Work boards expose their controls without scrolling",
+        "duration": "1.9s",
+        "result": "passed"
+      },
+      {
+        "n": 70,
+        "spec": "foundation-layout.spec.ts",
+        "test": "cancelling the tutorial sale keeps the exact skin",
+        "duration": "3.6s",
+        "result": "passed"
+      },
+      {
+        "n": 71,
+        "spec": "gameplay-corrections-2.spec.ts",
+        "test": "notification bell stays in the header and closes without changing layout",
+        "duration": "1.6s",
+        "result": "passed"
+      },
+      {
+        "n": 72,
+        "spec": "gameplay-corrections-2.spec.ts",
+        "test": "Auto-Sell is reachable and previews rules at desktop size",
+        "duration": "1.9s",
+        "result": "passed"
+      },
+      {
+        "n": 73,
+        "spec": "gameplay-corrections-2.spec.ts",
+        "test": "a live crash changes the catalog price and chart exactly once across reloads",
+        "duration": "3.2s",
+        "result": "passed"
+      },
+      {
+        "n": 74,
+        "spec": "gameplay-polish.spec.ts",
+        "test": "new fixed rewards collect at completion and legacy achievements collect once",
+        "duration": "5.7s",
+        "result": "passed"
+      },
+      {
+        "n": 75,
+        "spec": "gameplay-polish.spec.ts",
+        "test": "Dismiss All persists informational dismissal without clearing an actionable approval",
+        "duration": "3.8s",
+        "result": "passed"
+      },
+      {
+        "n": 76,
+        "spec": "gameplay-polish.spec.ts",
+        "test": "Work symbols and reward controls fit required viewports",
+        "duration": "3.6s",
+        "result": "passed"
+      },
+      {
+        "n": 77,
+        "spec": "gameplay-polish.spec.ts",
+        "test": "case license debits once, celebrates the committed unlock, and survives reload",
+        "duration": "4.5s",
+        "result": "passed"
+      },
+      {
+        "n": 78,
+        "spec": "gameplay-polish.spec.ts",
+        "test": "active Quick Opening levels persist without duplicate Career credit alongside the free reveal preference",
+        "duration": "3.1s",
+        "result": "passed"
+      },
+      {
+        "n": 79,
+        "spec": "home-tutorial-unlocks.spec.ts",
+        "test": "fresh player follows the real first-opening tutorial and returns to Home",
+        "duration": "11.5s",
+        "result": "passed"
+      },
+      {
+        "n": 80,
+        "spec": "home-tutorial-unlocks.spec.ts",
+        "test": "fresh Home has truthful empty activity and tutorial survives reload",
+        "duration": "2.4s",
+        "result": "passed"
+      },
+      {
+        "n": 81,
+        "spec": "home-tutorial-unlocks.spec.ts",
+        "test": "real openings permanently unlock early features and compatible Trade-Ups",
+        "duration": "7.3s",
+        "result": "passed"
+      },
+      {
+        "n": 82,
+        "spec": "home-tutorial-unlocks.spec.ts",
+        "test": "v41 returning player keeps old access without a forced welcome",
+        "duration": "2.9s",
+        "result": "passed"
+      },
+      {
+        "n": 83,
+        "spec": "noob-review-fixes.spec.ts",
+        "test": "mobile navigation closes on destination and browser history",
+        "duration": "1.3s",
+        "result": "passed"
+      },
+      {
+        "n": 84,
+        "spec": "noob-review-fixes.spec.ts",
+        "test": "trophy picker confirms a real owned instance and survives reload",
+        "duration": "4.8s",
+        "result": "passed"
+      },
+      {
+        "n": 85,
+        "spec": "noob-review-fixes.spec.ts",
+        "test": "notification deep links select the exact item, result, offer and employee",
+        "duration": "6.2s",
+        "result": "passed"
+      },
+      {
+        "n": 86,
+        "spec": "performance-work-fixes.spec.ts",
+        "test": "optional Work walkthrough highlights real controls, survives reload, and yields to a minigame",
+        "duration": "2.8s",
+        "result": "passed"
+      },
+      {
+        "n": 87,
+        "spec": "performance-work-fixes.spec.ts",
+        "test": "the optional guide stays within a narrow mobile viewport",
+        "duration": "819ms",
+        "result": "passed"
+      },
+      {
+        "n": 88,
+        "spec": "recovery.spec.ts",
+        "test": "two browsers rotate passwords and recovery codes without copying sessions or changing progress",
+        "duration": "8.2s",
+        "result": "passed"
+      },
+      {
+        "n": 89,
+        "spec": "release-settings.spec.ts",
+        "test": "all solo preferences round-trip on mobile and cancelling reset preserves progress",
+        "duration": "5.6s",
+        "result": "passed"
+      },
+      {
+        "n": 90,
+        "spec": "release.spec.ts",
+        "test": "solo import and private cloud saves cannot change another device or the global leaderboard",
+        "duration": "18.0s",
+        "result": "passed"
+      },
+      {
+        "n": 91,
+        "spec": "release.spec.ts",
+        "test": "new collector can open immediately, decline a sale, earn cash and resume",
+        "duration": "5.6s",
+        "result": "passed"
+      },
+      {
+        "n": 92,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · en",
+        "duration": "2.1s",
+        "result": "passed"
+      },
+      {
+        "n": 93,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · de",
+        "duration": "2.5s",
+        "result": "passed"
+      },
+      {
+        "n": 94,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · fr",
+        "duration": "2.0s",
+        "result": "passed"
+      },
+      {
+        "n": 95,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · pt",
+        "duration": "2.4s",
+        "result": "passed"
+      },
+      {
+        "n": 96,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · es",
+        "duration": "1.9s",
+        "result": "passed"
+      },
+      {
+        "n": 97,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · ru",
+        "duration": "2.6s",
+        "result": "passed"
+      },
+      {
+        "n": 98,
+        "spec": "responsive.spec.ts",
+        "test": "desktop-1920 keeps Work and opening controls inside the viewport",
+        "duration": "4.8s",
+        "result": "passed"
+      },
+      {
+        "n": 99,
+        "spec": "responsive.spec.ts",
+        "test": "laptop-1366 keeps Work and opening controls inside the viewport",
+        "duration": "4.5s",
+        "result": "passed"
+      },
+      {
+        "n": 100,
+        "spec": "responsive.spec.ts",
+        "test": "laptop-1280 keeps Work and opening controls inside the viewport",
+        "duration": "4.4s",
+        "result": "passed"
+      },
+      {
+        "n": 101,
+        "spec": "responsive.spec.ts",
+        "test": "tablet-768 keeps Work and opening controls inside the viewport",
+        "duration": "4.6s",
+        "result": "passed"
+      },
+      {
+        "n": 102,
+        "spec": "responsive.spec.ts",
+        "test": "mobile-375 keeps Work and opening controls inside the viewport",
+        "duration": "4.3s",
+        "result": "passed"
+      },
+      {
+        "n": 103,
+        "spec": "responsive.spec.ts",
+        "test": "mobile-320 keeps Work and opening controls inside the viewport",
+        "duration": "4.3s",
+        "result": "passed"
+      },
+      {
+        "n": 104,
+        "spec": "responsive.spec.ts",
+        "test": "mobile-390 keeps Work and opening controls inside the viewport",
+        "duration": "5.3s",
+        "result": "passed"
+      },
+      {
+        "n": 105,
+        "spec": "selling-overhaul.spec.ts",
+        "test": "selective ten-case sale keeps seven committed instances and survives reload",
+        "duration": "5.7s",
+        "result": "passed"
+      },
+      {
+        "n": 106,
+        "spec": "selling-overhaul.spec.ts",
+        "test": "Auto-Sell can be found from Inventory and Cases",
+        "duration": "1.9s",
+        "result": "passed"
+      },
+      {
+        "n": 107,
+        "spec": "selling-overhaul.spec.ts",
+        "test": "Auto-Sell acts on committed drops once and retains history after reload",
+        "duration": "4.7s",
+        "result": "passed"
+      },
+      {
+        "n": 108,
+        "spec": "selling-overhaul.spec.ts",
+        "test": "Inventory Select All Visible sells only matching filtered instances",
+        "duration": "4.5s",
+        "result": "passed"
+      },
+      {
+        "n": 109,
+        "spec": "selling-overhaul.spec.ts",
+        "test": "block rules persist and settle only unprotected drops in an opening",
+        "duration": "3.6s",
+        "result": "passed"
+      },
+      {
+        "n": 110,
+        "spec": "sounds.spec.ts",
+        "test": "every release effect decodes to non-silent unclipped audio and has a replayable duration",
+        "duration": "790ms",
+        "result": "passed"
+      },
+      {
+        "n": 111,
+        "spec": "sticker-capsules.spec.ts",
+        "test": "fresh wallet opens skins, upgrades, decorates and trades through one inventory",
+        "duration": "20.1s",
+        "result": "passed"
+      },
+      {
+        "n": 112,
+        "spec": "sticker-cards.spec.ts",
+        "test": "crafted cards keep the right copy, stickers and side when filtering or showcasing",
+        "duration": "3.5s",
+        "result": "passed"
+      },
+      {
+        "n": 113,
+        "spec": "tutorial-demos.spec.ts",
+        "test": "one silent preview loops, pauses independently, and respects motion preferences",
+        "duration": "2.5s",
+        "result": "passed"
+      },
+      {
+        "n": 114,
+        "spec": "tutorial-demos.spec.ts",
+        "test": "the mobile drawer, case, and purchase stay visible and clickable at 320px",
+        "duration": "9.0s",
+        "result": "passed"
+      },
+      {
+        "n": 115,
+        "spec": "tutorial-demos.spec.ts",
+        "test": "every feature guide loads just its current example and leaves the save alone",
+        "duration": "18.6s",
+        "result": "passed"
+      },
+      {
+        "n": 116,
+        "spec": "tutorial-demos.spec.ts",
+        "test": "unavailable media leaves localized instructions and navigation usable",
+        "duration": "1.6s",
+        "result": "passed"
+      },
+      {
+        "n": 117,
+        "spec": "usability-corrections.spec.ts",
+        "test": "Opening Funds pay before wallet cash across real openings",
+        "duration": "4.6s",
+        "result": "passed"
+      },
+      {
+        "n": 118,
+        "spec": "usability-corrections.spec.ts",
+        "test": "the game guide searches terms and opens one article at a time",
+        "duration": "1.7s",
+        "result": "passed"
+      },
+      {
+        "n": 119,
+        "spec": "usability-corrections.spec.ts",
+        "test": "Career paths and About remain usable on mobile",
+        "duration": "1.8s",
+        "result": "passed"
+      },
+      {
+        "n": 120,
+        "spec": "usability-corrections.spec.ts",
+        "test": "Trade-Ups ignores a stale rarity filter on every fresh visit",
+        "duration": "2.8s",
+        "result": "passed"
+      },
+      {
+        "n": 121,
+        "spec": "ux-polish.spec.ts",
+        "test": "opening feedback stays behind the reveal and individual toasts preserve rewards",
+        "duration": "4.4s",
+        "result": "passed"
+      },
+      {
+        "n": 122,
+        "spec": "ux-polish.spec.ts",
+        "test": "all 30 reels fit the screen and withhold prices until the reveal",
+        "duration": "3.3s",
+        "result": "passed"
+      },
+      {
+        "n": 123,
+        "spec": "ux-polish.spec.ts",
+        "test": "mobile notifications fit with Large Text, Light Mode and reduced motion",
+        "duration": "2.5s",
+        "result": "passed"
+      },
+      {
+        "n": 124,
+        "spec": "work-studio.spec.ts",
+        "test": "music previews, pause, replay, five answers and the persisted perfect payout",
+        "duration": "986ms",
+        "result": "passed"
+      },
+      {
+        "n": 125,
+        "spec": "work-studio.spec.ts",
+        "test": "drag, wrong dock, touch and keyboard sort four crates exactly once",
+        "duration": "1.8s",
+        "result": "passed"
+      },
+      {
+        "n": 126,
+        "spec": "skin-studio.spec.ts",
+        "test": "place on the mesh, rotate, flip, apply, reload and inspect a market craft",
+        "duration": "12.5s",
+        "result": "passed"
+      }
+    ],
+    "firefox": [
+      {
+        "n": 1,
+        "spec": "core.spec.ts",
+        "test": "Prestige preserves a Vault item and verified recovery replaces rather than merges lineages",
+        "duration": "13.7s",
+        "result": "passed"
+      },
+      {
+        "n": 2,
+        "spec": "core.spec.ts",
+        "test": "every player-facing route renders without console errors or horizontal clipping",
+        "duration": "19.4s",
+        "result": "passed"
+      },
+      {
+        "n": 3,
+        "spec": "first-session-audit.spec.ts",
+        "test": "first session connects opening, inventory, quest, Work, sale and returning Home",
+        "duration": "14.2s",
+        "result": "passed"
+      },
+      {
+        "n": 4,
+        "spec": "recovery.spec.ts",
+        "test": "two browsers rotate passwords and recovery codes without copying sessions or changing progress",
+        "duration": "8.9s",
+        "result": "passed"
+      },
+      {
+        "n": 5,
+        "spec": "release-settings.spec.ts",
+        "test": "all solo preferences round-trip on mobile and cancelling reset preserves progress",
+        "duration": "8.5s",
+        "result": "passed"
+      },
+      {
+        "n": 6,
+        "spec": "release.spec.ts",
+        "test": "solo import and private cloud saves cannot change another device or the global leaderboard",
+        "duration": "24.1s",
+        "result": "passed"
+      },
+      {
+        "n": 7,
+        "spec": "release.spec.ts",
+        "test": "new collector can open immediately, decline a sale, earn cash and resume",
+        "duration": "10.2s",
+        "result": "passed"
+      },
+      {
+        "n": 8,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · en",
+        "duration": "3.1s",
+        "result": "passed"
+      },
+      {
+        "n": 9,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · de",
+        "duration": "4.2s",
+        "result": "passed"
+      },
+      {
+        "n": 10,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · fr",
+        "duration": "3.7s",
+        "result": "passed"
+      },
+      {
+        "n": 11,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · pt",
+        "duration": "3.4s",
+        "result": "passed"
+      },
+      {
+        "n": 12,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · es",
+        "duration": "3.1s",
+        "result": "passed"
+      },
+      {
+        "n": 13,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · ru",
+        "duration": "2.9s",
+        "result": "passed"
+      }
+    ],
+    "webkit": [
+      {
+        "n": 1,
+        "spec": "core.spec.ts",
+        "test": "Prestige preserves a Vault item and verified recovery replaces rather than merges lineages",
+        "duration": "11.2s",
+        "result": "passed"
+      },
+      {
+        "n": 2,
+        "spec": "core.spec.ts",
+        "test": "every player-facing route renders without console errors or horizontal clipping",
+        "duration": "15.1s",
+        "result": "passed"
+      },
+      {
+        "n": 3,
+        "spec": "first-session-audit.spec.ts",
+        "test": "first session connects opening, inventory, quest, Work, sale and returning Home",
+        "duration": "17.8s",
+        "result": "passed"
+      },
+      {
+        "n": 4,
+        "spec": "recovery.spec.ts",
+        "test": "two browsers rotate passwords and recovery codes without copying sessions or changing progress",
+        "duration": "12.3s",
+        "result": "passed"
+      },
+      {
+        "n": 5,
+        "spec": "release-settings.spec.ts",
+        "test": "all solo preferences round-trip on mobile and cancelling reset preserves progress",
+        "duration": "16.0s",
+        "result": "passed"
+      },
+      {
+        "n": 6,
+        "spec": "release.spec.ts",
+        "test": "solo import and private cloud saves cannot change another device or the global leaderboard",
+        "duration": "31.9s",
+        "result": "passed"
+      },
+      {
+        "n": 7,
+        "spec": "release.spec.ts",
+        "test": "new collector can open immediately, decline a sale, earn cash and resume",
+        "duration": "11.4s",
+        "result": "passed"
+      },
+      {
+        "n": 8,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · en",
+        "duration": "3.1s",
+        "result": "passed"
+      },
+      {
+        "n": 9,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · de",
+        "duration": "3.9s",
+        "result": "passed"
+      },
+      {
+        "n": 10,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · fr",
+        "duration": "4.0s",
+        "result": "passed"
+      },
+      {
+        "n": 11,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · pt",
+        "duration": "3.6s",
+        "result": "passed"
+      },
+      {
+        "n": 12,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · es",
+        "duration": "3.4s",
+        "result": "passed"
+      },
+      {
+        "n": 13,
+        "spec": "release.spec.ts",
+        "test": "first screen and online entry · ru",
+        "duration": "3.8s",
+        "result": "passed"
+      }
+    ]
+  }
+}

@@ -10,7 +10,7 @@ import { isFeatureUnlocked } from '../progression/featureUnlocks'
 import { applyDailyCaseDiscountToCase } from '../rewards/dailyRewards'
 import { getInventoryFreeSlots } from '../utils/inventoryCapacity'
 import { formatCurrency as cash } from '../utils/format'
-import { capsules, type StickerCapsule } from './catalog'
+import { capsules, hasStickerArt, type StickerCapsule } from './catalog'
 import { stickerColor, capsuleTiers, stickerGrades, stickerColors, licenseCost, openingCost } from './economy'
 import { capsuleCases } from './items'
 import { Dialog } from './Dialog'
@@ -39,6 +39,8 @@ function CapsuleDetail({ capsule, close }: { capsule: StickerCapsule; close: () 
         <AssetImage className="w-16" alt="" src={capsule.image}/>
         <div><h2>{capsule.name}</h2><p>{cash(definition.cost)} per opening · {free} free inventory slots</p></div>
       </div>
+      {capsule.stickers.some(s => !hasStickerArt(s.id)) &&
+        <p className="mb-3 text-sm">Numbered badges stand in for unavailable artwork. Names, odds and values are unchanged.</p>}
       {params.get('guide') === '1' && <p role="status" className="mb-3 rounded border border-rarity-special p-3 text-sm text-rarity-special">{selected ? 'The percentage below that design is its chance per opening. Close this preview to continue the guide.' : 'Select any design below to see its exact chance. You can explore for free without buying a license.'}</p>}
       {owned ? <>
         <CaseOpenControls unit="capsules" canOpen={free > 0} caseDef={definition} maxQuantity={getCareerMultiOpenBatch(state.careerUpgrades)}

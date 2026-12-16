@@ -1,4 +1,6 @@
-# Release Build And Deployment Guide
+# Static solo build reference
+
+> For the current release use [Online setup](ONLINE_SETUP.md) and [Public release review](PUBLIC_RELEASE.md). This older guide covers static solo hosting. Do not use the GitHub Pages deployment command for the multiplayer service.
 
 This guide covers production builds, PWA verification, and static hosting for Case Opening Simulator.
 
@@ -17,7 +19,7 @@ npm run verify:release
 - hashed production assets in `dist/assets`
 - `manifest.webmanifest`
 - `sw.js`
-- core cached assets such as `favicon.svg`, `icons.svg`, `assets/placeholder.png`, and `sounds/case-opening.mp3`
+- core cached assets such as `favicon.svg`, `icons.svg`, `assets/placeholder.png`, and `sounds/case-opening.wav`
 - runtime caches for CS2 images and sounds
 - all 2,134 generated CS2 images listed in the checksummed asset manifest
 
@@ -46,7 +48,9 @@ PWA settings live in `pwa.config.ts`.
 - The app shell, manifest, favicon, placeholder image, icons SVG, and primary case-opening sound are pre-cached.
 - Generated CS2 catalog images under `assets/cs2` are not pre-cached because the dataset can be large.
 - CS2 images and sounds are cached at runtime after first use.
-- `PWAUpdatePrompt` displays update/offline-ready notifications and lets players reload when a new build is available.
+- `PWAUpdatePrompt` lets players reload when a new build is available. The private account service requires connectivity. Solo saves use browser storage and survive ordinary offline navigation. An unseen image or tutorial can still require a connection.
+- After `npm run server:build` and `npm run build`, run `npm run verify:pwa` and `npm run test:offline`. The latter starts an isolated Chromium profile at loopback port 4391. It checks the cached shell, turns the network off, opens one case and reloads. It checks the original receipt and wallet, reconnects to the sign-in page and inspects cache storage for API entries. The API uses an in-memory database.
+- Give every precached URL one source. The Vite plugin adds the core files and manifest. They must be excluded from Workbox’s file glob. Only content-hashed scripts and styles should omit revisions. An activated worker with an empty cache can leave the offline game unavailable.
 
 ## Static Asset Notes
 
@@ -86,11 +90,11 @@ The project declares npm in `packageManager` and uses `package-lock.json`. Do no
 
 ## Settings scope
 
-The release provides sound effects and case-opening audio but no background-music library. The interface is English-only. Misleading Music and Language controls were removed while their legacy serialized fields remain readable for save compatibility.
+The interface includes English, German, French, Spanish, Portuguese and Russian. Case openings use local effects. The optional music quiz uses a player's local installation. See [asset provenance](ASSET_SOURCES.md).
 
 ## Environment Variables
 
-Optional cloud save uses Supabase. If unset, the app falls back to local mock cloud storage.
+Only older solo installations use Supabase. Leave these variables unset for new account servers. Static hosting supports local autosaves and JSON file backup and restore, without the account API or global rankings.
 
 ```bash
 VITE_SUPABASE_URL=https://your-project.supabase.co
@@ -98,7 +102,7 @@ VITE_SUPABASE_ANON_KEY=your-public-anon-key
 VITE_BASE_PATH=/case-opening-simulator/
 ```
 
-Apply both migrations, in order, before enabling cloud save in production:
+For a legacy Supabase solo installation only, apply both migrations in order.
 
 1. `supabase/migrations/20260625_optional_cloud_saves.sql`
 2. `supabase/migrations/20261016_social_cloud_v29.sql`
@@ -173,7 +177,7 @@ git push origin v0.1.0
 - Confirm cloud save login/sync works if Supabase env vars are configured.
 - Confirm a stale second device produces a conflict choice instead of merging money or inventories.
 - Confirm private profiles and trophy showcases cannot be read from another account.
-- Treat published rankings as client-reported until game results are validated by an authoritative server.
+- Confirm an imported or modified solo file cannot affect the account service or its global rankings.
 - Confirm the service worker installs and update prompts appear on a later deployment.
 - Monitor hosting logs, browser console reports, and user feedback.
 - Track performance on the main case opening flow, inventory, and collection book.

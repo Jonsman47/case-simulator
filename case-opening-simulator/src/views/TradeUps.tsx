@@ -72,7 +72,7 @@ function InventoryChoice({ incompatibility, item, selected, value, onToggle }: {
     <span className="block truncate text-xs font-semibold">{item.weapon} | {item.finish}</span>
     <AppliedStickerStrip item={item} />
     <span className="flex items-center justify-between gap-1 text-[11px] text-cs-muted"><span>{item.floatValue.toFixed(5)}</span><b className="text-cs-green">{formatCurrency(value)}</b></span>
-    <span className="absolute left-1 top-1"><ItemEditionBadge compact item={item}/></span>
+    <span className="absolute left-1 top-1"><ItemEditionBadge compact showRegular item={item}/></span>
     <span className="absolute right-1.5 top-1.5">{selected ? <Check className="text-rarity-special" size={15} /> : incompatibility ? <Lock className="text-cs-amber" size={14} /> : <PackagePlus className="text-cs-muted group-hover:text-rarity-special" size={15} />}</span>
   </button>
 }
@@ -96,6 +96,7 @@ export function TradeUps() {
   const navigate = useNavigate()
   const requestedResultId = searchParams.get('result')
   const { claimAcquisition, state, tradeUpItems } = useGame()
+  const [revealInputs,setRevealInputs] = useState<typeof state.inventory>([])
   const requestedResult = requestedResultId ? state.ui.tradeUpHistory.find((entry) => entry.id === requestedResultId || entry.outputItem.instanceId === requestedResultId) : undefined
   const visibleHistory = requestedResult && !state.ui.tradeUpHistory.slice(0, 8).includes(requestedResult)
     ? [requestedResult, ...state.ui.tradeUpHistory.slice(0, 7)]
@@ -237,6 +238,7 @@ export function TradeUps() {
   }
   function execute() {
     if (!analysis.canTradeUp || !reviewing || (highRisk && !riskAccepted)) return
+    setRevealInputs(selected)
     tradeUpItems([...selectedIds]); setSelectedIds([]); setRarity('all'); resetReview()
   }
 
@@ -300,6 +302,12 @@ export function TradeUps() {
 
     {inspectedOutcome ? <div aria-modal="true" className="fixed inset-0 z-[86] grid place-items-center bg-black/80 p-3 backdrop-blur-sm" role="dialog"><section className="w-full max-w-lg border bg-cs-surface p-4" style={{ borderColor: getSkinRarityColor(inspectedOutcome.skin) }}><div className="flex justify-between gap-3"><div><p className="font-mono text-[10px] uppercase text-rarity-special">{formatProbability(inspectedOutcome.probability)} contract probability</p><h2 className="mt-1 text-xl font-semibold text-cs-text">{inspectedOutcome.skin.weapon} | {inspectedOutcome.skin.finish}</h2></div><button aria-label="Close outcome inspection" className="grid h-9 w-9 place-items-center border border-cs-border text-cs-muted" onClick={() => setInspectedOutcome(undefined)} type="button"><X size={17} /></button></div><AssetImage alt="" className="mx-auto mt-3 h-52 w-full object-contain" src={inspectedOutcome.skin.image} /><div className="mt-3 flex flex-wrap gap-1">{inspectedOutcome.isStatTrak ? <ItemEditionBadge item={{ statTrak: true, souvenir: false }} /> : <ItemEditionBadge item={{ statTrak: false, souvenir: false }} showRegular />}</div><div className="mt-3 grid grid-cols-2 gap-2"><Metric label="Predicted wear" value={getWearLabel(inspectedOutcome.predictedWear)} /><Metric label="Predicted float" value={inspectedOutcome.predictedFloat.toFixed(6)} /><Metric label="Estimated value" value={inspectedOutcome.hasValuation ? formatCurrency(inspectedOutcome.value) : 'Value unavailable'} /><Metric label="Valuation" value={inspectedOutcome.valuationConfidence === 'market' ? 'Market source' : inspectedOutcome.valuationConfidence === 'estimated' ? 'Catalog estimate' : 'Unavailable'} /></div><p className="mt-3 text-xs text-cs-muted">The image represents the finish, not a seed-specific render. Actual Pattern identity is generated only if this outcome wins.</p></section></div> : null}
 
-    {state.marketplace.pendingAcquisition?.source === 'trade-up' ? <AcquisitionReveal acquisition={state.marketplace.pendingAcquisition} onClaim={claimAcquisition} tradeUpResult={latestTradeUp ? { inputValue: latestTradeUp.inputValue, outputValue: latestTradeUp.outputValue, profit: latestTradeUp.profit } : undefined} reducedMotion={state.settings.simplifiedAnimations} /> : null}
+    {state.marketplace.pendingAcquisition?.source === 'trade-up' ? <AcquisitionReveal
+      acquisition={state.marketplace.pendingAcquisition}
+      onClaim={id=>{setRevealInputs([]);claimAcquisition(id)}}
+      settings={state.settings}
+      inputs={revealInputs}
+      tradeUpResult={latestTradeUp}
+    /> : null}
   </section>
 }

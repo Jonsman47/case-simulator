@@ -6,7 +6,8 @@ import { TrackballControls } from 'three/addons/controls/TrackballControls.js'
 import type { AppliedSticker, SkinInstance } from '../data/models'
 import { resolvePublicAssetUrl } from '../utils/publicAsset'
 import { appliedArt, stickerWidth } from '../utils/stickerArt'
-import { stickerTextureUrl } from './catalog'
+import { stickerBadgeUrl } from './fallbackArt'
+import { hasStickerArt, stickerTextureUrl } from './catalog'
 import { bitmap, buildSurface } from './surface'
 
 export type Position = Pick<AppliedSticker, 'x' | 'y' | 'side'>
@@ -19,7 +20,7 @@ const load = async (url: string) => {
 
 export async function createScene(
   canvas: HTMLCanvasElement, item: SkinInstance, move: (p: Position) => void,
-  fail: (message: string) => void, signal: AbortSignal,
+  fail: (message: string) => void, signal: AbortSignal, showBadge: (visible: boolean) => void,
 ) {
   const image = await load(resolvePublicAssetUrl(item.image))
   if (signal.aborted) return
@@ -110,10 +111,30 @@ export async function createScene(
 
   const textures = new Map<string,HTMLImageElement>()
   const pending = new Set<string>()
+  const marked = new Set<string>()
+  async function textureFor(sticker: {id:string}) {
+    if (!hasStickerArt(sticker.id)) {
+      marked.add(sticker.id)
+      return load(stickerBadgeUrl(sticker.id))
+    }
+    try {
+      const result = await fetch(stickerTextureUrl(sticker), {signal, mode:'same-origin', credentials:'omit'})
+      if (result.ok && result.headers.get('content-type')?.split(';')[0] === 'image/png') {
+        const source = URL.createObjectURL(await result.blob())
+        try { return await load(source) } finally { URL.revokeObjectURL(source) }
+      }
+      await result.body?.cancel()
+    } catch (error) {
+      if (signal.aborted) throw error
+    }
+    marked.add(sticker.id)
+    return load(stickerBadgeUrl(sticker.id))
+  }
   let latest: AppliedSticker[] = []
   function paint(placements: AppliedSticker[]) {
     latest = placements
     const decals = appliedArt({...item,appliedStickers:placements})
+    showBadge(decals.some(({sticker}) => marked.has(sticker.id)))
     for (const {side,ctx,texture} of layers) {
       const {width:w,height:h} = ctx.canvas
       ctx.clearRect(0,0,w,h)
@@ -124,7 +145,7 @@ export async function createScene(
         if (!img) {
           if (!pending.has(sticker.id)) {
             pending.add(sticker.id)
-            load(stickerTextureUrl(sticker)).then(result => {
+            textureFor(sticker).then(result => {
               if (signal.aborted) return
               textures.set(sticker.id,result)
               paint(latest)

@@ -4,7 +4,6 @@ import {
   BadgeDollarSign,
   Clipboard,
   Clock3,
-  Download,
   Gem,
   Landmark,
   Medal,
@@ -498,17 +497,6 @@ export function StatsView() {
     }
   }
 
-  function downloadCsv() {
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-
-    anchor.href = url
-    anchor.download = `case-opening-stats-${new Date(now).toISOString().slice(0, 10)}.csv`
-    anchor.click()
-    URL.revokeObjectURL(url)
-    setExportMessage('CSV downloaded')
-  }
 
   return (
     <section className="w-full border border-cs-border bg-cs-surface p-5 sm:p-7">
@@ -551,14 +539,6 @@ export function StatsView() {
               <Clipboard size={15} />
               Copy
             </button>
-            <button
-              className="inline-flex items-center gap-2 border border-rarity-special bg-rarity-special/10 px-3 py-2 text-sm font-semibold text-rarity-special transition-colors hover:bg-rarity-special/20"
-              onClick={downloadCsv}
-              type="button"
-            >
-              <Download size={15} />
-              CSV
-            </button>
           </div>
           {exportMessage ? (
             <p className="font-mono text-[10px] uppercase text-cs-green">{exportMessage}</p>
@@ -571,6 +551,11 @@ export function StatsView() {
         <strong>Which Skin Costs More?</strong><span>Games played · {state.statistics.priceQuizGames}</span>
         <span>Correct picks · {state.statistics.priceQuizCorrect}/{5 * state.statistics.priceQuizGames}</span>
         <span>Best score · {state.statistics.priceQuizBest}/5</span>
+      </div>}
+      {state.statistics.musicQuizGames > 0 && <div className="mt-4 flex flex-wrap items-center gap-3 border-l-2 border-rarity-special pl-3 text-sm">
+        <strong>Guess the Music Kit</strong><span>Games played · {state.statistics.musicQuizGames}</span>
+        <span>Correct picks · {state.statistics.musicQuizCorrect}/{5 * state.statistics.musicQuizGames}</span>
+        <span>Best score · {state.statistics.musicQuizBest}/5</span>
       </div>}
       <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard

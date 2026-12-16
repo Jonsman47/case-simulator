@@ -143,6 +143,9 @@ export interface GameStatistics {
   priceQuizBest: number
   priceQuizGames: number
   priceQuizCorrect: number
+  musicQuizBest: number
+  musicQuizGames: number
+  musicQuizCorrect: number
   dropsByRarity: DropRarityCounts
 }
 
@@ -199,6 +202,8 @@ export interface TradeUpHistoryEntry {
 }
 
 export interface OnboardingUiState {
+  guided?: boolean
+  keptItemId?: string
   version: number
   activeStepId?: OnboardingStepId
   caseOpenBaseline?: number
@@ -442,7 +447,7 @@ export type GameUiEvent =
 export interface GameState {
   storageBlocked?: boolean
   workSettlement?: { id: string, paid: number }
-  openingReceipt?: { id: string, balance: number, bonus: number }
+  openingReceipt?: { id: string, balance: number, bonus: number, cash: number, funds: number, instanceId?: string }
   receipt?: { at: number, label: string, base: number, extras: number, credits: number, xp: number, balance: number }
   stickerBook: StickerBook
   money: number
@@ -682,6 +687,9 @@ export const defaultGameState: GameState = {
     priceQuizBest: 0,
     priceQuizGames: 0,
     priceQuizCorrect: 0,
+    musicQuizBest: 0,
+    musicQuizGames: 0,
+    musicQuizCorrect: 0,
     dropsByRarity: defaultDropsByRarity,
   },
   achievementLifetime: { casesOpened: 0, moneySpent: 0, tradeUpsCompleted: 0, auctionPurchases: 0, dropsByRarity: { ...defaultDropsByRarity } },

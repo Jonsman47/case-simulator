@@ -15,7 +15,7 @@ afterEach(() => {
 
 function renderLayout(initialPath = '/') {
   const contextValue = {
-    state: defaultGameState,
+    state: {...defaultGameState,ui:{...defaultGameState.ui,onboarding:{...defaultGameState.ui.onboarding,isDismissed:true}}},
     clearUiEvents: vi.fn(),
     cloud: {
       forceSync: vi.fn(async () => undefined),

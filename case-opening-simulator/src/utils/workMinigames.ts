@@ -6,7 +6,7 @@ export type WorkMiniGameId =
   | 'diamondMiner'
   | 'packageDelivery'
   | 'warehouseRush'
-  | 'circuitRepair'
+  | 'musicQuiz'
 
 export interface WorkMiniGameDefinition {
   cooldownMs: number
@@ -86,8 +86,8 @@ export const WORK_MINIGAMES: WorkMiniGameDefinition[] = [
   },
   {
     cooldownMs: 18 * 60 * 1_000,
-    id: 'circuitRepair',
-    name: 'Circuit Repair',
+    id: 'musicQuiz',
+    name: 'Guess the Music Kit',
     performanceMaxMultiplier: 1.25,
     performanceMinMultiplier: 0.65,
     reward: 16,

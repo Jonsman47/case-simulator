@@ -1,3 +1,4 @@
+import { AssetImage } from './AssetImage'
 import { LanguagePicker } from '../i18n/LanguagePicker'
 import { confirmLanguage, translate } from '../i18n/language'
 import './tutorial.css'
@@ -104,6 +105,7 @@ function useSpotlight(target: string | undefined, active: boolean, identity = ''
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure() }) }
     const trackMotion = () => {
+      frame = 0
       measure()
       if (trackingMotion) frame = requestAnimationFrame(trackMotion)
     }
@@ -121,12 +123,13 @@ function useSpotlight(target: string | undefined, active: boolean, identity = ''
     window.addEventListener('scroll', schedule, true)
     document.addEventListener('transitionrun', onTransitionStart, true)
     document.addEventListener('transitionend', onTransitionEnd, true)
+    document.addEventListener('transitioncancel', onTransitionEnd, true)
     schedule()
-    return () => { mutation.disconnect(); resizeObserver?.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('resize', resize); window.removeEventListener('scroll', schedule, true); document.removeEventListener('transitionrun', onTransitionStart, true); document.removeEventListener('transitionend', onTransitionEnd, true) }
+    return () => { mutation.disconnect(); resizeObserver?.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('resize', resize); window.removeEventListener('scroll', schedule, true); document.removeEventListener('transitionrun', onTransitionStart, true); document.removeEventListener('transitionend', onTransitionEnd, true); document.removeEventListener('transitioncancel', onTransitionEnd, true) }
   }, [active, target, key, skipMotion])
   const ready = measurement?.key === key
   const pending = active && !!target && !ready && settled !== key
-  return {rect: active && (ready || pending) ? measurement?.rect : undefined, pending}
+  return {rect: active && ready ? measurement?.rect : undefined, pending}
 }
 
 function getPanelStyle(rect: DOMRect | undefined, guide: { height: number }): CSSProperties {
@@ -282,7 +285,9 @@ export function OnboardingTutorial() {
     check()
     return () => observer.disconnect()
   }, [walkthroughOpen])
-  const {rect:walkthroughRect, pending:walkthroughPending} = useSpotlight(walkthroughStep?.target, walkthroughOpen && !walkthroughBlocked, location.pathname + ':' + walkthroughIndex, skipMotion)
+  // Advancing while the last page scroll is still moving can carry the next
+  // target off screen. Settle the page before animating the spotlight itself.
+  const {rect:walkthroughRect, pending:walkthroughPending} = useSpotlight(walkthroughStep?.target, walkthroughOpen && !walkthroughBlocked, location.pathname + ':' + walkthroughIndex, true)
   useEffect(() => {
     const node = walkthroughGuideRef.current
     if (!node || !walkthroughOpen) return
@@ -491,7 +496,7 @@ export function OnboardingTutorial() {
             {['Name','Rarity','Wear','Pattern','Price'].map((topic,i)=><button type="button" aria-pressed={i===inspectionStage-1} key={topic} onClick={()=>setInspectionStage(i+1)}>{topic}</button>)}
           </nav>}
           {drop && (step.id==='understand_drop' || inspectionLesson || (step.id==='selling_vs_cswear' && saleStage !== 'review')) && <div className="kit-find">
-            <img alt="" src={drop.image}/>
+            <AssetImage alt="" src={drop.image}/>
             <div><strong>{drop.weapon} · {drop.finish}</strong>
               {inspectionLesson?.target==='inspection-float' ? <><p>Float {drop.floatValue.toFixed(4)} · {getWearLabel(drop.wear)}</p><div className="kit-wear"><i style={{left:drop.floatValue*100+'%'}}/></div></> :
                 <p>Estimate {formatCurrency(estimate)}{(step.id==='understand_drop'||step.id==='selling_vs_cswear'||inspectionLesson?.target==='inspection-value') && <> · Sell now {formatCurrency(instant)}</>}</p>}

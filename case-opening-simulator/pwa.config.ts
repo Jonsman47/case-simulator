@@ -6,13 +6,13 @@ export const pwaCoreAssets = [
   'favicon.svg',
   'icons.svg',
   'assets/placeholder.png',
-  'sounds/case-opening.mp3',
+  'sounds/case-opening.wav',
 ] as const
 
 export const pwaCacheNames = {
   appShell: 'case-opening-app-shell-v1',
   cs2Images: 'case-opening-cs2-images-v1',
-  sounds: 'case-opening-sounds-v1',
+  sounds: 'case-opening-sounds-v2',
 } as const
 
 export const pwaOptions: Partial<VitePWAOptions> = {
@@ -44,7 +44,10 @@ export const pwaOptions: Partial<VitePWAOptions> = {
   workbox: {
     cleanupOutdatedCaches: true,
     clientsClaim: true,
-    globIgnores: ['**/assets/cs2/**'],
+    // The plugin adds includeAssets and the web manifest with explicit revisions.
+    // A second, unrevisioned placeholder in the glob breaks Workbox registration.
+    globIgnores: ['**/assets/cs2/**', '**/sticker-art/**', ...pwaCoreAssets, 'manifest.webmanifest'],
+    dontCacheBustURLsMatching: /^assets\/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css)$/,
     globPatterns: ['**/*.{js,css,html,webmanifest,svg,png,mp3,wav}'],
     maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
     navigateFallback: 'index.html',

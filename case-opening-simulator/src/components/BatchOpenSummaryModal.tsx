@@ -211,7 +211,7 @@ export function BatchOpenSummaryModal({
         </div>
         {saleReport ? <p className="mt-3 border border-cs-green p-3 text-sm" role="status">{saleReport}</p> : null}
 
-        <div className="mt-2 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="batch-cards mt-2 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
                   {sortedItems.map((item) => (
                     <DropSummaryCard
                       onDiscovery={discoveries.has(item.instanceId) ? ()=>{onDiscover?.();onClose();navigate('/album?card='+encodeURIComponent(item.id))} : undefined}

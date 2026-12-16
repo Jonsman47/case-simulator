@@ -82,7 +82,8 @@ export function StatusHeader() {
             </summary>
             <div className="absolute right-0 top-[calc(100%+0.5rem)] z-40 grid w-56 gap-1 border border-cs-border bg-cs-surface p-2 shadow-glow">
               <p className="px-2 py-1 font-mono text-[10px] uppercase text-cs-muted">{cloud.session ? `Cloud ${cloud.status}` : 'Guest mode · local save'}</p>
-              <Link className="flex min-h-10 items-center gap-2 border border-transparent px-2 text-sm text-cs-text hover:border-cs-border" to="/profile"><UserRound size={15} /> My Profile</Link>
+              <Link className="flex min-h-10 items-center gap-2 border border-transparent px-2 text-sm text-rarity-special hover:border-cs-border" to="/online"><Cloud size={15}/> Online play</Link>
+              <Link className="flex min-h-10 items-center gap-2 border border-transparent px-2 text-sm text-cs-text hover:border-cs-border" to="/solo-profile"><UserRound size={15} /> My Profile</Link>
               <Link className="flex min-h-10 items-center gap-2 border border-transparent px-2 text-sm text-cs-text hover:border-cs-border" to="/settings"><Cloud size={15} /> Account & Sync</Link>
               {cloud.session ? <button className="flex min-h-10 items-center gap-2 border border-transparent px-2 text-left text-sm text-rarity-covert hover:border-rarity-covert/50" onClick={() => void cloud.logout()} type="button"><LogOut size={15} /> Secure Logout</button> : null}
             </div>

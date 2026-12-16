@@ -23,7 +23,14 @@ describe('PWA release configuration', () => {
     expect(pwaOptions.workbox?.globPatterns).toEqual(
       expect.arrayContaining(['**/*.{js,css,html,webmanifest,svg,png,mp3,wav}']),
     )
-    expect(pwaOptions.workbox?.globIgnores).toEqual(expect.arrayContaining(['**/assets/cs2/**']))
+    expect(pwaOptions.workbox?.globIgnores).toEqual(expect.arrayContaining(['**/assets/cs2/**', ...pwaCoreAssets, 'manifest.webmanifest']))
+  })
+
+  it('only treats content-hashed scripts and styles as immutable', () => {
+    const immutable = pwaOptions.workbox?.dontCacheBustURLsMatching
+    expect(immutable?.test('assets/placeholder.png')).toBe(false)
+    expect(immutable?.test('assets/npcs/guide.svg')).toBe(false)
+    expect(immutable?.test('assets/index-Ab1d23_X.js')).toBe(true)
   })
 
   it('runtime-caches CS2 images and sounds for offline repeat visits', () => {

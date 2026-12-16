@@ -1,0 +1,37 @@
+# Include these two directives in the nginx http block, outside server blocks.
+limit_req_zone $binary_remote_addr zone=collector:10m rate=5r/s;
+limit_conn_zone $binary_remote_addr zone=collector_connections:10m;
+
+server {
+    listen 443 ssl;
+    server_name game.example.org;
+    ssl_certificate /etc/collector/tls/fullchain.pem;
+    ssl_certificate_key /etc/collector/tls/privkey.pem;
+    root /opt/collector/dist;
+    index index.html;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header X-Frame-Options DENY always;
+    add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self'; form-action 'self'" always;
+
+    location = /api/game {
+        limit_req zone=collector burst=24 nodelay;
+        limit_req_status 429;
+        limit_conn collector_connections 8;
+        client_max_body_size 4202496;
+        client_body_timeout 10s;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For "";
+        proxy_pass http://127.0.0.1:5180;
+        proxy_read_timeout 15s;
+        proxy_cache off;
+    }
+    location /api/ { return 404; }
+    location = /health { proxy_pass http://127.0.0.1:5180; }
+    location = /index.html { expires -1; }
+    location = /sw.js { expires -1; }
+    location /sticker-art/ { try_files $uri =404; }
+    location /assets/ { try_files $uri =404; }
+    location / { try_files $uri /index.html; }
+}

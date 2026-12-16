@@ -49,6 +49,7 @@ test('crafted cards keep the right copy, stickers and side when filtering or sho
     }
     await page.setViewportSize({ width: 1366, height: 900 })
   }
+  await page.getByRole('button', { name: /^Filters/ }).click()
   await page.getByRole('button', { name: 'Stickered', exact: true }).click()
   await expect(cards).toHaveCount(2)
   await page.getByRole('searchbox', { name: 'Search inventory' }).fill('banana')

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CAREER_UPGRADE_DEFINITIONS } from '../../career/careerUpgrades'
 import { CASE_DEFINITIONS } from '../../data/cases'
 import { SKIN_DEFINITIONS } from '../../data/skins'
 import { createInitialMarketValues } from '../../market/marketSimulation'
@@ -37,7 +38,10 @@ describe('full deterministic Career economy simulation', () => {
     console.log(`CAREER_ECONOMY_SIMULATION_RESULT=${JSON.stringify(output)}`)
     expect(output.careerSamples).toBe(300_000)
     expect(output.caseSamples).toBeGreaterThanOrEqual(400_000)
-    expect(upgrades).toHaveLength(95)
+    // Retired upgrades exist only for migrating old careers. Cover every active ID exactly once.
+    expect(upgrades.map(row => row.id).sort()).toEqual(CAREER_UPGRADE_DEFINITIONS.map(def => def.id).sort())
+    expect(new Set(upgrades.map(row => row.id)).size).toBe(23)
+    expect(upgrades.every(row => row.totalCurrentCost > 0 && row.practicalBenefit.length > 0)).toBe(true)
     expect(employees).toHaveLength(45)
   }, 120_000)
 })

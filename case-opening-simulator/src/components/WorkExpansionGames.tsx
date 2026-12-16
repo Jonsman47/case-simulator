@@ -1,23 +1,14 @@
 import { getWorkPayMultiplier } from '../career/careerProgress'
 import {
-  CheckCircle2,
-  CircuitBoard,
   Play,
-  RotateCw,
 } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { useGame } from '../hooks/useGame'
 import { formatCurrency } from '../utils/format'
 import {
-  calculateCircuitPerformance,
   calculateMiningPerformance,
   canMineBlock,
-  createCircuitPuzzle,
   generateMiningGrid,
-  getCircuitConnections,
-  getCircuitHint,
-  getPoweredCircuitIds,
-  isCircuitSolved,
   type MiningResource,
 } from '../utils/workExpansion'
 import { getWorkBaseReward, type WorkMiniGameId } from '../utils/workMinigames'
@@ -40,15 +31,6 @@ function useRewardPreview(gameId: WorkMiniGameId, performance: number) {
   return getWorkBaseReward(gameId, performance) *
     getWorkPayMultiplier(state.career) * getClickIncomeMultiplier(state.upgrades) *
     getSkillMinigameRewardMultiplier(state.learnedSkillNodeIds)
-}
-
-function ResultBanner({ performance, reward }: { performance: number; reward: number }) {
-  return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-cs-green bg-cs-green/10 px-3 py-2">
-      <span className="inline-flex items-center gap-2 text-sm font-semibold text-cs-green"><CheckCircle2 size={16} /> Job complete</span>
-      <span className="font-mono text-sm font-semibold text-cs-green">Score {Math.round(performance * 100)}% · +{formatCurrency(reward).replace(/\.00$/, '')}</span>
-    </div>
-  )
 }
 
 function StartJob({ children, icon, onStart }: { children: string; icon: ReactNode; onStart: () => void }) {
@@ -159,63 +141,3 @@ export function DiamondMinerJob() {
 }
 
 export { WarehouseRushJob, PackageDeliveryJob } from './Arcade'
-
-const circuitPortClasses = {
-  n: 'left-1/2 top-0 h-1/2 w-2 -translate-x-1/2',
-  e: 'right-0 top-1/2 h-2 w-1/2 -translate-y-1/2',
-  s: 'bottom-0 left-1/2 h-1/2 w-2 -translate-x-1/2',
-  w: 'left-0 top-1/2 h-2 w-1/2 -translate-y-1/2',
-} as const
-
-export function CircuitRepairJob() {
-  const { dispatch } = useGame()
-  const [status, setStatus] = useState<'idle' | 'running' | 'finished'>('idle')
-  const [pieces, setPieces] = useState(() => createCircuitPuzzle(1))
-  const [moves, setMoves] = useState(0)
-  const [performance, setPerformance] = useState(0)
-  const [selectedId, setSelectedId] = useState<string>()
-  const [hintId, setHintId] = useState<string>()
-  const [feedback, setFeedback] = useState('Connect every tile from INPUT to OUTPUT.')
-  const completedRef = useRef(false)
-  const settled = useGame().state.workSettlement
-  const preview = useRewardPreview('circuitRepair', performance)
-  const reward = settled?.id === 'circuitRepair' ? settled.paid : preview
-  const solved = useMemo(() => isCircuitSolved(pieces), [pieces])
-  const poweredIds = useMemo(() => getPoweredCircuitIds(pieces), [pieces])
-
-  const complete = useCallback((score: number) => {
-    if (completedRef.current) return
-    completedRef.current = true; setPerformance(score); setStatus('finished')
-    dispatch({ type: 'COMPLETE_WORK_MINIGAME', gameId: 'circuitRepair', now: Date.now(), performance: score })
-  }, [dispatch])
-
-  function start() { completedRef.current = false; setPieces(createCircuitPuzzle(Math.floor(Math.random() * 0xffff_ffff))); setMoves(0); setPerformance(0); setSelectedId(undefined); setHintId(undefined); setFeedback('Power starts at INPUT. Rotate tiles to extend the bright path.'); setStatus('running') }
-  function rotate(id: string) {
-    if (status !== 'running') return
-    const nextMoves = moves + 1
-    const nextPieces = pieces.map((piece) => piece.id === id ? { ...piece, rotation: (piece.rotation + 1) % 4 } : piece)
-    setPieces(nextPieces); setMoves(nextMoves); setSelectedId(id); setHintId(undefined)
-    const nextPoweredCount = getPoweredCircuitIds(nextPieces).size
-    setFeedback(`Power reaches ${nextPoweredCount} of ${nextPieces.length} tiles.`)
-    if (isCircuitSolved(nextPieces)) { setFeedback('Circuit stable — output powered!'); complete(calculateCircuitPerformance(nextMoves)) }
-    else if (nextMoves >= 24) { setFeedback('Move limit reached. The circuit remains offline.'); complete(0) }
-  }
-
-  function showHint() {
-    if (status !== 'running') return
-    const hint = getCircuitHint(pieces)
-    if (!hint) { setFeedback('All tile orientations are correct—trace the powered path.'); return }
-    setHintId(hint.id)
-    setSelectedId(hint.id)
-    setFeedback(`Hint: rotate the highlighted tile at row ${hint.row + 1}, column ${hint.column + 1}.`)
-  }
-
-  return (
-    <section data-testid="circuitRepair-game">
-      <div className="flex items-start justify-between gap-3"><p className="text-sm text-cs-muted">Rotate components to carry power from the amber input to the green output. Finish within 24 moves.</p><CircuitBoard className="text-rarity-special" size={28} /></div>
-      {status === 'idle' ? <StartJob icon={<Play size={16} />} onStart={start}>Start repair</StartJob> : null}
-      {status !== 'idle' ? <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]"><div><div className="mb-2 flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase"><span className="border border-rarity-special bg-rarity-special/15 px-2 py-1 text-rarity-special">Input</span><span className="text-cs-muted">Follow the bright path</span><span className="border border-cs-green bg-cs-green/15 px-2 py-1 text-cs-green">Output</span></div><div className={`relative grid grid-cols-4 gap-2 border p-3 lg:w-[min(100%,calc(100dvh-17rem))] ${solved ? 'border-cs-green bg-cs-green/10 shadow-[0_0_28px_rgb(var(--cs-green)/0.2)]' : 'border-cs-border bg-[#08101a]'}`}><span className="absolute -left-2 top-[14%] h-2 w-4 bg-rarity-special shadow-glow" /><span className="absolute -right-2 bottom-[14%] h-2 w-4 bg-cs-green shadow-[0_0_12px_rgb(var(--cs-green))]" />{pieces.map((piece) => { const powered=poweredIds.has(piece.id); const selected=selectedId===piece.id; const hinted=hintId===piece.id; return <button aria-label={`Rotate circuit tile row ${piece.row + 1}, column ${piece.column + 1}${powered ? ', powered' : ', unpowered'}`} aria-pressed={selected} className={`relative aspect-square min-w-0 overflow-hidden border-2 bg-cs-panel transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-rarity-special ${hinted ? 'animate-pulse border-cs-amber shadow-[0_0_18px_rgb(var(--cs-amber)/0.45)] motion-reduce:animate-none' : selected ? 'border-rarity-special' : powered ? 'border-cs-green/80' : 'border-cs-border hover:border-rarity-special'}`} disabled={status !== 'running'} key={piece.id} onClick={() => rotate(piece.id)} type="button">{getCircuitConnections(piece).map((direction) => <span className={`absolute ${circuitPortClasses[direction]} ${powered ? 'bg-cs-green shadow-[0_0_10px_rgb(var(--cs-green))]' : 'bg-cs-muted/65'}`} key={direction} />)}<span className={`absolute left-1/2 top-1/2 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border ${powered ? 'border-cs-green bg-cs-green text-[#06120b]' : 'border-cs-muted bg-cs-surface text-cs-muted'}`}><RotateCw size={12} /></span></button> })}</div><p aria-live="polite" className={`mt-2 min-h-6 text-sm font-semibold ${solved ? 'text-cs-green' : 'text-cs-muted'}`}>{feedback}</p></div><aside className="grid content-start gap-2"><div className="border border-cs-border bg-cs-panel p-3"><p className="font-mono text-[10px] uppercase text-cs-muted">Rotations</p><p className="mt-1 font-mono text-2xl text-rarity-special">{moves}/24</p></div><div className="border border-cs-border bg-cs-panel p-3"><p className="font-mono text-[10px] uppercase text-cs-muted">Powered tiles</p><p className="mt-1 font-mono text-lg text-cs-green">{poweredIds.size}/{pieces.length}</p></div><button className="inline-flex min-h-10 items-center justify-center gap-2 border border-cs-amber/70 px-3 text-sm font-semibold text-cs-amber transition hover:bg-cs-amber/10 disabled:opacity-50" disabled={status !== 'running'} onClick={showHint} type="button"><CircuitBoard size={15} /> Hint</button><p className="text-xs leading-5 text-cs-muted">Click a tile, or focus it and press Enter/Space, to rotate clockwise.</p></aside></div> : null}
-      {status === 'finished' ? <ResultBanner performance={performance} reward={reward} /> : null}
-    </section>
-  )
-}

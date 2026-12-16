@@ -1,13 +1,23 @@
+import { existsSync } from 'node:fs'
+import { stickerBadgeSvg } from '../src/stickers/fallbackArt.ts'
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
 import catalog from '../src/stickers/catalog.generated.json' with { type: 'json' }
 
-// Steam allows normal image display but does not send WebGL CORS headers.
+// Keep development texture reads on the same origin.
 // Only serve the supplied catalog IDs. No request-derived path, host, headers,
 // credentials or query values are forwarded upstream.
 export function stickerArtwork(): Plugin {
   return {
     name: 'sticker-artwork',
-    apply: 'serve',
+    // Only use PNGs actually supplied with this build. No client-side CDN probe,
+    // extra requests, or large data URLs in saves. Development has an allowlisted proxy.
+    config(_config, { command }) {
+      if (command !== 'build') return
+      const supplied = catalog.capsules.flatMap(c => [c, ...c.stickers])
+        .map(item => item.id)
+        .filter(id => existsSync(new URL('../public/sticker-art/' + id + '.png', import.meta.url)))
+      return { define: { __LOCAL_STICKER_ART__: JSON.stringify(supplied) } }
+    },
     configureServer: registerArtwork,
     configurePreviewServer: registerArtwork,
   }
@@ -24,6 +34,14 @@ function registerArtwork(server: ViteDevServer | PreviewServer) {
       response.writeHead(404).end()
       return
     }
+    // An unavailable CDN must not break collections or the local inspection canvas.
+    const unavailable = () => {
+      const badge = stickerBadgeSvg(request.url?.split('?')[0].slice(1,-4) ?? '')
+      response.writeHead(200, {
+        'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store',
+        'Content-Security-Policy': "default-src 'none'", 'X-Content-Type-Options': 'nosniff',
+      }).end(request.method === 'HEAD' ? undefined : badge)
+    }
     try {
       const upstream = await fetch(url, {
         method: request.method,
@@ -32,7 +50,7 @@ function registerArtwork(server: ViteDevServer | PreviewServer) {
       })
       if (!upstream.ok || upstream.headers.get('content-type') !== 'image/png') {
         await upstream.body?.cancel()
-        response.writeHead(502).end()
+        unavailable()
         return
       }
       const bytes = new Uint8Array(await upstream.arrayBuffer())
@@ -43,7 +61,7 @@ function registerArtwork(server: ViteDevServer | PreviewServer) {
         'X-Content-Type-Options': 'nosniff',
       }).end(bytes)
     } catch {
-      response.writeHead(502).end()
+      unavailable()
     }
   })
 }

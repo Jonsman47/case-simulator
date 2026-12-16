@@ -1,7 +1,8 @@
 import { memo, useState, type ImgHTMLAttributes } from 'react'
+import { displayStickerImage } from '../stickers/catalog'
 import { resolvePublicAssetUrl } from '../utils/publicAsset'
 
-const fallbackImage = resolvePublicAssetUrl('/assets/placeholder.png')
+const placeholder = resolvePublicAssetUrl('/assets/placeholder.png')
 const maxRetryCount = 1
 
 interface AssetImageState {
@@ -12,14 +13,16 @@ interface AssetImageState {
 
 export const AssetImage = memo(function AssetImage({
   alt,
+  fallbackSrc,
   decoding,
   loading,
   onError,
   src,
   className,
   ...props
-}: ImgHTMLAttributes<HTMLImageElement>) {
-  const normalizedSrc = resolvePublicAssetUrl(src || fallbackImage)
+}: ImgHTMLAttributes<HTMLImageElement> & { fallbackSrc?: string }) {
+  const fallbackImage = fallbackSrc ?? placeholder
+  const normalizedSrc = resolvePublicAssetUrl(displayStickerImage(src || fallbackImage))
   const [imageState, setImageState] = useState<AssetImageState>({
     currentSrc: normalizedSrc,
     retryCount: 0,

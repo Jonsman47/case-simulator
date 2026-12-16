@@ -91,6 +91,10 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
   }
 }
 
+it.each([-1, 0.1, 42.999, '43', null])('rejects invalid envelope version %j without selecting an older migration',version=>{
+  expect(()=>parseGameSaveText(JSON.stringify({...createSaveEnvelope(defaultGameState),version}))).toThrow(SaveGameError)
+})
+
 describe('save system', () => {
   it('migrates v42 sale milestones conservatively without changing cash or claims', () => {
     const legacy = makeState({

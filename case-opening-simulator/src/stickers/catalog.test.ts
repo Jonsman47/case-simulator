@@ -1,10 +1,18 @@
+import { stickerBadgeSvg } from './fallbackArt'
 import { describe, expect, it } from 'vitest'
-import { capsules, stickers, stickerTextureUrl } from './catalog'
+import { capsules, displayStickerImage, stickers, stickerTextureUrl } from './catalog'
 import { definitionIndex } from './definitions'
 import { npcSlots } from './npcSlots'
 import generated from './catalog.generated.json'
 
 describe('Sticker capsule import', () => {
+  it('uses a distinct safe offline marker for each catalog sticker', () => {
+    const badges = stickers.map(sticker => stickerBadgeSvg(sticker.id))
+    expect(new Set(badges).size).toBe(stickers.length)
+    expect(stickerBadgeSvg('sticker-34')).toContain('>34</text>')
+    expect(stickerBadgeSvg('sticker-<script>')).not.toContain('<script>')
+  })
+
   it('retains the complete selected pools, distinct market IDs and positive cent prices', () => {
     expect(capsules).toHaveLength(57)
     expect(stickers).toHaveLength(1196)
@@ -38,6 +46,11 @@ describe('Sticker capsule import', () => {
     expect(generated.capsules.every(capsule => /^[\w-]+\/256x256$/.test(capsule.image) &&
       capsule.stickers.every(sticker => /^[\w-]+$/.test(sticker.image)))).toBe(true)
     expect(new Set(entries.map(item => item.image)).size).toBe(entries.length)
+    for (const entry of entries) {
+      expect(displayStickerImage(generated.imagePrefix + entry.image)).toBe(stickerTextureUrl(entry))
+      expect(displayStickerImage('/sticker-art/' + entry.id + '.png')).toBe(stickerTextureUrl(entry))
+    }
+    expect(displayStickerImage('/assets/other.png')).toBe('/assets/other.png')
     expect(stickerTextureUrl({ id: 'sticker-37' })).toMatch(/\/sticker-art\/sticker-37\.png$/)
   })
 

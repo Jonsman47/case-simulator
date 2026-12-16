@@ -53,20 +53,8 @@ function renderWork(stateOverrides: Partial<GameState> = {}, dispatch = vi.fn())
   return { dispatch }
 }
 
-function createDataTransfer(value: string) {
-  const data = new Map<string, string>()
-
-  return {
-    dropEffect: 'move',
-    effectAllowed: 'move',
-    getData: (type: string) => data.get(type) ?? value,
-    setData: (type: string, nextValue: string) => data.set(type, nextValue),
-  }
-}
-
 function startSortBoxes() {
   fireEvent.click(screen.getByRole('button', { name: 'Play Sort Boxes' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Start Sort Boxes' }))
 }
 
 function openJob(name: string) {
@@ -76,11 +64,14 @@ function openJob(name: string) {
 function dragBoxToContainer(boxName: string, containerName: string) {
   const box = screen.getByRole('button', { name: `${boxName} box` })
   const container = screen.getByRole('button', { name: `${containerName} container` })
-  const dataTransfer = createDataTransfer(boxName.toLowerCase())
-
-  fireEvent.dragStart(box, { dataTransfer })
-  fireEvent.dragOver(container, { dataTransfer })
-  fireEvent.drop(container, { dataTransfer })
+  box.setPointerCapture = vi.fn()
+  const original = document.elementFromPoint
+  document.elementFromPoint=()=>container
+  try {
+    fireEvent.pointerDown(box,{pointerId:1,isPrimary:true,button:0,clientX:10,clientY:20})
+    fireEvent.pointerMove(box,{pointerId:1,clientX:12,clientY:150})
+    fireEvent.pointerUp(box,{pointerId:1,clientX:12,clientY:150})
+  } finally {document.elementFromPoint=original}
 }
 
 describe('WorkView', () => {
@@ -116,7 +107,7 @@ describe('WorkView', () => {
     expect(screen.getByText('Diamond Miner')).toBeInTheDocument()
     expect(screen.getByText('Flap Finch')).toBeInTheDocument()
     expect(screen.getByText('Bunny Boulevard')).toBeInTheDocument()
-    expect(screen.getByText('Circuit Repair')).toBeInTheDocument()
+    expect(screen.getByText('Guess the Music Kit')).toBeInTheDocument()
     expect(screen.queryByText('Clean The Floor')).not.toBeInTheDocument()
     expect(screen.queryByText('Wash Skins')).not.toBeInTheDocument()
     expect(screen.getByText('+$3')).toBeInTheDocument()
@@ -183,7 +174,7 @@ describe('WorkView', () => {
 
     dragBoxToContainer('Red', 'Blue')
 
-    expect(screen.getByText('Wrong bin — match the color label and try again.')).toBeInTheDocument()
+    expect(screen.getByText('Match the symbol or color.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Red box' })).toBeInTheDocument()
 
     for (const color of sortColors) {
@@ -196,11 +187,10 @@ describe('WorkView', () => {
     expect(dispatch).toHaveBeenCalledWith({
       type: 'COMPLETE_WORK_MINIGAME',
       gameId: 'sortBoxes',
-      now: Date.now(),
     })
-    expect(screen.getByText('Sorted 4/4')).toBeInTheDocument()
-    expect(screen.getByText('All four boxes sorted. +$20')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Red box' })).toHaveClass('pointer-events-none')
+    expect(screen.getByText('Sorted').parentElement).toHaveTextContent('Sorted 4/4')
+    expect(screen.getByText('All four boxes sorted.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Red box' })).toBeDisabled()
   })
 
   it('supports click selection as a safe Sort Boxes fallback', async () => {
@@ -218,7 +208,6 @@ describe('WorkView', () => {
     expect(dispatch).toHaveBeenCalledWith({
       type: 'COMPLETE_WORK_MINIGAME',
       gameId: 'sortBoxes',
-      now: Date.now(),
     })
   })
 
@@ -328,10 +317,9 @@ describe('WorkView', () => {
     openJob('Bunny Boulevard')
     expect(screen.getByRole('button', { name: 'Move Right' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Close Bunny Boulevard' }))
-    openJob('Circuit Repair')
-    fireEvent.click(screen.getByRole('button', { name: 'Start repair' }))
-    expect(screen.getByRole('button', { name: /Rotate circuit tile row 1, column 1/ })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Hint' })).toBeEnabled()
+    openJob('Guess the Music Kit')
+    expect(screen.getByRole('button', { name: 'Choose CS2 folder' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Start quiz' })).toBeNull()
   })
 
   it('reveals both prices and settles the five picks once', () => {

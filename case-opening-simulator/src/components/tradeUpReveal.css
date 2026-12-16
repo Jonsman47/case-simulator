@@ -1,0 +1,75 @@
+.exchange-shade {position:fixed;inset:0;z-index:140;display:grid;place-items:center;overflow:auto;background:#03070cea;backdrop-filter:blur(8px);padding:10px}
+.exchange {position:relative;width:min(760px,100%);min-width:0;background:#111822;color:#f1f5fa;border:1px solid #3d4c61;border-radius:16px;box-shadow:0 24px 80px #000b;overflow:hidden;--light:#a0c4e7}
+.exchange:not([data-phase=intro]) {--light:var(--accent);border-color:color-mix(in srgb,var(--accent) 48%,#394454)}
+.exchange header,.exchange header>span,.exchange button,.exchange-grade,.exchange-wear,.exchange-values {display:flex;align-items:center;justify-content:center;gap:8px}
+.exchange header {justify-content:space-between;padding:0 16px 0 22px;min-height:54px;border-bottom:1px solid #aeb8c422}
+.exchange header>span {font:600 .83rem ui-monospace,monospace;text-transform:uppercase;letter-spacing:.11em}
+.exchange header svg {color:color-mix(in srgb,var(--light) 65%,white)}
+.exchange button {min-width:44px;min-height:44px;border-radius:6px}
+.exchange button:focus-visible {outline:2px solid #99d9ff;outline-offset:3px}
+.exchange button:hover {filter:brightness(1.16)}
+.exchange-stage {position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;height:clamp(170px,34dvh,315px);background:radial-gradient(ellipse at 50% 64%,color-mix(in srgb,var(--light) 28%,transparent),transparent 68%),#0a111c}
+.exchange-lines {position:absolute;inset:0;opacity:.5;background:repeating-linear-gradient(118deg,transparent 0 24px,#b6daff0d 25px 26px);mask-image:linear-gradient(to right,#000,transparent 44% 56%,#000)}
+.exchange-stage:after {content:"";position:absolute;left:8%;right:8%;height:2px;bottom:0;background:linear-gradient(90deg,transparent,var(--light),transparent)}
+.exchange-stack,.exchange-output {position:absolute;inset:0;display:grid;place-items:center}
+.exchange-stack>div {position:absolute;display:grid;place-items:center;width:16%;height:min(38%,114px);border:1px solid #7490a873;border-bottom:3px solid var(--tint);border-radius:8px;box-shadow:0 7px 14px #0009,inset 0 1px 1px #fff2;background:radial-gradient(at bottom,color-mix(in srgb,var(--tint) 35%,#122030),#192332);animation:exchange-fold var(--duration) cubic-bezier(.36,.03,.38,1) both;animation-delay:calc(var(--duration)*.022*var(--i))}
+.exchange-stack small {position:absolute;top:3px;left:5px;font:10px monospace;color:#e3efff99}
+.exchange-stack img {width:96%;height:86%;object-fit:contain;position:absolute;background:transparent;filter:drop-shadow(0 5px 3px #0008)}
+.exchange-stack>i {position:absolute;inset:46% 0;background:linear-gradient(transparent,#a4dcff33,white,#a4dcff33,transparent);animation:exchange-seam var(--duration) both}
+.exchange-output {visibility:visible}
+.exchange[data-phase=intro] .exchange-output {visibility:hidden}
+.exchange-output img {position:absolute;z-index:2;width:85%;height:95%;object-fit:contain;filter:drop-shadow(0 16px 10px #0009);background:transparent}
+.exchange-halo {position:absolute;width:60%;aspect-ratio:1;border:1px solid color-mix(in srgb,var(--accent) 46%,transparent);border-radius:50%;box-shadow:0 0 0 14px #fff1,0 0 0 45px #ffffff06,inset 0 0 70px color-mix(in srgb,var(--accent) 21%,transparent)}
+.exchange[data-tier="3"] .exchange-halo {border-radius:9%;rotate:45deg;width:39%}
+.exchange[data-tier="4"] .exchange-halo {border:3px double #ffe5a0;box-shadow:0 0 55px #ffcb4155,inset 0 0 80px #ffa73355}
+.exchange-rays {position:absolute;width:100%;height:100%;display:grid;place-items:center}
+.exchange-rays i {position:absolute;height:155%;width:2px;background:linear-gradient(transparent 8%,var(--accent) 14%,transparent 23%);opacity:.6}
+.exchange-report {min-height:190px;text-align:center;padding:14px 20px 10px;display:grid;align-content:center}
+.exchange-grade {font-size:.87rem;font-weight:650;color:color-mix(in srgb,var(--accent) 52%,white)}
+.exchange-report h2 {font-size:clamp(1.25rem,3vw,2rem);line-height:1.13;font-weight:760;margin:5px 0;overflow-wrap:anywhere}
+.exchange-report h2 span {opacity:.42}
+.exchange-wear {color:#b6c1d1;font-size:.84rem;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.exchange-values {margin-top:14px;border:1px solid #2e3b4e;background:#0c121c;border-radius:8px;gap:0;align-items:stretch}
+.exchange-values>div {flex:1;padding:10px 4px;display:flex;flex-direction:column;justify-content:space-between;overflow-wrap:anywhere;min-width:0}
+.exchange-values>div+div {border-left:1px solid #2e3b4e}
+.exchange-values small {font-size:.78rem;color:#bbc8da;line-height:1.15}
+.exchange-values b {font-variant-numeric:tabular-nums;margin-top:3px;font-size:clamp(.85rem,2.4vw,1.14rem)}
+.exchange-wait {color:#b6c9df;font-size:.92rem}
+.exchange-wait div {height:3px;background:#a5deff;box-shadow:0 0 8px #61b4ff;transform-origin:left;animation:exchange-progress var(--duration) both;margin:0 auto 15px;max-width:230px}
+.exchange footer {padding:8px 20px 17px;display:flex;justify-content:center}
+.exchange footer button {width:min(100%,310px);border:1px solid #7890a8;font-weight:660}
+.exchange:not([data-phase=intro]) footer button {background:color-mix(in srgb,var(--accent) 34%,#f4f8ff);border-color:transparent;color:#101723}
+@keyframes exchange-fold {
+ 0% {transform:translate(calc(119%*var(--x)),calc(200%*var(--y))) scale(.75);opacity:0}
+ 18%,40% {transform:translate(calc(113%*var(--x)),calc(100%*var(--y)));opacity:1}
+ 62% {transform:translate(calc(100%*var(--x)),calc(114%*var(--y))) scale(.97)}
+ 82% {transform:translate(0,0) scale(.8) rotate(calc(8deg*var(--x)));opacity:1}
+ 93%,100% {transform:scale(.06);opacity:0}
+}
+@keyframes exchange-seam {0%,75%{transform:scaleX(0);opacity:0}90%{transform:scaleX(.25);opacity:.9}100%{transform:scale(1,8);opacity:.55}}
+@keyframes exchange-progress {from {transform:scaleX(0)}}
+@media (prefers-reduced-motion:no-preference) {
+ .exchange[data-phase=result] .exchange-output img {animation:exchange-lift .55s cubic-bezier(.12,.75,.22,1) both}
+ .exchange[data-phase=result] .exchange-halo {animation:exchange-glow .72s ease-out both}
+ .exchange[data-phase=result] .exchange-rays {animation:exchange-bloom .88s ease-out both}
+ .exchange[data-phase=result] .exchange-report {animation:exchange-label .32s ease-out both}
+}
+@keyframes exchange-lift {0%{transform:scale(.46) rotate(-8deg);filter:brightness(2)}60%{transform:scale(1.06) rotate(1deg)}}
+@keyframes exchange-glow {from{transform:scale(.2);background:var(--accent);opacity:.95}to{transform:scale(1);background:transparent}}
+@keyframes exchange-bloom {from {transform:scale(.18) rotate(-9deg);opacity:1}to{transform:scale(1);opacity:.48}}
+@keyframes exchange-label {from{opacity:0;transform:translateY(8px)}}
+@media(max-width:550px){
+ .exchange header {padding:4px 9px;min-height:50px}
+ .exchange header>span {font-size:.73rem;letter-spacing:.04em}
+ .exchange header small {font-size:.72rem}
+ .exchange-stage {height:clamp(146px,29vh,235px)}
+ .exchange-stack>div {height:31%}
+ .exchange-stack small {font-size:8px;top:1px;left:3px}
+ .exchange-report {padding:10px 8px;min-height:166px}
+ .exchange-values small {font-size:.72rem}
+}
+@media(max-height:500px){
+ .exchange-shade {place-items:start center}
+ .exchange-stage {height:120px}
+ .exchange-report {min-height:142px}
+}

@@ -1,0 +1,2128 @@
+{
+  "platform": "Windows Chromium",
+  "postFixPasses": [
+    1,
+    11
+  ],
+  "uniqueScenarios": 123,
+  "productionPasses": 122,
+  "productionFailures": 1,
+  "unresolved": [],
+  "production": {
+    "label": "Production build with an in-memory account service",
+    "passed": 122,
+    "failed": 1,
+    "results": [
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Flap Finch scores a gate and banks once",
+        "passed": true,
+        "duration": "2.8s"
+      },
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Quests walkthrough finds each target and mobile wiki searches article contents",
+        "passed": true,
+        "duration": "3.5s"
+      },
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Progression exposes every upgrade with a distinct badge and usable details",
+        "passed": true,
+        "duration": "1.8s"
+      },
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Mobile Work supports touch, pause and sideways digging",
+        "passed": true,
+        "duration": "2.4s"
+      },
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Bunny Boulevard moves sideways, advances, pauses and pays once",
+        "passed": true,
+        "duration": "1.6s"
+      },
+      {
+        "file": "beginner-practice.spec.ts",
+        "scenario": "Trade-Up guide is readable without a practice game",
+        "passed": true,
+        "duration": "1.3s"
+      },
+      {
+        "file": "beginner-practice.spec.ts",
+        "scenario": "a player who cannot afford a case sees Work and Inventory routes",
+        "passed": true,
+        "duration": "2.0s"
+      },
+      {
+        "file": "bulk-listing.spec.ts",
+        "scenario": "ten-case results list exact instances together and retain escrow after reload",
+        "passed": true,
+        "duration": "6.3s"
+      },
+      {
+        "file": "buy-orders.spec.ts",
+        "scenario": "Buy Now buys three exact listings for their individual prices once",
+        "passed": true,
+        "duration": "4.9s"
+      },
+      {
+        "file": "buy-orders.spec.ts",
+        "scenario": "Buy Order reserves cash, receives one online fill, then releases only its remainder",
+        "passed": true,
+        "duration": "7.6s"
+      },
+      {
+        "file": "buy-orders.spec.ts",
+        "scenario": "Buy Now explains unavailable quantity and links to a standing order",
+        "passed": true,
+        "duration": "3.2s"
+      },
+      {
+        "file": "buy-orders.spec.ts",
+        "scenario": "multiple orders retain separate reserves and the beginner guide is replayable",
+        "passed": true,
+        "duration": "6.1s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "desktop-1920 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.3s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "desktop-1920 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.2s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "laptop-1366 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.1s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "laptop-1366 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.0s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "laptop-1280 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.1s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "laptop-1280 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.0s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "small-desktop-1024 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "2.9s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "small-desktop-1024 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "2.9s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "tablet-768 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "2.9s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "tablet-768 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "2.9s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "mobile-375 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "2.9s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "mobile-375 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "2.8s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "mobile-320 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "2.8s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "mobile-320 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "2.7s"
+      },
+      {
+        "file": "collection-album.spec.ts",
+        "scenario": "new drop opens its permanent slot and pins survive inspection, paging and reload",
+        "passed": true,
+        "duration": "3.8s"
+      },
+      {
+        "file": "collection-album.spec.ts",
+        "scenario": "page turns animate, keyboard inspection crosses a spread and the filters actually reorder the book",
+        "passed": true,
+        "duration": "2.6s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "new player can complete every supported opening size with exact-once transactions",
+        "passed": true,
+        "duration": "4.9s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "batch summary Open Another repeats the same quantity as one fresh exact-once session",
+        "passed": true,
+        "duration": "3.6s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "opening advances a tracked story quest and the exact-once reward survives reload",
+        "passed": true,
+        "duration": "4.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "deterministic Gold fixture is skippable and creates a permanent journal record",
+        "passed": true,
+        "duration": "3.9s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "work jobs are usable and skill jobs claim only once",
+        "passed": true,
+        "duration": "4.5s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "mining and music settle once while a missed flight allows a retry",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "case roulette center marker stays centered above the animated track",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Career XP, rank progress, and save reload remain consistent",
+        "passed": true,
+        "duration": "5.3s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Prestige preserves a Vault item and verified recovery replaces rather than merges lineages",
+        "passed": true,
+        "duration": "5.5s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Collection Book switches between permanent and Current Run scopes",
+        "passed": true,
+        "duration": "2.4s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Career specializations purchase, activate, and persist an upgrade",
+        "passed": true,
+        "duration": "3.4s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Business hires, funds, schedules, and persists a paid Case Operator",
+        "passed": true,
+        "duration": "35.1s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "focused Which Skin Costs More? stays visible, completes all rounds, and cannot claim twice",
+        "passed": true,
+        "duration": "4.9s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "tutorial progress persists, completion stays dismissed, and Settings can replay it",
+        "passed": true,
+        "duration": "2.6s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "numbered achievement notifications derive from claimable state and clear after Collect Available Rewards",
+        "passed": true,
+        "duration": "3.2s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "quest notification derives from a legacy completed stage and clears after collecting",
+        "passed": true,
+        "duration": "2.9s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "standalone quests keep progress and exact-once rewards on a legacy character save",
+        "passed": true,
+        "duration": "3.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "contextual Float help works by hover, keyboard and touch-sized tap",
+        "passed": true,
+        "duration": "2.6s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Case Opening Funds quote uses real payment and Work does not advance sale income",
+        "passed": true,
+        "duration": "5.7s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Help Center search and trade-up workbench remain usable at laptop width",
+        "passed": true,
+        "duration": "2.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "ten-item Trade-Up uses the real executor, reveal, history, and persisted exact-once result",
+        "passed": true,
+        "duration": "5.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Trade-Up picker labels editions and explains incompatible selections",
+        "passed": true,
+        "duration": "2.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Trade-Up quick fills stay eligible, unique, and preserve the workspace context",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Trade-Up picker groups rarities by descending value and restores them after clearing",
+        "passed": true,
+        "duration": "2.6s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Bunny Boulevard banks a new row and starts cooldown",
+        "passed": true,
+        "duration": "3.3s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "multi-opening reaches its summary automatically and recovers after reload",
+        "passed": true,
+        "duration": "11.7s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Large Text and Light theme are readable, persistent, and do not create horizontal overflow",
+        "passed": true,
+        "duration": "4.3s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Poop Cleaning requires disposal and grants its reward exactly once",
+        "passed": true,
+        "duration": "3.5s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Market remains a dedicated price checker and links each skin to CSWEAR supply",
+        "passed": true,
+        "duration": "2.6s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "CSWEAR navigates catalog, infinitely loads stable offers, and purchases once",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "CSWEAR negotiation shortcuts prepare a manual offer and Send offer gets a reply",
+        "passed": true,
+        "duration": "8.6s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Inventory lists the exact selected item on CSWEAR through review and escrow",
+        "passed": true,
+        "duration": "5.5s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Collect Available Rewards grants legacy unlocked rewards once",
+        "passed": true,
+        "duration": "3.5s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "progression navigation consolidates achievements, statistics, and legacy deep links",
+        "passed": true,
+        "duration": "3.4s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "focused Precision Strike remains fully visible at laptop height",
+        "passed": true,
+        "duration": "2.3s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "inventory images load, selling is exact once, and the result survives reload",
+        "passed": true,
+        "duration": "5.4s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "every player-facing route renders without console errors or horizontal clipping",
+        "passed": true,
+        "duration": "9.7s"
+      },
+      {
+        "file": "first-session-audit.spec.ts",
+        "scenario": "first session connects opening, inventory, quest, Work, sale and returning Home",
+        "passed": true,
+        "duration": "7.5s"
+      },
+      {
+        "file": "foundation-layout.spec.ts",
+        "scenario": "core desktop workspaces fit their viewport",
+        "passed": true,
+        "duration": "9.2s"
+      },
+      {
+        "file": "foundation-layout.spec.ts",
+        "scenario": "desktop menus close and the mobile tutorial follows the drawer",
+        "passed": true,
+        "duration": "2.7s"
+      },
+      {
+        "file": "foundation-layout.spec.ts",
+        "scenario": "other Work boards expose their controls without scrolling",
+        "passed": true,
+        "duration": "1.7s"
+      },
+      {
+        "file": "foundation-layout.spec.ts",
+        "scenario": "cancelling the tutorial sale keeps the exact skin",
+        "passed": true,
+        "duration": "2.8s"
+      },
+      {
+        "file": "gameplay-corrections-2.spec.ts",
+        "scenario": "notification bell stays in the header and closes without changing layout",
+        "passed": true,
+        "duration": "1.0s"
+      },
+      {
+        "file": "gameplay-corrections-2.spec.ts",
+        "scenario": "Auto-Sell is reachable and previews rules at desktop size",
+        "passed": true,
+        "duration": "1.4s"
+      },
+      {
+        "file": "gameplay-corrections-2.spec.ts",
+        "scenario": "a live crash changes the catalog price and chart exactly once across reloads",
+        "passed": true,
+        "duration": "2.6s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "new fixed rewards collect at completion and legacy achievements collect once",
+        "passed": true,
+        "duration": "4.5s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "Dismiss All persists informational dismissal without clearing an actionable approval",
+        "passed": true,
+        "duration": "2.8s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "Work symbols and reward controls fit required viewports",
+        "passed": true,
+        "duration": "3.2s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "case license debits once, celebrates the committed unlock, and survives reload",
+        "passed": true,
+        "duration": "4.7s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "active Quick Opening levels persist without duplicate Career credit alongside the free reveal preference",
+        "passed": true,
+        "duration": "2.8s"
+      },
+      {
+        "file": "home-tutorial-unlocks.spec.ts",
+        "scenario": "fresh player follows the real first-opening tutorial and returns to Home",
+        "passed": true,
+        "duration": "10.3s"
+      },
+      {
+        "file": "home-tutorial-unlocks.spec.ts",
+        "scenario": "fresh Home has truthful empty activity and tutorial survives reload",
+        "passed": true,
+        "duration": "2.2s"
+      },
+      {
+        "file": "home-tutorial-unlocks.spec.ts",
+        "scenario": "real openings permanently unlock early features and compatible Trade-Ups",
+        "passed": true,
+        "duration": "6.9s"
+      },
+      {
+        "file": "home-tutorial-unlocks.spec.ts",
+        "scenario": "v41 returning player keeps old access without a forced welcome",
+        "passed": true,
+        "duration": "2.7s"
+      },
+      {
+        "file": "noob-review-fixes.spec.ts",
+        "scenario": "mobile navigation closes on destination and browser history",
+        "passed": true,
+        "duration": "1.2s"
+      },
+      {
+        "file": "noob-review-fixes.spec.ts",
+        "scenario": "trophy picker confirms a real owned instance and survives reload",
+        "passed": true,
+        "duration": "4.7s"
+      },
+      {
+        "file": "noob-review-fixes.spec.ts",
+        "scenario": "notification deep links select the exact item, result, offer and employee",
+        "passed": true,
+        "duration": "6.1s"
+      },
+      {
+        "file": "performance-work-fixes.spec.ts",
+        "scenario": "optional Work walkthrough highlights real controls, survives reload, and yields to a minigame",
+        "passed": true,
+        "duration": "2.5s"
+      },
+      {
+        "file": "performance-work-fixes.spec.ts",
+        "scenario": "the optional guide stays within a narrow mobile viewport",
+        "passed": true,
+        "duration": "761ms"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "solo import and private cloud saves cannot change another device or the global leaderboard",
+        "passed": true,
+        "duration": "14.8s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "new collector can open immediately, decline a sale, earn cash and resume",
+        "passed": true,
+        "duration": "5.2s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · en",
+        "passed": true,
+        "duration": "1.7s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · de",
+        "passed": true,
+        "duration": "1.8s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · fr",
+        "passed": true,
+        "duration": "1.8s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · pt",
+        "passed": true,
+        "duration": "2.3s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · es",
+        "passed": true,
+        "duration": "1.8s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · ru",
+        "passed": true,
+        "duration": "2.4s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "desktop-1920 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "4.4s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "laptop-1366 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "4.2s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "laptop-1280 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "4.2s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "tablet-768 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "mobile-375 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "4.1s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "mobile-320 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "mobile-390 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "5.0s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "selective ten-case sale keeps seven committed instances and survives reload",
+        "passed": true,
+        "duration": "5.5s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "Auto-Sell can be found from Inventory and Cases",
+        "passed": true,
+        "duration": "1.8s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "Auto-Sell acts on committed drops once and retains history after reload",
+        "passed": true,
+        "duration": "4.4s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "Inventory Select All Visible sells only matching filtered instances",
+        "passed": true,
+        "duration": "4.3s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "block rules persist and settle only unprotected drops in an opening",
+        "passed": true,
+        "duration": "3.6s"
+      },
+      {
+        "file": "sticker-capsules.spec.ts",
+        "scenario": "fresh wallet opens skins, upgrades, decorates and trades through one inventory",
+        "passed": true,
+        "duration": "20.7s"
+      },
+      {
+        "file": "sticker-cards.spec.ts",
+        "scenario": "crafted cards keep the right copy, stickers and side when filtering or showcasing",
+        "passed": true,
+        "duration": "3.2s"
+      },
+      {
+        "file": "tutorial-demos.spec.ts",
+        "scenario": "one silent preview loops, pauses independently, and respects motion preferences",
+        "passed": true,
+        "duration": "2.0s"
+      },
+      {
+        "file": "tutorial-demos.spec.ts",
+        "scenario": "the mobile drawer, case, and purchase stay visible and clickable at 320px",
+        "passed": true,
+        "duration": "8.4s"
+      },
+      {
+        "file": "tutorial-demos.spec.ts",
+        "scenario": "every feature guide loads just its current example and leaves the save alone",
+        "passed": true,
+        "duration": "17.4s"
+      },
+      {
+        "file": "tutorial-demos.spec.ts",
+        "scenario": "unavailable media leaves localized instructions and navigation usable",
+        "passed": true,
+        "duration": "1.4s"
+      },
+      {
+        "file": "usability-corrections.spec.ts",
+        "scenario": "Opening Funds pay before wallet cash across real openings",
+        "passed": true,
+        "duration": "4.5s"
+      },
+      {
+        "file": "usability-corrections.spec.ts",
+        "scenario": "the game guide searches terms and opens one article at a time",
+        "passed": true,
+        "duration": "1.6s"
+      },
+      {
+        "file": "usability-corrections.spec.ts",
+        "scenario": "Career paths and About remain usable on mobile",
+        "passed": true,
+        "duration": "1.5s"
+      },
+      {
+        "file": "usability-corrections.spec.ts",
+        "scenario": "Trade-Ups ignores a stale rarity filter on every fresh visit",
+        "passed": true,
+        "duration": "2.9s"
+      },
+      {
+        "file": "ux-polish.spec.ts",
+        "scenario": "opening feedback stays behind the reveal and individual toasts preserve rewards",
+        "passed": true,
+        "duration": "4.2s"
+      },
+      {
+        "file": "ux-polish.spec.ts",
+        "scenario": "all 30 reels fit the screen and withhold prices until the reveal",
+        "passed": true,
+        "duration": "3.0s"
+      },
+      {
+        "file": "ux-polish.spec.ts",
+        "scenario": "mobile notifications fit with Large Text, Light Mode and reduced motion",
+        "passed": true,
+        "duration": "2.4s"
+      },
+      {
+        "file": "work-studio.spec.ts",
+        "scenario": "music previews, pause, replay, five answers and the persisted perfect payout",
+        "passed": true,
+        "duration": "947ms"
+      },
+      {
+        "file": "work-studio.spec.ts",
+        "scenario": "drag, wrong dock, touch and keyboard sort four crates exactly once",
+        "passed": true,
+        "duration": "1.7s"
+      },
+      {
+        "file": "skin-studio.spec.ts",
+        "scenario": "place on the mesh, rotate, flip, apply, reload and inspect a market craft",
+        "passed": false,
+        "duration": "4.3s"
+      }
+    ]
+  },
+  "postFix": [
+    {
+      "label": "Development studio with missing artwork",
+      "passed": 1,
+      "failed": 0,
+      "results": [
+        {
+          "file": "skin-studio.spec.ts",
+          "scenario": "place on the mesh, rotate, flip, apply, reload and inspect a market craft",
+          "passed": true,
+          "duration": "51.9s"
+        }
+      ]
+    },
+    {
+      "label": "Rebuilt production bundle with missing artwork, stickers, profiles, saves and onboarding",
+      "passed": 11,
+      "failed": 0,
+      "results": [
+        {
+          "file": "release.spec.ts",
+          "scenario": "solo import and private cloud saves cannot change another device or the global leaderboard",
+          "passed": true,
+          "duration": "16.5s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "new collector can open immediately, decline a sale, earn cash and resume",
+          "passed": true,
+          "duration": "5.4s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · en",
+          "passed": true,
+          "duration": "1.8s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · de",
+          "passed": true,
+          "duration": "1.9s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · fr",
+          "passed": true,
+          "duration": "2.0s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · pt",
+          "passed": true,
+          "duration": "2.4s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · es",
+          "passed": true,
+          "duration": "2.5s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · ru",
+          "passed": true,
+          "duration": "2.0s"
+        },
+        {
+          "file": "sticker-capsules.spec.ts",
+          "scenario": "fresh wallet opens skins, upgrades, decorates and trades through one inventory",
+          "passed": true,
+          "duration": "19.0s"
+        },
+        {
+          "file": "sticker-cards.spec.ts",
+          "scenario": "crafted cards keep the right copy, stickers and side when filtering or showcasing",
+          "passed": true,
+          "duration": "3.3s"
+        },
+        {
+          "file": "skin-studio.spec.ts",
+          "scenario": "place on the mesh, rotate, flip, apply, reload and inspect a market craft",
+          "passed": true,
+          "duration": "12.6s"
+        }
+      ]
+    }
+  ],
+  "dev": {
+    "label": "Development build",
+    "passed": 121,
+    "failed": 2,
+    "results": [
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Flap Finch scores a gate and banks once",
+        "passed": true,
+        "duration": "55.6s"
+      },
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Quests walkthrough finds each target and mobile wiki searches article contents",
+        "passed": true,
+        "duration": "6.1s"
+      },
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Progression exposes every upgrade with a distinct badge and usable details",
+        "passed": true,
+        "duration": "2.5s"
+      },
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Mobile Work supports touch, pause and sideways digging",
+        "passed": true,
+        "duration": "2.7s"
+      },
+      {
+        "file": "arcade-wiki.spec.ts",
+        "scenario": "Bunny Boulevard moves sideways, advances, pauses and pays once",
+        "passed": true,
+        "duration": "2.1s"
+      },
+      {
+        "file": "beginner-practice.spec.ts",
+        "scenario": "Trade-Up guide is readable without a practice game",
+        "passed": true,
+        "duration": "2.5s"
+      },
+      {
+        "file": "beginner-practice.spec.ts",
+        "scenario": "a player who cannot afford a case sees Work and Inventory routes",
+        "passed": true,
+        "duration": "2.4s"
+      },
+      {
+        "file": "bulk-listing.spec.ts",
+        "scenario": "ten-case results list exact instances together and retain escrow after reload",
+        "passed": true,
+        "duration": "7.6s"
+      },
+      {
+        "file": "buy-orders.spec.ts",
+        "scenario": "Buy Now buys three exact listings for their individual prices once",
+        "passed": true,
+        "duration": "8.2s"
+      },
+      {
+        "file": "buy-orders.spec.ts",
+        "scenario": "Buy Order reserves cash, receives one online fill, then releases only its remainder",
+        "passed": true,
+        "duration": "9.3s"
+      },
+      {
+        "file": "buy-orders.spec.ts",
+        "scenario": "Buy Now explains unavailable quantity and links to a standing order",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "buy-orders.spec.ts",
+        "scenario": "multiple orders retain separate reserves and the beginner guide is replayable",
+        "passed": true,
+        "duration": "7.7s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "desktop-1920 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "desktop-1920 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "laptop-1366 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.9s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "laptop-1366 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.6s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "laptop-1280 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.9s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "laptop-1280 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.7s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "small-desktop-1024 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.5s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "small-desktop-1024 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.6s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "tablet-768 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.5s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "tablet-768 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.6s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "mobile-375 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.3s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "mobile-375 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.4s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "mobile-320 standard text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.4s"
+      },
+      {
+        "file": "card-layout.spec.ts",
+        "scenario": "mobile-320 Large Text keeps Cases and Inventory cards inside their rows",
+        "passed": true,
+        "duration": "3.6s"
+      },
+      {
+        "file": "collection-album.spec.ts",
+        "scenario": "new drop opens its permanent slot and pins survive inspection, paging and reload",
+        "passed": true,
+        "duration": "4.9s"
+      },
+      {
+        "file": "collection-album.spec.ts",
+        "scenario": "page turns animate, keyboard inspection crosses a spread and the filters actually reorder the book",
+        "passed": true,
+        "duration": "3.2s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "new player can complete every supported opening size with exact-once transactions",
+        "passed": true,
+        "duration": "7.4s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "batch summary Open Another repeats the same quantity as one fresh exact-once session",
+        "passed": true,
+        "duration": "5.2s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "opening advances a tracked story quest and the exact-once reward survives reload",
+        "passed": true,
+        "duration": "6.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "deterministic Gold fixture is skippable and creates a permanent journal record",
+        "passed": true,
+        "duration": "5.1s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "work jobs are usable and skill jobs claim only once",
+        "passed": true,
+        "duration": "5.9s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "mining and music settle once while a missed flight allows a retry",
+        "passed": true,
+        "duration": "8.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "case roulette center marker stays centered above the animated track",
+        "passed": true,
+        "duration": "5.1s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Career XP, rank progress, and save reload remain consistent",
+        "passed": true,
+        "duration": "7.2s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Prestige preserves a Vault item and verified recovery replaces rather than merges lineages",
+        "passed": true,
+        "duration": "7.5s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Collection Book switches between permanent and Current Run scopes",
+        "passed": true,
+        "duration": "3.2s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Career specializations purchase, activate, and persist an upgrade",
+        "passed": true,
+        "duration": "5.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Business hires, funds, schedules, and persists a paid Case Operator",
+        "passed": true,
+        "duration": "37.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "focused Which Skin Costs More? stays visible, completes all rounds, and cannot claim twice",
+        "passed": true,
+        "duration": "5.5s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "tutorial progress persists, completion stays dismissed, and Settings can replay it",
+        "passed": true,
+        "duration": "4.6s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "numbered achievement notifications derive from claimable state and clear after Collect Available Rewards",
+        "passed": true,
+        "duration": "4.9s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "quest notification derives from a legacy completed stage and clears after collecting",
+        "passed": true,
+        "duration": "4.2s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "standalone quests keep progress and exact-once rewards on a legacy character save",
+        "passed": true,
+        "duration": "4.3s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "contextual Float help works by hover, keyboard and touch-sized tap",
+        "passed": true,
+        "duration": "3.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Case Opening Funds quote uses real payment and Work does not advance sale income",
+        "passed": true,
+        "duration": "8.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Help Center search and trade-up workbench remain usable at laptop width",
+        "passed": true,
+        "duration": "3.9s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "ten-item Trade-Up uses the real executor, reveal, history, and persisted exact-once result",
+        "passed": true,
+        "duration": "6.6s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Trade-Up picker labels editions and explains incompatible selections",
+        "passed": true,
+        "duration": "3.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Trade-Up quick fills stay eligible, unique, and preserve the workspace context",
+        "passed": true,
+        "duration": "5.3s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Trade-Up picker groups rarities by descending value and restores them after clearing",
+        "passed": true,
+        "duration": "3.7s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Bunny Boulevard banks a new row and starts cooldown",
+        "passed": true,
+        "duration": "4.1s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "multi-opening reaches its summary automatically and recovers after reload",
+        "passed": true,
+        "duration": "12.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Large Text and Light theme are readable, persistent, and do not create horizontal overflow",
+        "passed": true,
+        "duration": "7.4s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Poop Cleaning requires disposal and grants its reward exactly once",
+        "passed": true,
+        "duration": "4.3s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Market remains a dedicated price checker and links each skin to CSWEAR supply",
+        "passed": true,
+        "duration": "9.7s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "CSWEAR navigates catalog, infinitely loads stable offers, and purchases once",
+        "passed": true,
+        "duration": "4.9s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "CSWEAR negotiation shortcuts prepare a manual offer and Send offer gets a reply",
+        "passed": true,
+        "duration": "10.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Inventory lists the exact selected item on CSWEAR through review and escrow",
+        "passed": true,
+        "duration": "11.3s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "Collect Available Rewards grants legacy unlocked rewards once",
+        "passed": true,
+        "duration": "6.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "progression navigation consolidates achievements, statistics, and legacy deep links",
+        "passed": true,
+        "duration": "5.8s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "focused Precision Strike remains fully visible at laptop height",
+        "passed": true,
+        "duration": "3.0s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "inventory images load, selling is exact once, and the result survives reload",
+        "passed": true,
+        "duration": "7.1s"
+      },
+      {
+        "file": "core.spec.ts",
+        "scenario": "every player-facing route renders without console errors or horizontal clipping",
+        "passed": true,
+        "duration": "17.1s"
+      },
+      {
+        "file": "first-session-audit.spec.ts",
+        "scenario": "first session connects opening, inventory, quest, Work, sale and returning Home",
+        "passed": true,
+        "duration": "9.9s"
+      },
+      {
+        "file": "foundation-layout.spec.ts",
+        "scenario": "core desktop workspaces fit their viewport",
+        "passed": true,
+        "duration": "12.1s"
+      },
+      {
+        "file": "foundation-layout.spec.ts",
+        "scenario": "desktop menus close and the mobile tutorial follows the drawer",
+        "passed": true,
+        "duration": "4.2s"
+      },
+      {
+        "file": "foundation-layout.spec.ts",
+        "scenario": "other Work boards expose their controls without scrolling",
+        "passed": true,
+        "duration": "2.8s"
+      },
+      {
+        "file": "foundation-layout.spec.ts",
+        "scenario": "cancelling the tutorial sale keeps the exact skin",
+        "passed": true,
+        "duration": "5.4s"
+      },
+      {
+        "file": "gameplay-corrections-2.spec.ts",
+        "scenario": "notification bell stays in the header and closes without changing layout",
+        "passed": true,
+        "duration": "2.0s"
+      },
+      {
+        "file": "gameplay-corrections-2.spec.ts",
+        "scenario": "Auto-Sell is reachable and previews rules at desktop size",
+        "passed": true,
+        "duration": "2.6s"
+      },
+      {
+        "file": "gameplay-corrections-2.spec.ts",
+        "scenario": "a live crash changes the catalog price and chart exactly once across reloads",
+        "passed": true,
+        "duration": "3.3s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "new fixed rewards collect at completion and legacy achievements collect once",
+        "passed": true,
+        "duration": "6.0s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "Dismiss All persists informational dismissal without clearing an actionable approval",
+        "passed": true,
+        "duration": "3.5s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "Work symbols and reward controls fit required viewports",
+        "passed": true,
+        "duration": "3.9s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "case license debits once, celebrates the committed unlock, and survives reload",
+        "passed": true,
+        "duration": "5.6s"
+      },
+      {
+        "file": "gameplay-polish.spec.ts",
+        "scenario": "active Quick Opening levels persist without duplicate Career credit alongside the free reveal preference",
+        "passed": true,
+        "duration": "3.0s"
+      },
+      {
+        "file": "home-tutorial-unlocks.spec.ts",
+        "scenario": "fresh player follows the real first-opening tutorial and returns to Home",
+        "passed": true,
+        "duration": "14.3s"
+      },
+      {
+        "file": "home-tutorial-unlocks.spec.ts",
+        "scenario": "fresh Home has truthful empty activity and tutorial survives reload",
+        "passed": true,
+        "duration": "3.5s"
+      },
+      {
+        "file": "home-tutorial-unlocks.spec.ts",
+        "scenario": "real openings permanently unlock early features and compatible Trade-Ups",
+        "passed": true,
+        "duration": "9.7s"
+      },
+      {
+        "file": "home-tutorial-unlocks.spec.ts",
+        "scenario": "v41 returning player keeps old access without a forced welcome",
+        "passed": true,
+        "duration": "3.5s"
+      },
+      {
+        "file": "noob-review-fixes.spec.ts",
+        "scenario": "mobile navigation closes on destination and browser history",
+        "passed": true,
+        "duration": "2.1s"
+      },
+      {
+        "file": "noob-review-fixes.spec.ts",
+        "scenario": "trophy picker confirms a real owned instance and survives reload",
+        "passed": true,
+        "duration": "6.3s"
+      },
+      {
+        "file": "noob-review-fixes.spec.ts",
+        "scenario": "notification deep links select the exact item, result, offer and employee",
+        "passed": true,
+        "duration": "8.3s"
+      },
+      {
+        "file": "performance-work-fixes.spec.ts",
+        "scenario": "optional Work walkthrough highlights real controls, survives reload, and yields to a minigame",
+        "passed": true,
+        "duration": "3.8s"
+      },
+      {
+        "file": "performance-work-fixes.spec.ts",
+        "scenario": "the optional guide stays within a narrow mobile viewport",
+        "passed": true,
+        "duration": "1.5s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "solo import and private cloud saves cannot change another device or the global leaderboard",
+        "passed": true,
+        "duration": "16.8s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "new collector can open immediately, decline a sale, earn cash and resume",
+        "passed": true,
+        "duration": "6.5s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · en",
+        "passed": true,
+        "duration": "1.9s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · de",
+        "passed": true,
+        "duration": "2.4s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · fr",
+        "passed": true,
+        "duration": "2.3s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · pt",
+        "passed": true,
+        "duration": "2.3s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · es",
+        "passed": true,
+        "duration": "2.4s"
+      },
+      {
+        "file": "release.spec.ts",
+        "scenario": "first screen and online entry · ru",
+        "passed": true,
+        "duration": "2.4s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "desktop-1920 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "6.3s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "laptop-1366 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "6.3s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "laptop-1280 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "6.1s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "tablet-768 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "6.4s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "mobile-375 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "6.0s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "mobile-320 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "11.8s"
+      },
+      {
+        "file": "responsive.spec.ts",
+        "scenario": "mobile-390 keeps Work and opening controls inside the viewport",
+        "passed": true,
+        "duration": "9.4s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "selective ten-case sale keeps seven committed instances and survives reload",
+        "passed": true,
+        "duration": "7.6s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "Auto-Sell can be found from Inventory and Cases",
+        "passed": true,
+        "duration": "3.3s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "Auto-Sell acts on committed drops once and retains history after reload",
+        "passed": true,
+        "duration": "5.6s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "Inventory Select All Visible sells only matching filtered instances",
+        "passed": true,
+        "duration": "6.3s"
+      },
+      {
+        "file": "selling-overhaul.spec.ts",
+        "scenario": "block rules persist and settle only unprotected drops in an opening",
+        "passed": true,
+        "duration": "5.3s"
+      },
+      {
+        "file": "sticker-capsules.spec.ts",
+        "scenario": "fresh wallet opens skins, upgrades, decorates and trades through one inventory",
+        "passed": false,
+        "duration": "31.4s"
+      },
+      {
+        "file": "sticker-cards.spec.ts",
+        "scenario": "crafted cards keep the right copy, stickers and side when filtering or showcasing",
+        "passed": true,
+        "duration": "5.2s"
+      },
+      {
+        "file": "tutorial-demos.spec.ts",
+        "scenario": "one silent preview loops, pauses independently, and respects motion preferences",
+        "passed": true,
+        "duration": "3.6s"
+      },
+      {
+        "file": "tutorial-demos.spec.ts",
+        "scenario": "the mobile drawer, case, and purchase stay visible and clickable at 320px",
+        "passed": true,
+        "duration": "13.5s"
+      },
+      {
+        "file": "tutorial-demos.spec.ts",
+        "scenario": "every feature guide loads just its current example and leaves the save alone",
+        "passed": true,
+        "duration": "27.5s"
+      },
+      {
+        "file": "tutorial-demos.spec.ts",
+        "scenario": "unavailable media leaves localized instructions and navigation usable",
+        "passed": true,
+        "duration": "2.4s"
+      },
+      {
+        "file": "usability-corrections.spec.ts",
+        "scenario": "Opening Funds pay before wallet cash across real openings",
+        "passed": false,
+        "duration": "10.1s"
+      },
+      {
+        "file": "usability-corrections.spec.ts",
+        "scenario": "the game guide searches terms and opens one article at a time",
+        "passed": true,
+        "duration": "3.3s"
+      },
+      {
+        "file": "usability-corrections.spec.ts",
+        "scenario": "Career paths and About remain usable on mobile",
+        "passed": true,
+        "duration": "2.9s"
+      },
+      {
+        "file": "usability-corrections.spec.ts",
+        "scenario": "Trade-Ups ignores a stale rarity filter on every fresh visit",
+        "passed": true,
+        "duration": "3.8s"
+      },
+      {
+        "file": "ux-polish.spec.ts",
+        "scenario": "opening feedback stays behind the reveal and individual toasts preserve rewards",
+        "passed": true,
+        "duration": "6.8s"
+      },
+      {
+        "file": "ux-polish.spec.ts",
+        "scenario": "all 30 reels fit the screen and withhold prices until the reveal",
+        "passed": true,
+        "duration": "4.7s"
+      },
+      {
+        "file": "ux-polish.spec.ts",
+        "scenario": "mobile notifications fit with Large Text, Light Mode and reduced motion",
+        "passed": true,
+        "duration": "4.0s"
+      },
+      {
+        "file": "work-studio.spec.ts",
+        "scenario": "music previews, pause, replay, five answers and the persisted perfect payout",
+        "passed": true,
+        "duration": "31.6s"
+      },
+      {
+        "file": "work-studio.spec.ts",
+        "scenario": "drag, wrong dock, touch and keyboard sort four crates exactly once",
+        "passed": true,
+        "duration": "2.7s"
+      },
+      {
+        "file": "skin-studio.spec.ts",
+        "scenario": "place on the mesh, rotate, flip, apply, reload and inspect a market craft",
+        "passed": true,
+        "duration": "15.4s"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "label": "CSWEAR, upgrades, saving and onboarding",
+      "passed": 19,
+      "failed": 0,
+      "results": [
+        {
+          "file": "buy-orders.spec.ts",
+          "scenario": "Buy Now buys three exact listings for their individual prices once",
+          "passed": true,
+          "duration": "52.4s"
+        },
+        {
+          "file": "buy-orders.spec.ts",
+          "scenario": "Buy Order reserves cash, receives one online fill, then releases only its remainder",
+          "passed": true,
+          "duration": "12.0s"
+        },
+        {
+          "file": "buy-orders.spec.ts",
+          "scenario": "Buy Now explains unavailable quantity and links to a standing order",
+          "passed": true,
+          "duration": "6.3s"
+        },
+        {
+          "file": "core.spec.ts",
+          "scenario": "Prestige preserves a Vault item and verified recovery replaces rather than merges lineages",
+          "passed": true,
+          "duration": "17.4s"
+        },
+        {
+          "file": "core.spec.ts",
+          "scenario": "Trade-Up quick fills stay eligible, unique, and preserve the workspace context",
+          "passed": true,
+          "duration": "8.9s"
+        },
+        {
+          "file": "core.spec.ts",
+          "scenario": "Market remains a dedicated price checker and links each skin to CSWEAR supply",
+          "passed": true,
+          "duration": "22.2s"
+        },
+        {
+          "file": "core.spec.ts",
+          "scenario": "CSWEAR navigates catalog, infinitely loads stable offers, and purchases once",
+          "passed": true,
+          "duration": "7.3s"
+        },
+        {
+          "file": "core.spec.ts",
+          "scenario": "CSWEAR negotiation shortcuts prepare a manual offer and Send offer gets a reply",
+          "passed": true,
+          "duration": "10.1s"
+        },
+        {
+          "file": "core.spec.ts",
+          "scenario": "Inventory lists the exact selected item on CSWEAR through review and escrow",
+          "passed": true,
+          "duration": "1.1m"
+        },
+        {
+          "file": "core.spec.ts",
+          "scenario": "every player-facing route renders without console errors or horizontal clipping",
+          "passed": true,
+          "duration": "23.5s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "solo import and private cloud saves cannot change another device or the global leaderboard",
+          "passed": true,
+          "duration": "21.0s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "new collector can open immediately, decline a sale, earn cash and resume",
+          "passed": true,
+          "duration": "8.3s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · en",
+          "passed": true,
+          "duration": "2.4s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · de",
+          "passed": true,
+          "duration": "2.4s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · fr",
+          "passed": true,
+          "duration": "3.0s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · pt",
+          "passed": true,
+          "duration": "3.2s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · es",
+          "passed": true,
+          "duration": "2.7s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · ru",
+          "passed": true,
+          "duration": "4.2s"
+        },
+        {
+          "file": "sticker-capsules.spec.ts",
+          "scenario": "fresh wallet opens skins, upgrades, decorates and trades through one inventory",
+          "passed": true,
+          "duration": "34.9s"
+        }
+      ]
+    },
+    {
+      "label": "Privacy test and expanded language checks. Spanish substring ambiguity affected the test.",
+      "passed": 7,
+      "failed": 1,
+      "results": [
+        {
+          "file": "release.spec.ts",
+          "scenario": "solo import and private cloud saves cannot change another device or the global leaderboard",
+          "passed": true,
+          "duration": "56.6s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "new collector can open immediately, decline a sale, earn cash and resume",
+          "passed": true,
+          "duration": "6.5s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · en",
+          "passed": true,
+          "duration": "2.8s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · de",
+          "passed": true,
+          "duration": "3.5s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · fr",
+          "passed": true,
+          "duration": "3.4s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · pt",
+          "passed": true,
+          "duration": "3.3s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · es",
+          "passed": false,
+          "duration": "2.8s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · ru",
+          "passed": true,
+          "duration": "3.6s"
+        }
+      ]
+    },
+    {
+      "label": "Exact control names. Privacy checkbox timing affected the test.",
+      "passed": 7,
+      "failed": 1,
+      "results": [
+        {
+          "file": "release.spec.ts",
+          "scenario": "solo import and private cloud saves cannot change another device or the global leaderboard",
+          "passed": false,
+          "duration": "1.0m"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "new collector can open immediately, decline a sale, earn cash and resume",
+          "passed": true,
+          "duration": "7.2s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · en",
+          "passed": true,
+          "duration": "3.0s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · de",
+          "passed": true,
+          "duration": "3.6s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · fr",
+          "passed": true,
+          "duration": "3.7s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · pt",
+          "passed": true,
+          "duration": "3.1s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · es",
+          "passed": true,
+          "duration": "4.8s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · ru",
+          "passed": true,
+          "duration": "3.2s"
+        }
+      ]
+    },
+    {
+      "label": "Privacy response and localized control checks",
+      "passed": 8,
+      "failed": 0,
+      "results": [
+        {
+          "file": "release.spec.ts",
+          "scenario": "solo import and private cloud saves cannot change another device or the global leaderboard",
+          "passed": true,
+          "duration": "57.5s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "new collector can open immediately, decline a sale, earn cash and resume",
+          "passed": true,
+          "duration": "6.7s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · en",
+          "passed": true,
+          "duration": "3.2s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · de",
+          "passed": true,
+          "duration": "3.1s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · fr",
+          "passed": true,
+          "duration": "2.8s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · pt",
+          "passed": true,
+          "duration": "2.9s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · es",
+          "passed": true,
+          "duration": "3.3s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · ru",
+          "passed": true,
+          "duration": "2.7s"
+        }
+      ]
+    },
+    {
+      "label": "Sticker inventory and inspection, isolated Vite cache",
+      "passed": 2,
+      "failed": 0,
+      "results": [
+        {
+          "file": "sticker-capsules.spec.ts",
+          "scenario": "fresh wallet opens skins, upgrades, decorates and trades through one inventory",
+          "passed": true,
+          "duration": "1.1m"
+        },
+        {
+          "file": "sticker-cards.spec.ts",
+          "scenario": "crafted cards keep the right copy, stickers and side when filtering or showcasing",
+          "passed": true,
+          "duration": "5.1s"
+        }
+      ]
+    },
+    {
+      "label": "Playwright CLI rerun of both development failures with a private dependency cache",
+      "passed": 5,
+      "failed": 0,
+      "results": [
+        {
+          "file": "sticker-capsules.spec.ts",
+          "scenario": "fresh wallet opens skins, upgrades, decorates and trades through one inventory",
+          "passed": true,
+          "duration": "1.0m"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "Opening Funds pay before wallet cash across real openings",
+          "passed": true,
+          "duration": "6.2s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "the game guide searches terms and opens one article at a time",
+          "passed": true,
+          "duration": "2.8s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "Career paths and About remain usable on mobile",
+          "passed": true,
+          "duration": "2.8s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "Trade-Ups ignores a stale rarity filter on every fresh visit",
+          "passed": true,
+          "duration": "4.4s"
+        }
+      ]
+    },
+    {
+      "label": "Core release flows and sticker inventory on dist",
+      "passed": 9,
+      "failed": 0,
+      "results": [
+        {
+          "file": "release.spec.ts",
+          "scenario": "solo import and private cloud saves cannot change another device or the global leaderboard",
+          "passed": true,
+          "duration": "16.0s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "new collector can open immediately, decline a sale, earn cash and resume",
+          "passed": true,
+          "duration": "5.5s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · en",
+          "passed": true,
+          "duration": "2.1s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · de",
+          "passed": true,
+          "duration": "2.0s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · fr",
+          "passed": true,
+          "duration": "2.1s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · pt",
+          "passed": true,
+          "duration": "2.0s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · es",
+          "passed": true,
+          "duration": "1.9s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · ru",
+          "passed": true,
+          "duration": "2.0s"
+        },
+        {
+          "file": "sticker-capsules.spec.ts",
+          "scenario": "fresh wallet opens skins, upgrades, decorates and trades through one inventory",
+          "passed": true,
+          "duration": "21.1s"
+        }
+      ]
+    },
+    {
+      "label": "Opening funds and CSWEAR buy orders on dist",
+      "passed": 8,
+      "failed": 0,
+      "results": [
+        {
+          "file": "buy-orders.spec.ts",
+          "scenario": "Buy Now buys three exact listings for their individual prices once",
+          "passed": true,
+          "duration": "4.8s"
+        },
+        {
+          "file": "buy-orders.spec.ts",
+          "scenario": "Buy Order reserves cash, receives one online fill, then releases only its remainder",
+          "passed": true,
+          "duration": "8.4s"
+        },
+        {
+          "file": "buy-orders.spec.ts",
+          "scenario": "Buy Now explains unavailable quantity and links to a standing order",
+          "passed": true,
+          "duration": "3.1s"
+        },
+        {
+          "file": "buy-orders.spec.ts",
+          "scenario": "multiple orders retain separate reserves and the beginner guide is replayable",
+          "passed": true,
+          "duration": "6.6s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "Opening Funds pay before wallet cash across real openings",
+          "passed": true,
+          "duration": "5.0s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "the game guide searches terms and opens one article at a time",
+          "passed": true,
+          "duration": "1.8s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "Career paths and About remain usable on mobile",
+          "passed": true,
+          "duration": "2.0s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "Trade-Ups ignores a stale rarity filter on every fresh visit",
+          "passed": true,
+          "duration": "3.0s"
+        }
+      ]
+    },
+    {
+      "label": "Built-game command with privacy, recovery, localization and usability checks",
+      "passed": 12,
+      "failed": 0,
+      "results": [
+        {
+          "file": "release.spec.ts",
+          "scenario": "solo import and private cloud saves cannot change another device or the global leaderboard",
+          "passed": true,
+          "duration": "15.1s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "new collector can open immediately, decline a sale, earn cash and resume",
+          "passed": true,
+          "duration": "5.3s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · en",
+          "passed": true,
+          "duration": "1.8s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · de",
+          "passed": true,
+          "duration": "2.0s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · fr",
+          "passed": true,
+          "duration": "2.0s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · pt",
+          "passed": true,
+          "duration": "1.8s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · es",
+          "passed": true,
+          "duration": "1.9s"
+        },
+        {
+          "file": "release.spec.ts",
+          "scenario": "first screen and online entry · ru",
+          "passed": true,
+          "duration": "1.9s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "Opening Funds pay before wallet cash across real openings",
+          "passed": true,
+          "duration": "4.7s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "the game guide searches terms and opens one article at a time",
+          "passed": true,
+          "duration": "1.6s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "Career paths and About remain usable on mobile",
+          "passed": true,
+          "duration": "1.7s"
+        },
+        {
+          "file": "usability-corrections.spec.ts",
+          "scenario": "Trade-Ups ignores a stale rarity filter on every fresh visit",
+          "passed": true,
+          "duration": "2.9s"
+        }
+      ]
+    }
+  ]
+}

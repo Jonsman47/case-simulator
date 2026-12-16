@@ -1,4 +1,6 @@
-# Supabase account, cloud-save, and social setup
+# Legacy Supabase solo setup
+
+> Applies only to existing solo installations. Omit these keys for the current [online account service](ONLINE_SETUP.md). Legacy client-reported ranks and save data are never accepted as multiplayer authority.
 
 Updated: 2026-10-16
 
@@ -60,7 +62,7 @@ The local save is retained until the remote envelope has parsed successfully. Sa
 
 Email addresses, access/refresh tokens, raw saves, complete inventories, and private account identifiers are not included in public profile payloads.
 
-The game remains mostly client-side. RLS prevents one account from reading or modifying another account's private rows, but it cannot prove that submitted gameplay statistics are honest. Leaderboards are therefore labelled **client reported**, not cheat-proof or server-authoritative.
+These historical tables contain unverified client values. The current game no longer publishes a solo summary on sync and never reads these views for global scores. Its account service derives rankings and public progress exclusively from server-maintained rows.
 
 ## 5. Verification checklist
 
@@ -74,8 +76,8 @@ With a configured test project:
 6. Test both conflict choices and confirm a local backup exists before replacement.
 7. Confirm signed-out requests cannot query `game_saves`.
 8. Confirm account A cannot select/update account B's save, profile-private fields, stats, or trophy row.
-9. Opt into a public profile and trophy showcase; confirm only selected trophy snapshots appear.
-10. Opt out and confirm the public profile and leaderboard entry disappear.
+9. Check historical privacy settings with disposable records. Verify that a new solo sync changes no public scores.
+10. Confirm the global leaderboard uses only the account service, even with a legacy save and a logged-in Supabase session.
 11. Exercise password reset, logout, offline edits, reconnection, and network-error states.
 
 This repository does not include real Supabase credentials. Automated tests cover the mock backend, revision protocol, save migration/identity, privacy calculations, and static SQL security contract. A deployed test project is still required for real Auth email delivery, token expiry, PostgREST/RPC behavior, and cross-device RLS verification.

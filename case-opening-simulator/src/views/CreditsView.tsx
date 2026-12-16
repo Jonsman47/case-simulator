@@ -1,3 +1,4 @@
+import { Supporters } from '../online/Supporters'
 import { ExternalLink, Gamepad2, Heart, Image, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AssetImage } from '../components/AssetImage'
@@ -12,6 +13,7 @@ export function CreditsView() {
       <div><p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.2em] text-rarity-special"><Gamepad2 size={16} /> About the game</p><h1 className="mt-2 text-3xl font-bold text-cs-text sm:text-4xl">Case Opening Simulator</h1><p className="mt-2 text-lg font-semibold text-rarity-special">Created by Jonsman</p><p className="mt-3 max-w-xl text-sm leading-6 text-cs-muted">A fictional CS2-inspired game about opening cases, collecting skins, trading and building a Career. Every balance and item here is simulated.</p><Link className="mt-4 inline-flex min-h-10 items-center border border-rarity-special px-3 text-sm font-semibold text-rarity-special" to="/">Return to the game</Link></div>
       {availableCases[0]?.image ? <div className="grid min-h-40 place-items-center border border-cs-border bg-cs-panel"><AssetImage alt="Example game case" className="h-36 w-36 object-contain" src={availableCases[0].image} /></div> : null}
     </header>
+    <Supporters/>
     <div className="grid gap-3 md:grid-cols-2">
       <section className="min-w-0 border border-cs-border bg-cs-surface p-4"><h2 className="flex items-center gap-2 font-semibold text-cs-text"><Heart size={18} className="text-rarity-special" /> Development</h2><p className="mt-2 text-sm leading-6 text-cs-muted">Design and development by <strong className="text-cs-text">Jonsman</strong>. The game is an unofficial fan project.</p></section>
       <section className="min-w-0 border border-cs-border bg-cs-surface p-4"><h2 className="flex items-center gap-2 font-semibold text-cs-text"><ShieldCheck size={18} className="text-cs-green" /> Simulated play</h2><p className="mt-2 text-sm leading-6 text-cs-muted">Openings, marketplace offers, balances, rewards and trades exist only in this simulator. There are no real-money payouts or transferable CS2 items.</p></section>

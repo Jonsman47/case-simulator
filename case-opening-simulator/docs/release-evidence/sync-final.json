@@ -1,0 +1,17 @@
+{
+  "fixture": "Loopback HTTP, in-memory SQLite, concurrent clients, Chromium test suite also running. Timings exclude fixture creation and first login.",
+  "accounts": 4,
+  "itemsPerAccount": 500,
+  "full": {
+    "requests": 60,
+    "meanBytes": 263229,
+    "medianMs": 51.73,
+    "p95Ms": 69.22
+  },
+  "unchanged": {
+    "requests": 60,
+    "meanBytes": 162,
+    "medianMs": 14.38,
+    "p95Ms": 21.8
+  }
+}
